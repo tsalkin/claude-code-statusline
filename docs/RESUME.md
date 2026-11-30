@@ -1,5 +1,11 @@
 # RESUME — where to pick up
 
+**Now (30.11, pace-band 0.21.2 in `main` = `7be814b`; owner «1612 А», the ledger as the setting for mode В; not pushed: `origin/main` = `35f75a9` by `git ls-remote`).** /pace read the speed now about five times over: K ($ a point) was taken over a stretch that began at an idle session's old sample, while busy records keep five hours ($5.81 against ~$29 by the tick). Fixed: K over the last five hours (`kOf(..., whole)`), stored as `v: 2` (the old K is not read); spans past the day's end or the reset give «хватит до конца дня» / «лимита хватит до сброса». Mode В is the existing option `ledger` (its /config text says so now). DEVLOG 30.11.
+- `version-gate.sh 2.1.332 2.1.331` green (line 91/91, pace-band 308/308 on both, report-check 11/11, validate, tsc); reverse: five of the six new tests red on the old code.
+- **Waits on the Redaktsiya:** `exchange/2026-11-30__claude-code-statusline__to__Redaktsiya-tsgs__pace-lasts-words.md` (three new captions in both languages, the `ledger` description), knocked. Apply its answer, then the owner's push.
+- **Live check:** a new session's /pace right after a turn: until the week moves two points within five hours, the speed row shows `$/ч` (no K yet); once it does, «сейчас N %/ч» should agree with the window's ticks (about 1 point per N⁻¹ hours). Open sessions load 0.21.2 only on restart.
+- Before: 0.21.1 below.
+
 **Now (28.11, pace-band 0.21.1 in `main`; owner «1534 А»; pushed: `origin/main` = `35f75a9` by `git ls-remote`).** The line's `W:`/`Н:` takes the fleet's freshest weekly reading: the mod writes `<tmp>/pace-band-week.txt` from the store, the line takes the higher figure in the same window (a later window wins). Cause: an idle session's payload, 45 % while the week stood at 49. DEVLOG 28.11.
 - `version-gate.sh 2.1.332 2.1.331` green (line 91/91, pace-band 302/302 on both, report-check 11/11, validate, tsc).
 - **Next step:** none planned — ask the owner. Live check: in a session idle for an hour beside a working one, `Н:` equals 100 minus /pace's «расход»; the file `$TMPDIR/pace-band-week.txt` exists once any session with a screen gets an answer. Open sessions load the new mod only on restart; the line changes at once.
