@@ -146,7 +146,7 @@ describe('pace now in /pace and the band', () => {
     await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
     await $.session.measure(measured(19))
     const shown = await pane($)
-    expect(shown).toContain('\n   nonstop at this pace, the weekly limit lasts to the reset\n')
+    expect(shown).toContain('\n   even nonstop at this pace, the weekly limit lasts until the reset\n')
     expect(shown).not.toContain('uses up the weekly limit')
     expect(shown).not.toContain('even line after')
   })

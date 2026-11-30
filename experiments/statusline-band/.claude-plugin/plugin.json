@@ -37,7 +37,7 @@
     "ledger": {
       "type": "boolean",
       "title": "Hourly spend ledger (extended mode)",
-      "description": "Records each session's hourly spend in the Claude Code config folder (pace-band/ledger). Shows your current pace within the first few minutes of work, your usual rate, and the cost of 1% of the weekly limit to the cent. Keeps spend history beyond the 30 days covered by transcripts. On: once the ledger covers the whole weekly window, the cost of 1% and the speed now come from it. Off, or until then: from the last five hours of every session's spend. Off by default.",
+      "description": "Records each session's hourly spend in the Claude Code config folder (pace-band/ledger). Shows your current pace within the first few minutes of work, your usual rate, and the cost of 1% of the weekly limit to the cent. Keeps spend history beyond the 30 days covered by transcripts. When enabled, the ledger supplies your current pace and the cost of 1% once it covers the full weekly window. Until then, or when the ledger is off, both come from each session's spend over the last five hours. Off by default.",
       "default": false
     }
   },
