@@ -191,12 +191,19 @@ async function loadLimits($: EngineInterface) {
     if (saved !== undefined) ended.push(saved)
   }
   await update($, previous, () => ended)
-  const k = (await $.store.get('pace:k')) as { k?: unknown } | undefined
-  await update($, paceK, () => (typeof k?.k === 'number' && k.k > 0 ? k.k : null))
+  // A K kept before 0.21.2 was measured over records cut to five hours (30.11:
+  // $5.81 a point for about $29): not read.
+  const k = (await $.store.get('pace:k')) as { k?: unknown; v?: unknown } | undefined
+  await update($, paceK, () => (k?.v === K_VERSION && typeof k.k === 'number' && k.k > 0 ? k.k : null))
 }
 
 // K, dollars a point of the weekly window, from the fleet's records against the
 // window's ticks; kept in the store for every session and for the next start.
+// The extended mode (option `ledger`) measures it from the ledger once that
+// covers the whole window; until then, and with the mode off, from the fleet's
+// records over their last five hours, the stretch every record still holds.
+const K_VERSION = 2
+
 async function measureK($: EngineInterface) {
   const view = await read($, fleet)
   const week = (await read($, limits)).find(w => w.kind === 'seven_day')
@@ -207,9 +214,9 @@ async function measureK($: EngineInterface) {
   const span = WINDOWS[week.kind]!.ms
   const fromLedger = hours !== null && (ledgerSince(hours) ?? Infinity) <= week.resetsAt - span ? kOf(week, ledgerSpends(hours, t), t) : undefined
   if (fromLedger === undefined && view === null) return
-  const k = fromLedger ?? kOf(week, spendsOf(view!.records), t)
+  const k = fromLedger ?? kOf(week, spendsOf(view!.records), t, t - FLEET_KEEP)
   if (k === undefined) return
-  await $.store.set('pace:k', { k, resetsAt: week.resetsAt, at: t })
+  await $.store.set('pace:k', { v: K_VERSION, k, from: fromLedger === undefined ? 'fleet' : 'ledger', resetsAt: week.resetsAt, at: t })
   await update($, paceK, () => k)
 }
 
@@ -231,7 +238,7 @@ export function speedLineOf(v: PaceView | undefined, t: number, w: Words): { ton
   const allowance = Math.max(0, 100 - f.used) / Math.max((f.resetsAt - t) / 3_600_000, 1 / 60)
   if (allowance <= 0 || run.speed <= allowance) return undefined
   const over = v.budget !== undefined && v.budget.today >= v.budget.budget
-  const tail = over ? w.lineOver : run.pace.toBudget !== undefined ? w.lineLeft(fmtSpan(run.pace.toBudget * 3_600_000, w)) : ''
+  const tail = over ? w.lineOver : run.pace.lastsDay ? w.lineLasts : run.pace.toBudget !== undefined ? w.lineLeft(fmtSpan(run.pace.toBudget * 3_600_000, w)) : ''
   return { tone: over ? 'over' : 'fast', text: `${w.lineSpeed(fmtRate(run.speed, w), fmtRate(run.speed / allowance, w))}${tail}` }
 }
 
@@ -898,7 +905,7 @@ function paceLines(v: PaceView, t: number, w: Words) {
   }
   if (v.budget !== undefined) {
     const p = v.run?.pace
-    const tail = v.budget.today >= v.budget.budget ? w.todayOver : p?.toBudget !== undefined ? w.todayLeft(fmtSpan(p.toBudget * 3_600_000, w)) : ''
+    const tail = v.budget.today >= v.budget.budget ? w.todayOver : p?.lastsDay ? w.todayLasts : p?.toBudget !== undefined ? w.todayLeft(fmtSpan(p.toBudget * 3_600_000, w)) : ''
     lines.push({ key: 'today', text: `${w.today(fmtPct(v.budget.today, w), fmtPct(v.budget.budget, w))}${tail}`, tone: v.budget.today >= v.budget.budget ? PACE_COLORS.out : undefined })
   }
   // One row each: joined, they outgrew the pane (27.11, live: cut at «then
@@ -909,6 +916,7 @@ function paceLines(v: PaceView, t: number, w: Words) {
     if (even !== undefined) lines.push({ key: 'even', text: even })
     if (p.toWeek !== undefined) lines.push({ key: 'week', text: w.weekIn(fmtSpan(p.toWeek * 3_600_000, w)) })
     if (p.toLimit !== undefined) lines.push({ key: 'limit', text: w.limitIn(fmtSpan(p.toLimit * 3_600_000, w)) })
+    else if (p.lastsReset) lines.push({ key: 'limit', text: w.limitLasts })
   }
   if (v.vsLastWeek !== undefined) {
     const d = v.vsLastWeek.diff

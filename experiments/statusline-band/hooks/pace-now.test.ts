@@ -66,6 +66,18 @@ describe('K, dollars a point', () => {
     near(kOf(W27, spends, NOW), 27.1)
   })
 
+  test('records cut to five hours: only the sightings inside them, a spend across one by its share', () => {
+    // 30.11: an idle session kept a sample from long before, so K counted every
+    // point since it and only the five hours of dollars the busy session kept.
+    const at = (h: number) => (START + h * HOUR - NOW) / -MIN
+    const spends = spendsOf([
+      rec([at(36), 0], [at(36.1), 1]),
+      rec([at(44.6), 50], [at(46), 60], [at(48.1), 80], [at(49.6), 110]),
+    ])
+    // 16 at 45 h to 19 at 49.6 h; of $10 over 44.6–46 h, the 1 h after 45 h.
+    near(kOf(W27, spends, NOW, NOW - 5 * HOUR), (10 / 1.4 + 20 + 30) / 3)
+  })
+
   test('none from a single point', () => {
     const at = (h: number) => (START + h * HOUR - NOW) / -MIN
     expect(kOf(W27, spendsOf([rec([at(49), 0], [at(49.6), 30])]), NOW)).toBeUndefined()
@@ -90,6 +102,11 @@ describe('the daily budget', () => {
     const b = budgetOf(W27, NOW, START + 36 * HOUR)!
     near(b.budget, 85 / 5.5)
     expect(b.today).toBe(4)
+  })
+
+  test('the day’s budget ends at midnight, or at the reset if sooner', () => {
+    expect(budgetOf(W27, NOW, START + 36 * HOUR)!.end).toBe(START + 60 * HOUR)
+    expect(budgetOf(W27, START + 6.9 * DAY, START + 6.5 * DAY)!.end).toBe(W27.resetsAt)
   })
 
   test('the window’s first day starts at its start, not at midnight', () => {
@@ -141,7 +158,7 @@ describe('how long such work lasts', () => {
   // 118 h left; 1.36 points an hour now; today 4.9 of 16.4; usual 0.51.
   const t = START + 50 * HOUR
   const f = forecastOf({ kind: 'seven_day', used: 19, resetsAt: t + 118 * HOUR, points: [] }, t)!
-  const p = paceNow(f, 1.36, { start: t, budget: 16.4, today: 4.9 }, 0.51, t)
+  const p = paceNow(f, 1.36, { start: t, end: t + 24 * HOUR, budget: 16.4, today: 4.9 }, 0.51, t)
 
   test('today’s budget: 8.5 hours', () => {
     expect(Math.round(p.toBudget! * 10)).toBe(85)
@@ -162,7 +179,7 @@ describe('how long such work lasts', () => {
 
   test('already ahead of the line or past the budget: 0', () => {
     const ahead = forecastOf({ kind: 'seven_day', used: 40, resetsAt: t + 118 * HOUR, points: [] }, t)!
-    const q = paceNow(ahead, 1.36, { start: t, budget: 10, today: 12 }, 0.51, t)
+    const q = paceNow(ahead, 1.36, { start: t, end: t + 24 * HOUR, budget: 10, today: 12 }, 0.51, t)
     expect(q.toEven).toBe(0)
     expect(q.toBudget).toBe(0)
   })
@@ -172,6 +189,24 @@ describe('how long such work lasts', () => {
     expect(q.toEven).toBeUndefined()
     expect(q.toWeek).toBeUndefined()
     expect(q.toBudget).toBeUndefined()
+  })
+
+  test('lasting past the day or the reset: no span, the budget and the limit hold', () => {
+    // 30.11: «ещё на 15ч» with 13.5 h of the day left. At 0.6 an hour the 81
+    // left last 135 h, past the reset in 118; the 11.5 of today's budget 19 h,
+    // past its end in 10; the even line, 10.8 behind, is not caught by then.
+    const q = paceNow(f, 0.6, { start: t, end: t + 10 * HOUR, budget: 16.4, today: 4.9 }, 0.51, t)
+    expect(q.toLimit).toBeUndefined()
+    expect(q.lastsReset).toBe(true)
+    expect(q.toBudget).toBeUndefined()
+    expect(q.lastsDay).toBe(true)
+    expect(q.toEven).toBeUndefined()
+    expect(q.toWeek).toBeUndefined()
+  })
+
+  test('within the day and the reset: spans, nothing lasts', () => {
+    expect(p.lastsReset).toBeUndefined()
+    expect(p.lastsDay).toBeUndefined()
   })
 
   test('no speed: nothing but the allowance', () => {

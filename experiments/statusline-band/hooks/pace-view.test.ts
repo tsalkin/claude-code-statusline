@@ -45,9 +45,9 @@ describe('charts', () => {
   })
 })
 
-function engine(on: On, week: LimitWindow, files: Record<string, string>) {
+function engine(on: On, week: LimitWindow, files: Record<string, string>, k: object = { v: 2, k: 27.1, from: 'fleet', resetsAt: RESET, at: NOW - DAY }) {
   const clock = mock.clock(on, { now: NOW })
-  mock.store(on, { 'pace:seven_day': week, 'pace:k': { k: 27.1, resetsAt: RESET, at: NOW - DAY } })
+  mock.store(on, { 'pace:seven_day': week, 'pace:k': k })
   mock.env(on, { TMPDIR: `${DIR}/` })
   on('session.id', () => ({ value: 's-self' }))
   on('session.root', () => ({ value: '/work/claude-code-statusline' }))
@@ -135,6 +135,30 @@ describe('pace now in /pace and the band', () => {
     expect(shown).toContain('\n   2d 12h nonstop at this pace uses up the weekly limit\n')
     expect(shown).toContain('week ')
     expect(shown).toContain('hourly over the last 24h')
+  })
+
+  test('/pace: such work that lasts to the reset says so, not a span past it', async ($, on) => {
+    // 30.11: «без остановок лимит кончится через 1д 21ч» from a speed five
+    // times over; at the true one the span ran past the reset. $13.55 in the
+    // hour at $27.1 a point: 0.5 an hour, the 81 left last 162 h of 118.
+    const slow = { [`${DIR}/pace-band-fleet-s-other.json`]: RUN[`${DIR}/pace-band-fleet-s-other.json`]!.replace(String(27.1 * 1.36), String(27.1 * 0.5)) }
+    engine(on, { kind: 'seven_day', used: 19, resetsAt: RESET, points: [{ t: START, used: 0 }, { t: NOW - HOUR, used: 19 }] }, slow)
+    await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+    await $.session.measure(measured(19))
+    const shown = await pane($)
+    expect(shown).toContain('\n   nonstop at this pace, the weekly limit lasts to the reset\n')
+    expect(shown).not.toContain('uses up the weekly limit')
+    expect(shown).not.toContain('even line after')
+  })
+
+  test('/pace: a K kept before 0.21.2 is not read; dollars an hour until a new one', async ($, on) => {
+    // 30.11: $5.81 a point measured over records cut to five hours.
+    engine(on, { kind: 'seven_day', used: 19, resetsAt: RESET, points: [{ t: START, used: 0 }, { t: NOW - HOUR, used: 19 }] }, { ...RUN }, { k: 5.81, resetsAt: RESET, at: NOW - HOUR })
+    await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+    await $.session.measure(measured(19))
+    const shown = await pane($)
+    expect(shown).toContain('now $37/h (working since')
+    expect(shown).not.toContain('allowance), working since')
   })
 
   test('the line\u2019s file: the speed, its share of the allowance, today\u2019s budget', async ($, on) => {

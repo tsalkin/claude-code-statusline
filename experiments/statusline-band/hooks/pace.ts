@@ -215,18 +215,31 @@ export function usedAt(w: LimitWindow, t: number, now: number): number | undefin
 // K, dollars a point: what the fleet spent between the earliest and the latest
 // sighting its records cover, over the points between them. Two points at
 // least, so one tick early or late does not halve or double it.
-export function kOf(w: LimitWindow, spends: readonly Spend[], now: number): number | undefined {
-  const covered = spends[0]?.from
-  if (covered === undefined) return undefined
+// `whole`: since when the spends are all there. Each session's record keeps its
+// last five hours only, while an idle one keeps an older sample: measured from
+// that sample, K counted every point since and only part of the dollars
+// (30.11: $5.81 a point against $29 by the window's own tick, so the speed read
+// five times too fast). A spend across a sighting counts its share inside.
+export function kOf(w: LimitWindow, spends: readonly Spend[], now: number, whole?: number): number | undefined {
+  const first = spends[0]?.from
+  if (first === undefined) return undefined
+  const covered = Math.max(first, whole ?? first)
   const inside = firstSightings(w, now).filter(p => p.t >= covered && p.t <= now)
   const a = inside[0]
   const b = inside[inside.length - 1]
   if (a === undefined || b === undefined || b.used - a.used < 2) return undefined
-  const usd = spends.filter(s => s.t > a.t && s.t <= b.t).reduce((n, s) => n + s.usd, 0)
+  const usd = spends.reduce((n, s) => n + s.usd * shareIn(s, a.t, b.t), 0)
   return usd > 0 ? usd / (b.used - a.used) : undefined
 }
 
-export type Budget = { start: number; budget: number; today: number }
+// The share of a spend that falls in (from, to]; one at a moment counts whole.
+function shareIn(s: Spend, from: number, to: number) {
+  if (s.t <= s.from) return s.t > from && s.t <= to ? 1 : 0
+  return Math.max(0, Math.min(s.t, to) - Math.max(s.from, from)) / (s.t - s.from)
+}
+
+// `end`: when the day's budget ends, at midnight or at the reset if sooner.
+export type Budget = { start: number; end: number; budget: number; today: number }
 
 // Today's share of what is left: the rest at the start of the day over the
 // days then left (a last part-day takes all of it); today's spend against it.
@@ -239,7 +252,7 @@ export function budgetOf(w: LimitWindow, now: number, dayStart: number): Budget 
   const at = usedAt(w, start, now)
   if (at === undefined) return undefined
   const daysLeft = Math.max((w.resetsAt - start) / DAY, 1)
-  return { start, budget: (100 - at) / daysLeft, today: Math.max(0, w.used - at) }
+  return { start, end: Math.min(dayStart + DAY, w.resetsAt), budget: (100 - at) / daysLeft, today: Math.max(0, w.used - at) }
 }
 
 // The usual rate, points an hour over the last 72 hours, reaching into the
@@ -288,11 +301,16 @@ export type PaceNow = {
   allowance: number
   // Hours of such work until: today's budget is spent (the line's figure);
   // the even line is crossed; the week stops lasting at the usual rate after
-  // it; the limit. 0: already; absent: not at this speed.
+  // it; the limit. 0: already; absent: not at this speed, or not before the
+  // day or the window ends.
   toBudget?: number
   toEven?: number
   toWeek?: number
   toLimit?: number
+  // Such work, nonstop, keeps within today's budget to the day's end; within
+  // the limit to the reset (30.11: "15 h more" with 13.5 h of the day left).
+  lastsDay?: boolean
+  lastsReset?: boolean
 }
 
 export function paceNow(f: Forecast, speed: number, budget: Budget | undefined, usual: number | undefined, now: number): PaceNow {
@@ -301,12 +319,18 @@ export function paceNow(f: Forecast, speed: number, budget: Budget | undefined, 
   const rest = Math.max(100 - f.used, 0)
   const out: PaceNow = { speed, allowance: leftH > 0 ? rest / leftH : 0 }
   if (speed <= 0) return out
-  out.toLimit = rest / speed
-  if (budget !== undefined) out.toBudget = Math.max(0, (budget.budget - budget.today) / speed)
+  const toLimit = rest / speed
+  if (toLimit < leftH) out.toLimit = toLimit
+  else out.lastsReset = true
+  if (budget !== undefined) {
+    const toBudget = Math.max(0, (budget.budget - budget.today) / speed)
+    if (toBudget < Math.max(0, (budget.end - now) / HOUR)) out.toBudget = toBudget
+    else out.lastsDay = true
+  }
   const lineRate = 100 / spanH
   if (f.ahead >= 0) out.toEven = 0
-  else if (speed > lineRate) out.toEven = -f.ahead / (speed - lineRate)
-  if (usual !== undefined && speed > usual) out.toWeek = Math.min(Math.max(0, (rest - usual * leftH) / (speed - usual)), leftH)
+  else if (speed > lineRate && -f.ahead / (speed - lineRate) < leftH) out.toEven = -f.ahead / (speed - lineRate)
+  if (usual !== undefined && speed > usual && !out.lastsReset) out.toWeek = Math.max(0, (rest - usual * leftH) / (speed - usual))
   return out
 }
 

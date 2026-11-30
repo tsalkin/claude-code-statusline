@@ -49,11 +49,15 @@ export type Words = {
   today: (today: string, budget: string) => string
   todayLeft: (span: string) => string
   todayOver: string
+  // Such work, nonstop, keeps within today's budget to the day's end.
+  todayLasts: string
   // How long such work lasts: to the even line, the week, the limit.
   evenIn: (span: string) => string
   evenPast: string
   weekIn: (span: string) => string
   limitIn: (span: string) => string
+  // Such work, nonstop, keeps within the limit to the reset.
+  limitLasts: string
   vsLastWeek: (diff: string, then: string) => string
   // The two charts' labels.
   weekChart: string
@@ -63,6 +67,7 @@ export type Words = {
   lineSpeed: (rate: string, ratio: string) => string
   lineLeft: (span: string) => string
   lineOver: string
+  lineLasts: string
   // The band, while a run is on and today's budget is near.
   bandBudget: (span: string) => string
   bandOver: string
@@ -139,16 +144,19 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     today: (today, budget) => `used ${today}% today out of a ${budget}% daily budget`,
     todayLeft: span => ` · ${span} more at this pace`,
     todayOver: " · over today's budget",
+    todayLasts: ' · at this pace it lasts to the end of the day',
     evenIn: span => `even line after ${span} at this pace`,
     evenPast: 'above the even line',
     weekIn: span => `${span} more at this pace, then usual pace to reset`,
     limitIn: span => `${span} nonstop at this pace uses up the weekly limit`,
+    limitLasts: 'nonstop at this pace, the weekly limit lasts to the reset',
     vsLastWeek: (diff, then) => `${diff} vs the same point last week (was ${then}%)`,
     weekChart: 'week',
     hourChart: top => `hourly over the last 24h, peak ${top}%`,
     lineSpeed: (rate, ratio) => `⚡${rate}%/h ${ratio}×`,
     lineLeft: span => ` · ${span} left today`,
     lineOver: " · over today's budget",
+    lineLasts: ' · lasts to the end of the day',
     bandBudget: span => `at this pace, today's budget runs out in ${span}`,
     bandOver: "over today's budget",
     noLimits: 'limits: no data yet (subscription plans only)',
@@ -212,16 +220,19 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     today: (today, budget) => `сегодня ${today} % из дневного бюджета ${budget} %`,
     todayLeft: span => ` · в таком темпе ещё на ${span}`,
     todayOver: ' · бюджет превышен',
+    todayLasts: ' · в таком темпе хватит до конца дня',
     evenIn: span => `равномерная линия — через ${span} в таком темпе`,
     evenPast: 'выше равномерной линии',
     weekIn: span => `ещё ${span} в таком темпе, дальше обычный — и недели хватит`,
     limitIn: span => `без остановок лимит кончится через ${span}`,
+    limitLasts: 'без остановок в таком темпе лимита хватит до сброса',
     vsLastWeek: (diff, then) => `${diff} к прошлой неделе на то же время (было ${then} %)`,
     weekChart: 'неделя',
     hourChart: top => `24ч по часам, макс. ${top} %`,
     lineSpeed: (rate, ratio) => `⚡${rate} %/ч ×${ratio}`,
     lineLeft: span => ` · сегодня хватит на ${span}`,
     lineOver: ' · бюджет дня исчерпан',
+    lineLasts: ' · до конца дня хватит',
     bandBudget: span => `в таком темпе дневной бюджет кончится через ${span}`,
     bandOver: 'дневной бюджет превышен',
     noLimits: 'лимиты: данных пока нет (только при подписке)',

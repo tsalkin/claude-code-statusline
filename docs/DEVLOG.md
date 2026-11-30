@@ -2,6 +2,24 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-11-30 — pace-band 0.21.2: K over the stretch every record holds; spans stop at the day's end and the reset (owner 1612 А, the ledger as the setting)
+
+**Seen.** The owner's /pace at 30.11 ~10:28: «сейчас 0,69 %/ч, ×1,1 от допустимых», «без остановок лимит кончится через 1д 21ч» while the forecast at the usual rate said «кончится Ср 05:16» — nonstop ended later than with breaks. The store: 68 first seen 04:04, 69 at 10:28, one point in 6.4 h. The fleet's records spent at least $28.82 between (some lost to trimming), so at least $29 a point; the stored K was $5.81 (measured 10:30). The speed read about five times over, and every row under it with it.
+
+**Cause.** `kOf` took the stretch from the earliest sample of any record. A busy session's record keeps its last five hours (`FLEET_KEEP`); an idle one keeps an older sample. So K counted every point since the old sample and only the dollars the busy records still held. The same files gave $15.05 a point minutes later: K jumped with the trimming.
+
+**Done (1612 А).**
+- `kOf(w, spends, now, whole)`: the stretch starts no earlier than `whole`; the fleet path passes `now − FLEET_KEEP`. A spend across a sighting counts its share inside (`shareIn`).
+- K is stored with `v: 2` and its source (`fleet` or `ledger`); a K without `v: 2` is not read, so the bad $5.81 left at once. Until a new K, /pace shows dollars an hour (the existing `speedUsd` row).
+- `paceNow`: `toLimit` only before the reset, else `lastsReset`; `toBudget` only before the budget's day ends (`Budget.end`: midnight, or the reset if sooner), else `lastsDay`; `toEven` only before the reset; `toWeek` dropped when the limit lasts. Words: `todayLasts`, `limitLasts`, `lineLasts` in both languages.
+- The setting for mode В is the existing option `ledger`: on, K comes from the ledger once it covers the whole window; off, or until then, from the five hours. Its /config description says so now.
+
+**Not done.** K over five hours stays noisy (a point or two between sightings, nights thin). Sessions running headless spend without a fleet record or a ledger, so K reads low by their share either way.
+
+**Checked.** pace-band 308/308 on 2.1.332 and 2.1.331 (six new); reverse: on the old `pace.ts`, `register.tsx`, `words.ts` five of them red. Line 91/91, `validate --strict`, `tsc`. `version-gate.sh 2.1.332 2.1.331` green.
+
+**Why «ниже графика», yet «кончится раньше сброса».** Both true: 69 used at 70.5 % of the week is the past; the forecast is the last 72 hours' 0.72 %/h against the even line's 0.595 — the 1.5 points of cushion go in 12 h, the 31 left in 43 h of 49.5.
+
 ## 2026-11-28 — pace-band 0.21.1: the line's week from the fleet's freshest reading (owner 1534 А)
 
 **Seen.** The owner, two screenshots side by side: /pace «расход 49 %», the line `Н:55%` (left, so 45 used). The line was right about what it had: the payload holds this session's last answer. The session opened at 15:29 and idled seven hours; by the mod's store the week stood at 45 from 14:36 to 16:32 and at 49 from 22:14. `statusline.sh` fed 49 prints `Н:51%`. The `⚡` beside it was fresh (the fleet's file), so one line mixed a seven-hour-old figure with a live one, and nothing told them apart.
