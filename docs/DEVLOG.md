@@ -2,6 +2,24 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-01 — pace-band 0.22.0: /pace names the sessions that wait on you (owner 1683 Б)
+
+**Why.** Twelve sessions open on the machine; one stuck on a permission prompt is found only by going through the tabs. Claude Code 2.1.333 raises `session.state` (`busy`, `waiting` with `waitingFor`, `idle`).
+
+**Done.**
+- The record each session writes for the fleet (`<tmp>/pace-band-fleet-<id>.json`, one writer per file) carries `wait: { for: 'permission' | 'answer', since }` while the session waits on the person: a permission prompt or a sandbox request is `permission`, anything else (input needed, a dialog, a goal proposal, a worker request) `answer`. Written at once when the state changes (`recordWait`), kept by every later sample (`recordFleet` applies the module's `waitingNow`), dropped when the session turns busy or idle and at `session.end`. A session that has spent nothing yet gets a record with no samples. Interactive sessions only, as the record.
+- /pace's fleet rows: `waits for permission 12m` / `waits for an answer 3m` (ru «ждёт разрешения 12м» / «ждёт ответа 3м») after «when it last moved», the row red and semibold; a waiting session is listed even with nothing spent in the window.
+- **Heard through the glob `session.*`, not `on('session.state')`:** an engine without the event refuses the whole module when `on` names it (20.11, `agent.report`: 136 of 223 red on 2.1.328). The glob is accepted on 2.1.330, 2.1.332 and 2.1.333 (whole suite green on each), and the hook tells the event by `next.event`. It touches no `tool.*` event, so Code Mode stays free.
+- A module reload forgets `waitingNow`, and rightly: the engine raises the state again on a load only when the session is busy or waiting.
+
+**Not done.** A session that crashes while waiting keeps its `wait` until its file is five hours old (the fleet's cut by mtime); the span shown grows, so a stale one reads as old. A session waiting more than five hours with no other write drops out of the fleet the same way.
+
+**Checked.** pace-band 330/330 on 2.1.333 and 2.1.332 (7 new), line 91/91, report-check 11/11, `validate --strict`, `tsc`: `version-gate.sh 2.1.333 2.1.332` green; whole suite also green on 2.1.330. The engine tests run on 2.1.333 (asserted once by hand: the test engine has `session.state`) and return early on older test engines, which cannot raise it. Reverse: the hook not hearing the event — the end-to-end test red; the fleet filter without `wait` — two tests red.
+
+**Texts:** the Redaktsiya's (letter `exchange/2026-12-01__claude-code-statusline__to__Redaktsiya-tsgs__waiting-rows-words.md`, answered 01.12): ru as drafted; en «waiting for permission», «waiting for an answer» (a status, like its neighbours «5m ago», «cache cold»), the README sentence split in three with the version as the last, the plugin description «are waiting on you for permission». Not taken: the README's opening condition «With two or more sessions in the window» left as is (the Redaktsiya: no contradiction, the new sentence covers it).
+
+**Found on the way.** Mod types in the main working copy are rewritten by whichever session loads the mod last (memory `mod-types-follow-last-loader.md`): at 22:4x they were 2.1.332's. And `mod-api-diff.py` reads only the first zstd frame of the declarations: the file a loader writes is 25,399 lines, the frame 23,551 — the diff can miss changes in the tail. Not fixed here.
+
 ## 2026-12-01 — pace-band 0.21.3: the shared week written without losing another session's reading (owner 1682 Б, half of it)
 
 **Seen in the code, not on the screen.** `recordLimits` read `pace:<kind>`, added the reading (`withReading`) and wrote the whole window back. Every session on the machine does it, and the refresh tick wakes them at the same minute. Two ways a reading was lost: an idle session wrote its unchanged copy back over the tick another session had just stored (`withReading` returns a new object even when it keeps nothing); and two sessions that saw the same tick each wrote their own, the later first sighting winning. First sightings are what the rate and K are measured from, so a lost or late one moves both. The once-per-reset notification (`notified:<kind>`) had the same read-then-write: two sessions at one tick could both notify.

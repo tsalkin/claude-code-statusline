@@ -85,6 +85,8 @@ export type Words = {
   fleetHead: (sessions: string, hour: string, window: string) => string
   justNow: string
   ago: (span: string) => string
+  waitsPermission: (span: string) => string
+  waitsAnswer: (span: string) => string
   cacheWarm: (until?: string) => string
   cacheCold: (tokens?: string) => string
   // The agents the last main turn started, in /pace; a press opens one's transcript.
@@ -170,7 +172,9 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     fleetHead: (sessions, hour, window) => `fleet  ${sessions} sessions · last hour ${hour} · 5h window ${window}`,
     justNow: 'now',
     ago: span => `${span} ago`,
-    cacheWarm: until => (until === undefined ? 'cache warm' : `cache → ${until}`),
+  waitsPermission: span => `waiting for permission ${span}`,
+  waitsAnswer: span => `waiting for an answer ${span}`,
+  cacheWarm: until => (until === undefined ? 'cache warm' : `cache → ${until}`),
     cacheCold: tokens => (tokens === undefined ? 'cache cold' : `cache cold, ${tokens} to re-cache`),
     agentsHead: count => `agents of the last turn  ${count}`,
     agentStatus: { pending: 'pending', running: 'running', waiting: 'waiting', idle: 'idle', completed: 'done', failed: 'failed', killed: 'stopped' },
@@ -255,7 +259,9 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     fleetHead: (sessions, hour, window) => `флот  сессий: ${sessions} · за час ${hour} · за окно 5ч ${window}`,
     justNow: 'сейчас',
     ago: span => `${span} назад`,
-    cacheWarm: until => (until === undefined ? 'кеш тёплый' : `кеш до ${until}`),
+  waitsPermission: span => `ждёт разрешения ${span}`,
+  waitsAnswer: span => `ждёт ответа ${span}`,
+  cacheWarm: until => (until === undefined ? 'кеш тёплый' : `кеш до ${until}`),
     cacheCold: tokens => (tokens === undefined ? 'кеш остыл' : `кеш остыл, заново ${tokens}`),
     agentsHead: count => `агенты последнего хода  ${count}`,
     agentStatus: { pending: 'ждёт запуска', running: 'работает', waiting: 'ждёт', idle: 'простаивает', completed: 'готов', failed: 'сбой', killed: 'остановлен' },

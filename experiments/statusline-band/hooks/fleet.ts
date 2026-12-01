@@ -5,7 +5,7 @@
 // spent the window and whose prompt cache went cold. The pace-statusline line
 // adds what only it sees, the session's name and its cache, in a second file.
 
-import type { FleetLine, FleetRecord, FleetSample } from '../types'
+import type { FleetLine, FleetRecord, FleetSample, FleetWait } from '../types'
 import { fmtClock, fmtPct, fmtSpan, fmtTokens } from './pace'
 import type { Words } from './words'
 
@@ -44,6 +44,21 @@ export function withSample(
   return { v: 1, id, project, startedAt, at, samples }
 }
 
+// The session's state as Claude Code 2.1.333 raises it (session.state), as the
+// fleet keeps it: what it waits on, from when it began waiting on that; nothing
+// while busy or idle. Waiting on the same thing again keeps the start.
+export function waitOf(state: { status?: unknown; waitingFor?: unknown }, now: number, before: FleetWait | undefined): FleetWait | undefined {
+  if (state.status !== 'waiting') return undefined
+  const on = state.waitingFor === 'permission prompt' || state.waitingFor === 'sandbox request' ? 'permission' : 'answer'
+  return before?.for === on ? before : { for: on, since: now }
+}
+
+// The record with the session's wait, or without one.
+export function withWait(r: FleetRecord, wait: FleetWait | undefined): FleetRecord {
+  const { wait: _, ...rest } = r
+  return wait === undefined ? rest : { ...rest, wait }
+}
+
 // What the session spent since `from`: its cost now less its cost then. A
 // session started after `from` counts from nothing; one whose first sample came
 // later (the mod installed mid-session) counts from that first sample.
@@ -70,7 +85,10 @@ export function parseRecord(text: string): FleetRecord | undefined {
     if (r.v !== 1 || typeof r.id !== 'string' || typeof r.project !== 'string') return undefined
     if (!isNumber(r.startedAt) || !isNumber(r.at) || !Array.isArray(r.samples)) return undefined
     const samples = r.samples.filter((s): s is FleetSample => isNumber(s?.at) && isNumber(s?.usd))
-    return { v: 1, id: r.id, project: r.project, startedAt: r.startedAt, at: r.at, samples }
+    const out: FleetRecord = { v: 1, id: r.id, project: r.project, startedAt: r.startedAt, at: r.at, samples }
+    const w = r.wait as Partial<FleetWait> | undefined
+    if ((w?.for === 'permission' || w?.for === 'answer') && isNumber(w.since)) out.wait = { for: w.for, since: w.since }
+    return out
   } catch {
     return undefined
   }
@@ -103,6 +121,7 @@ export type FleetRow = {
   hourShare?: number
   lastAt: number
   cache?: FleetCache
+  wait?: FleetWait
 }
 
 export type Fleet = { rows: FleetRow[]; hour: number; window: number }
@@ -115,8 +134,8 @@ function cacheOf(line: FleetLine | undefined, now: number): FleetCache | undefin
   return { state: 'cold', tokens: line.recache }
 }
 
-// The sessions that spent anything in the window (or are this one), the ones
-// that spent most in the last hour first.
+// The sessions that spent anything in the window, wait on the person, or are
+// this one; the ones that spent most in the last hour first.
 export function fleetOf(
   records: readonly FleetRecord[],
   lines: ReadonlyMap<string, FleetLine>,
@@ -126,7 +145,7 @@ export function fleetOf(
 ): Fleet {
   const hourFrom = now - HOUR
   const rows: FleetRow[] = records
-    .filter(r => r.at >= windowStart || r.id === selfId)
+    .filter(r => r.at >= windowStart || r.id === selfId || r.wait !== undefined)
     .map(r => {
       const line = lines.get(r.id)
       return {
@@ -137,6 +156,7 @@ export function fleetOf(
         window: spentSince(r, windowStart),
         lastAt: r.at,
         cache: cacheOf(line, now),
+        wait: r.wait,
       }
     })
   const hour = rows.reduce((sum, r) => sum + r.hour, 0)
@@ -148,7 +168,7 @@ export function fleetOf(
 
 // --- Words for the section ---------------------------------------------------
 
-export type FleetText = { text: string; self: boolean; cold: boolean; top: boolean }
+export type FleetText = { text: string; self: boolean; cold: boolean; top: boolean; waits: boolean }
 
 function usd(n: number) {
   return `$${n.toFixed(2)}`
@@ -171,11 +191,14 @@ export function fleetText(f: Fleet, t: number, w: Words): { head: string; rows: 
         : r.cache.state === 'warm'
           ? `   ${w.cacheWarm(r.cache.until === undefined ? undefined : fmtClock(r.cache.until, t, w))}`
           : `   ${w.cacheCold(r.cache.tokens === undefined ? undefined : fmtTokens(r.cache.tokens))}`
+    // A session waiting on the person says so before its cache: the reason to look.
+    const wait = r.wait === undefined ? '' : `   ${(r.wait.for === 'permission' ? w.waitsPermission : w.waitsAnswer)(fmtSpan(t - r.wait.since, w))}`
     return {
-      text: `${r.self ? '▸' : ' '} ${label}  ${usd(r.hour).padStart(7)}${share.padEnd(5)}  ${usd(r.window).padStart(7)}   ${ago}${cache}`,
+      text: `${r.self ? '▸' : ' '} ${label}  ${usd(r.hour).padStart(7)}${share.padEnd(5)}  ${usd(r.window).padStart(7)}   ${ago}${wait}${cache}`,
       self: r.self,
       cold: r.cache?.state === 'cold',
       top: i === 0 && (r.hourShare ?? 0) >= 50,
+      waits: r.wait !== undefined,
     }
   })
   return { head, rows }

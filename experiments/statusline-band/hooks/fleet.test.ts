@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import type { FleetRecord } from '../types'
-import { FLEET_KEEP, fleetOf, fleetText, parseLine, parseRecord, spentSince, withSample } from './fleet'
+import { FLEET_KEEP, fleetOf, fleetText, parseLine, parseRecord, spentSince, waitOf, withSample, withWait } from './fleet'
 import { fmtClock } from './pace'
 import { WORDS } from './words'
 
@@ -110,6 +110,7 @@ describe('fleet view', () => {
       self: false,
       cold: true,
       top: true,
+      waits: false,
     })
     expect(shown.rows[1]!.text).toBe(`▸ Fix the login flow    $2.50 26%     $2.50   20m ago   cache → ${fmtClock(NOW + 32 * MIN, NOW)}`)
     expect(shown.rows[1]!.self).toBe(true)
@@ -220,5 +221,87 @@ describe('fleet in the mod', () => {
     expect(shown).toContain('cache cold, 120k to re-cache')
     expect(shown).toContain('▸ claude-code-statusline')
     expect(shown).not.toContain('stale-project')
+  })
+})
+
+// Which session waits on the person (owner 1683 Б): Claude Code 2.1.333 raises
+// session.state; the record carries the wait; /pace says it in the row.
+describe('a session waiting on the person', () => {
+  test('what it waits on: a permission prompt or a sandbox request is permission, anything else an answer', () => {
+    expect(waitOf({ status: 'waiting', waitingFor: 'permission prompt' }, NOW, undefined)).toEqual({ for: 'permission', since: NOW })
+    expect(waitOf({ status: 'waiting', waitingFor: 'sandbox request' }, NOW, undefined)).toEqual({ for: 'permission', since: NOW })
+    for (const on of ['input needed', 'dialog open', 'goal proposal', 'worker request', undefined]) {
+      expect(waitOf({ status: 'waiting', waitingFor: on }, NOW, undefined)).toEqual({ for: 'answer', since: NOW })
+    }
+    expect(waitOf({ status: 'busy' }, NOW, { for: 'answer', since: NOW - MIN })).toBeUndefined()
+    expect(waitOf({ status: 'idle' }, NOW, undefined)).toBeUndefined()
+  })
+
+  test('waiting on the same thing again keeps when it began; on another thing starts over', () => {
+    const before = { for: 'permission' as const, since: NOW - 10 * MIN }
+    expect(waitOf({ status: 'waiting', waitingFor: 'permission prompt' }, NOW, before)).toBe(before)
+    expect(waitOf({ status: 'waiting', waitingFor: 'input needed' }, NOW, before)).toEqual({ for: 'answer', since: NOW })
+  })
+
+  test('the record keeps the wait through a file; a malformed one is left out', () => {
+    const r = withWait(rec('a', 'p', NOW - HOUR, [[NOW, 1]]), { for: 'answer', since: NOW - MIN })
+    expect(parseRecord(JSON.stringify(r))).toEqual(r)
+    expect(parseRecord(JSON.stringify({ ...r, wait: { for: 'lunch', since: NOW } }))!.wait).toBeUndefined()
+    expect(withWait(r, undefined).wait).toBeUndefined()
+    expect('wait' in withWait(r, undefined)).toBe(false)
+  })
+
+  const records = [
+    rec('self', 'claude-code-statusline', NOW - 3 * HOUR, [[NOW - 30 * MIN, 1], [NOW - 20 * MIN, 3]]),
+    // Spent nothing in the window, waits on a permission prompt for 12 minutes.
+    withWait(rec('stuck', 'yadro', NOW - 9 * HOUR, [[NOW - 8 * HOUR, 1]]), { for: 'permission', since: NOW - 12 * MIN }),
+    withWait(rec('asks', 'tsalkin-ai', NOW - HOUR, [[NOW - 50 * MIN, 1], [NOW - 5 * MIN, 2]]), { for: 'answer', since: NOW - 3 * MIN }),
+  ]
+
+  test('/pace: a waiting session is shown even with nothing spent in the window, the wait in its row', () => {
+    const shown = fleetText(fleetOf(records, new Map(), NOW, WINDOW_START, 'self'), NOW, WORDS.en)!
+    const stuck = shown.rows.find(r => r.text.includes('yadro'))!
+    expect(stuck.text).toContain('waiting for permission 12m')
+    expect(stuck.waits).toBe(true)
+    expect(shown.rows.find(r => r.text.includes('tsalkin-ai'))!.text).toContain('5m ago   waiting for an answer 3m')
+    expect(shown.rows.find(r => r.self)!.waits).toBe(false)
+  })
+
+  test('in Russian', () => {
+    const shown = fleetText(fleetOf(records, new Map(), NOW, WINDOW_START, 'self'), NOW, WORDS.ru)!
+    expect(shown.rows.find(r => r.text.includes('yadro'))!.text).toContain('ждёт разрешения 12м')
+    expect(shown.rows.find(r => r.text.includes('tsalkin-ai'))!.text).toContain('ждёт ответа 3м')
+  })
+
+  // The engine's side: the event is 2.1.333's; an older test engine has no way
+  // to raise it, as an older Claude Code never does.
+  type StateEngine = { session: { state?: (e: unknown) => Promise<unknown> } }
+  type Raising = { session: { state: (e: unknown) => Promise<unknown> } }
+  const raises = ($: unknown) => typeof ($ as StateEngine).session.state === 'function'
+  const recordOf = (written: Record<string, string>) => parseRecord(written[`${DIR}/pace-band-fleet-${SESSION}.json`] ?? '')
+
+  test('the mod: waiting writes the wait at once, busy clears it, a measurement keeps it', async ($, on) => {
+    const written = engine(on, {})
+    if (!raises($)) return
+    on('session.state' as never, ((_$: unknown, e: { status: string }) => ({ status: e.status })) as never)
+    const s = $ as unknown as Raising
+    await $.session.start({ cwd: '/work', surface: null, isInteractive: true })
+    await s.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+    // No spend yet: a record with no samples, and the wait.
+    expect(recordOf(written)).toMatchObject({ samples: [], wait: { for: 'permission', since: NOW } })
+    await $.session.measure(measured(1.25))
+    expect(recordOf(written)!.wait).toEqual({ for: 'permission', since: NOW })
+    await s.session.state({ status: 'busy' })
+    expect(recordOf(written)!.wait).toBeUndefined()
+    expect(recordOf(written)!.samples).toHaveLength(1)
+  })
+
+  test('the mod: a headless session writes no wait', async ($, on) => {
+    const written = engine(on, {})
+    if (!raises($)) return
+    on('session.state' as never, ((_$: unknown, e: { status: string }) => ({ status: e.status })) as never)
+    await $.session.start({ cwd: '/work', surface: null, isInteractive: false })
+    await ($ as unknown as Raising).session.state({ status: 'waiting', waitingFor: 'input needed' })
+    expect(Object.keys(written).filter(p => p.includes('fleet'))).toEqual([])
   })
 })

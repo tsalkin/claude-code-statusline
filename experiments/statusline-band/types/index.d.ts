@@ -44,7 +44,13 @@ export type FleetRecord = {
   startedAt: number
   at: number
   samples: FleetSample[]
+  // Present while the session waits on the person (Claude Code 2.1.333+).
+  wait?: FleetWait
 }
+
+// What a session waits on, and since when: a permission prompt (or a sandbox
+// request), or an answer (a question, a dialog, a proposal).
+export type FleetWait = { for: 'permission' | 'answer'; since: number }
 
 // What the pace-statusline line adds: the session's name and its prompt cache.
 export type FleetLine = { name?: string; warm?: boolean; expiresAt?: number; recache?: number }

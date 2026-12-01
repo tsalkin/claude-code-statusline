@@ -1,9 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } from 'claude-code'
 
-import type { ContextView, Figures, FleetLine, FleetRecord, LimitWindow, TurnAgent } from '../types'
+import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
-import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, withSample } from './fleet'
+import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, waitOf, withSample, withWait } from './fleet'
 import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, spendsOf, usualRate, weekChart, withReading } from './pace'
 import type { ChartCell, Forecast, PaceView } from './pace'
 import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts } from './rows'
@@ -503,24 +503,64 @@ async function recordAgents($: EngineInterface, interactive: boolean) {
 
 // This session's record as last written; kept by the module, like `interactive`.
 let ownRecord: FleetRecord | undefined
+// What this session waits on now (session.state, Claude Code 2.1.333+). A
+// reload forgets it, and rightly: a plugin loads into an idle session unless the
+// engine raises the state again.
+let waitingNow: FleetWait | undefined
+
+async function ownRecordPath($: EngineInterface) {
+  const id = await $.session.id()
+  if (!/^[\w-]+$/.test(id)) return undefined
+  return { id, path: `${await tmpDir($)}/${FLEET_PREFIX}${id}.json` }
+}
+
+async function savedRecord($: EngineInterface, id: string, path: string) {
+  if (ownRecord?.id === id) return ownRecord
+  // A reload forgets the module's copy: the file still has it.
+  return (await $.fs.exists(path)) ? parseRecord(await $.fs.read(path)) : undefined
+}
+
+async function recordStart($: EngineInterface, saved: FleetRecord | undefined) {
+  const startedAt = saved?.startedAt ?? (await $.session.usage()).startedAt
+  const project = (await $.session.root()).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '?'
+  return { startedAt, project }
+}
 
 async function recordFleet($: EngineInterface, interactive: boolean) {
   const current = await read($, now)
   if (!interactive || current?.usd === undefined) return
-  const id = await $.session.id()
-  if (!/^[\w-]+$/.test(id)) return
-  const dir = await tmpDir($)
-  const path = `${dir}/${FLEET_PREFIX}${id}.json`
+  const own = await ownRecordPath($)
+  if (own === undefined) return
   try {
-    let saved = ownRecord?.id === id ? ownRecord : undefined
-    // A reload forgets the module's copy: the file still has it.
-    if (saved === undefined && (await $.fs.exists(path))) saved = parseRecord(await $.fs.read(path))
-    const startedAt = saved?.startedAt ?? (await $.session.usage()).startedAt
-    const project = (await $.session.root()).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '?'
-    ownRecord = withSample(saved, id, project, startedAt, await $.clock.now(), current.usd)
-    await $.fs.write(path, `${JSON.stringify(ownRecord)}\n`)
+    const saved = await savedRecord($, own.id, own.path)
+    const { startedAt, project } = await recordStart($, saved)
+    ownRecord = withWait(withSample(saved, own.id, project, startedAt, await $.clock.now(), current.usd), waitingNow)
+    await $.fs.write(own.path, `${JSON.stringify(ownRecord)}\n`)
   } catch {
     // A temporary directory that refuses the write: /pace shows no fleet.
+  }
+}
+
+// The session started or stopped waiting on the person: its record says so at
+// once, for every other session's /pace (owner 1683 Б). A session that has
+// spent nothing yet gets a record with no samples. Interactive sessions only,
+// as the record itself.
+async function recordWait($: EngineInterface, interactive: boolean, state: { status?: unknown; waitingFor?: unknown }) {
+  if (!interactive) return
+  const t = await $.clock.now()
+  const next = waitOf(state, t, waitingNow)
+  if (next === waitingNow) return
+  waitingNow = next
+  const own = await ownRecordPath($)
+  if (own === undefined) return
+  try {
+    const saved = await savedRecord($, own.id, own.path)
+    if (saved === undefined && next === undefined) return
+    const base = saved ?? { v: 1 as const, id: own.id, ...(await recordStart($, saved)), at: t, samples: [] }
+    ownRecord = withWait(base, next)
+    await $.fs.write(own.path, `${JSON.stringify(ownRecord)}\n`)
+  } catch {
+    // A refused write: the fleet shows no wait for this session.
   }
 }
 
@@ -972,6 +1012,17 @@ export const register: Register = (on, options) => {
   const announced = new Set<string>()
 
 
+  // Claude Code 2.1.333 raises session.state (busy, waiting, idle). Heard through
+  // the glob: an engine before it refuses the whole module when `on` names an
+  // event it lacks (20.11, agent.report), but takes the glob and never raises
+  // the event. A session ending clears its wait.
+  on('session.*', async ($, e, next) => {
+    const event = (next as { event?: unknown }).event
+    if (event === 'session.state') await recordWait($, interactive, e as { status?: unknown; waitingFor?: unknown })
+    else if (event === 'session.end' && waitingNow !== undefined) await recordWait($, interactive, { status: 'idle' })
+    return next(e)
+  })
+
   on('session.start', async ($, e, next) => {
     const result = await next(e)
     // Versions before 0.8.0 kept the last turn on the mod's own status line.
@@ -1277,8 +1328,8 @@ export const register: Register = (on, options) => {
             ...fleetLines.rows.map((r, i) => (
               <Text
                 key={`fleet-${i}`}
-                weight={r.self || r.top ? 'semibold' : undefined}
-                color={r.cold ? PACE_COLORS.caution : r.top ? PACE_COLORS.out : undefined}
+                weight={r.self || r.top || r.waits ? 'semibold' : undefined}
+                color={r.waits ? PACE_COLORS.out : r.cold ? PACE_COLORS.caution : r.top ? PACE_COLORS.out : undefined}
                 wrap="truncate-end"
               >
                 {r.text}
