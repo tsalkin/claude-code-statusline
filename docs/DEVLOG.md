@@ -2,6 +2,22 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-01 — pace-band 0.21.3: the shared week written without losing another session's reading (owner 1682 Б, half of it)
+
+**Seen in the code, not on the screen.** `recordLimits` read `pace:<kind>`, added the reading (`withReading`) and wrote the whole window back. Every session on the machine does it, and the refresh tick wakes them at the same minute. Two ways a reading was lost: an idle session wrote its unchanged copy back over the tick another session had just stored (`withReading` returns a new object even when it keeps nothing); and two sessions that saw the same tick each wrote their own, the later first sighting winning. First sightings are what the rate and K are measured from, so a lost or late one moves both. The once-per-reset notification (`notified:<kind>`) had the same read-then-write: two sessions at one tick could both notify.
+
+**Done.**
+- `hooks/shared.ts`, `updateShared($, key, change, cas)`: a value equal to the saved one is not written, on any engine. From 2.1.333 (`engineAtLeast($, STORE_CAS_SINCE)`) the read is versioned and the write holds only at that version (`ifVersion`); another session's write in between makes it read again and redo the change, up to 4 tries; all lost — nothing written (the others hold the reading). A versioned read the engine rejects (a hook above serving the store without a version: 2.1.333 rejects the call, which skipped the whole `session.measure` hook in a test) falls back to a plain read.
+- `recordLimits` through it. The window before (`:prev`) is kept by whichever session sees the reset, from what it wrote over or, if another session wrote the new window first, from the window it last held; `prevOf` keeps the newer window, and of the same one the copy with more readings.
+- `notifyEarly` claims `notified:<kind>` through it and notifies only if its write landed.
+- `drawsStatusRow` now uses the same `engineAtLeast`.
+
+**Not done (the other half of 1682 Б).** `session.state` (busy, waiting, idle) closes no open cause: 0.21.1 (the line's week from an idle session's payload) is fixed by the week file, and 0.21.2 (K's stretch from an idle record's old sample) by `kOf(..., whole)`; `withReading` already drops an idle session's stale reading. What it would add is new: the fleet rows in /pace saying which session waits, and for what (`waitingFor`: a permission prompt, input). Put to the owner.
+
+**Checked.** pace-band 323/323 on 2.1.333 and 2.1.332 (15 new), line 91/91, report-check 11/11, `validate --strict`, `tsc`: `version-gate.sh 2.1.333 2.1.332` green. Reverse: the old `recordLimits` — two of the three new end-to-end tests red on both engines; `updateShared` with versions off — three of its tests red. On the 2.1.332 test engine the versioned read arrives without the option (the old engine drops it) and the write is plain: the older-engine path holds. A test cannot tell which binary runs it, so the end-to-end "first sighting survives" test checks the branch the engine took; the redo is proven on `updateShared` itself.
+
+**Not seen live.** Two real sessions racing on one tick. To see it: two sessions on 2.1.333 open across a weekly tick; the store's `pace:seven_day` gains one point for the tick, at the earlier sighting.
+
 ## 2026-12-01 — Claude Code 2.1.333 checked, nothing to change
 
 **Gate.** `version-gate.sh 2.1.333 2.1.332` green: line, pace-band 308/308 on both, report-check 11/11 on both, `validate --strict` and `tsc` on 2.1.333 types. `mod-api-diff.py 2.1.332 2.1.333`: 461 changed declaration lines, all additions or widened overloads; the old `$.store.get/set/delete` and `$.fs.write(path, text)` calls stay. `SessionRateLimit.kind`: `five_hour seven_day spend_limit` — the Fable window still absent (#101847). Fleet at the check: 12 sessions, 7 on 2.1.332, 5 on 2.1.333 (`scripts/fleet-versions.sh`).

@@ -4,12 +4,13 @@ import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } fr
 import type { ContextView, Figures, FleetLine, FleetRecord, LimitWindow, TurnAgent } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
 import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, withSample } from './fleet'
-import { PACE_COLORS, WINDOWS, endedBy, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, spendsOf, usualRate, weekChart, withReading } from './pace'
+import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, spendsOf, usualRate, weekChart, withReading } from './pace'
 import type { ChartCell, Forecast, PaceView } from './pace'
 import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts } from './rows'
 import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
+import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
 import { WORDS, langFrom } from './words'
 import type { Lang, Words } from './words'
 
@@ -159,22 +160,31 @@ async function setLanguage($: EngineInterface, arg: Lang | 'auto', current: unkn
 // --- Limit history: one key per window kind in $.store, shared by every
 // session on the machine, since they all spend the same account's limits.
 
+// Written through updateShared: an unchanged window is not written back, and
+// from 2.1.333 on another session's write in between makes this one redo its
+// reading over it (owner 1682 Б).
 async function recordLimits($: EngineInterface, readings: readonly SessionRateLimit[]) {
   const t = await $.clock.now()
+  const cas = await engineAtLeast($, STORE_CAS_SINCE)
   for (const r of readings) {
     if (WINDOWS[r.kind] === undefined || r.resetsAt === undefined) continue
     const resetsAt = Date.parse(r.resetsAt)
     if (Number.isNaN(resetsAt)) continue
     const key = `pace:${r.kind}`
-    const saved = (await $.store.get(key)) as LimitWindow | undefined
-    const ended = endedBy(saved, resetsAt)
+    const mine = (await read($, limits)).find(w => w.kind === r.kind)
+    const res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t), cas)
+    const next = res.next
+    // Every try lost to other sessions: they hold the reading, the next one comes.
+    if (next === undefined) continue
+    // The window this reading ended: the one this session wrote over, or, where
+    // another session wrote the new window first, the one this session last held.
+    const ended = endedBy(res.saved, next.resetsAt) ?? endedBy(mine, next.resetsAt)
     if (ended !== undefined) {
-      await $.store.set(`${key}:prev`, ended)
-      await update($, previous, (prev: LimitWindow[]) => [...prev.filter(w => w.kind !== r.kind), ended])
+      const prev = await updateShared<LimitWindow>($, `${key}:prev`, p => prevOf(p, ended), cas)
+      const kept = prev.next ?? ended
+      await update($, previous, (all: LimitWindow[]) => [...all.filter(w => w.kind !== r.kind), kept])
     }
-    const next = withReading(saved, r.kind, r.percentUsed, resetsAt, t)
-    await $.store.set(key, next)
-    await update($, limits, (prev: LimitWindow[]) => [...prev.filter(w => w.kind !== r.kind), next])
+    await update($, limits, (all: LimitWindow[]) => [...all.filter(w => w.kind !== r.kind), next])
   }
 }
 
@@ -586,19 +596,8 @@ async function showTurn($: EngineInterface, option: unknown, interactive: boolea
 // file is the only way. The version the engine spells as a release (`base`).
 const STATUS_ROW_SINCE = [2, 1, 332]
 
-async function drawsStatusRow($: EngineInterface) {
-  try {
-    const v = await $.session.version()
-    const parts = (v.base ?? v.version).split(/[.-]/).slice(0, 3).map(Number)
-    for (let i = 0; i < 3; i++) {
-      const have = parts[i] ?? 0
-      if (Number.isNaN(have)) return false
-      if (have !== STATUS_ROW_SINCE[i]) return have > STATUS_ROW_SINCE[i]!
-    }
-    return true
-  } catch {
-    return false
-  }
+function drawsStatusRow($: EngineInterface) {
+  return engineAtLeast($, STATUS_ROW_SINCE)
 }
 
 // The line's STATUSLINE_SHOW_TURN, as the line reads it: its config file
@@ -752,10 +751,12 @@ async function notifyEarly($: EngineInterface, option: unknown, interactive: boo
   const early = forecasts(await read($, limits), t).filter(runsOutEarly)
   if (early.length === 0) return
   const w = await wordsFor($, option)
+  const cas = await engineAtLeast($, STORE_CAS_SINCE)
   for (const f of early) {
-    const key = `notified:${f.kind}`
-    if ((await $.store.get(key)) === f.resetsAt) continue
-    await $.store.set(key, f.resetsAt)
+    // The session whose write claims the reset notifies; from 2.1.333 on, two
+    // sessions at the same tick cannot both claim it.
+    const claim = await updateShared<number>($, `notified:${f.kind}`, saved => (saved === f.resetsAt ? undefined : f.resetsAt), cas)
+    if (!claim.written) continue
     try {
       await $.ui.notify(warningOf(f, t, w), { title: 'pace' })
     } catch {

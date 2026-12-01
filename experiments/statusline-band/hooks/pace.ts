@@ -132,6 +132,17 @@ export function endedBy(saved: LimitWindow | undefined, resetsAt: number): Limit
   return saved !== undefined && resetsAt - saved.resetsAt >= MINUTE ? saved : undefined
 }
 
+// The window before, as the store keeps it, once a session has seen `ended` end.
+// Two sessions can both see the reset: the newer window wins, and of the same
+// window the copy with more readings (the one the store held over the one a
+// session last read).
+export function prevOf(saved: LimitWindow | undefined, ended: LimitWindow): LimitWindow {
+  if (saved === undefined) return ended
+  if (saved.resetsAt - ended.resetsAt >= MINUTE) return saved
+  if (Math.abs(saved.resetsAt - ended.resetsAt) < MINUTE && saved.points.length >= ended.points.length) return saved
+  return ended
+}
+
 // --- Pace now: speed, how long such work lasts, the daily budget -------------
 // docs/PACE-SPEED-DESIGN.md. The weekly window comes in whole percents, so the
 // speed of a run of work is measured in dollars, which every session's record
