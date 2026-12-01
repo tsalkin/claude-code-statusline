@@ -2,6 +2,20 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-01 — Claude Code 2.1.333 checked, nothing to change
+
+**Gate.** `version-gate.sh 2.1.333 2.1.332` green: line, pace-band 308/308 on both, report-check 11/11 on both, `validate --strict` and `tsc` on 2.1.333 types. `mod-api-diff.py 2.1.332 2.1.333`: 461 changed declaration lines, all additions or widened overloads; the old `$.store.get/set/delete` and `$.fs.write(path, text)` calls stay. `SessionRateLimit.kind`: `five_hour seven_day spend_limit` — the Fable window still absent (#101847). Fleet at the check: 12 sessions, 7 on 2.1.332, 5 on 2.1.333 (`scripts/fleet-versions.sh`).
+
+**Could serve this project (ideas, not asked; each needs engines `>=2.1.333` or a feature check, and the owner's rule that a first install on an older Claude Code still works).**
+- `session.state` (busy, waiting, idle) and `status` in `$.session.info()`: an idle session is now named by the engine. The 0.21.1 and 0.21.2 faults both came from an idle session's old reading or sample; the fleet record could carry the state instead of guessing from age.
+- `$.store` and `$.fs.write` with `ifVersion` (compare-and-set): the shared `pace:seven_day` reading and `pace-band-week.txt` are written by many sessions; today `withReading` keeps the highest, which is safe only because use grows within a window.
+- `promptCache` in `$.session.usage()` and `session.measure` (`isWarm`, `expiresAt`, `ttl`, `lastMissCauses`): a cache countdown on the line or in /pace.
+- `CommandRow` (the slash menu label of /pace), `session.end` with reason `unload` (remove the week file when the mod is turned off), `lasts: "transcript"` on `$.state.set`.
+- For report-check: the fix "subagents reporting the main conversation's effort to hooks after a model fallback" — a medium agent after a fallback was named by the session's effort before.
+- For the gate: `claude plugin validate --json` now lists the names a mod registers and a `Runs` list.
+
+**Fleet (checked by `fleet-grep.sh`, 36 folders).** Sonnet 4.5 retired on the API and fast mode removed for Opus 4.8 (platform notes 30.11): no live call in the fleet; tsalkin-ai names `claude-sonnet-4-5` and `claude-opus-4-8` only in its eval capability sets (`tests/eval/run_premerge.py:86-90`), and no `speed: "fast"` anywhere. The new cap on `asyncRewake` wakes does not touch the fleet: `~/.claude/settings.json` hooks have no `asyncRewake`. Nothing urgent, so no letter to the hub (as 24.11); the `--mark` is the hub's.
+
 ## 2026-11-30 — pace-band 0.21.2: K over the stretch every record holds; spans stop at the day's end and the reset (owner 1612 А, the ledger as the setting)
 
 **Seen.** The owner's /pace at 30.11 ~10:28: «сейчас 0,69 %/ч, ×1,1 от допустимых», «без остановок лимит кончится через 1д 21ч» while the forecast at the usual rate said «кончится Ср 05:16» — nonstop ended later than with breaks. The store: 68 first seen 04:04, 69 at 10:28, one point in 6.4 h. The fleet's records spent at least $28.82 between (some lost to trimming), so at least $29 a point; the stored K was $5.81 (measured 10:30). The speed read about five times over, and every row under it with it.
