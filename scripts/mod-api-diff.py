@@ -80,6 +80,10 @@ def main():
     if m:
         doc = re.sub(r"\s*\*\s*", " ", m.group(0))
         print("\nSessionRateLimit.kind:", " ".join(re.findall(r"`([a-z_]+)`", doc)) or doc)
+    # CANI 01.12: 2.1.333's session.state went to the owner as "closes the cause of the
+    # 0.21.1 and 0.21.2 faults"; both were fixed already, the DEVLOG cited said so.
+    print("\nBefore offering any of this as a fix for a past fault: read that fault's"
+          " DEVLOG entry, its «Done» and «Not done», and name what is still open.")
 
 
 if __name__ == "__main__":
