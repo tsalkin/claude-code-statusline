@@ -18,7 +18,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Texts:** the Redaktsiya's (letter `exchange/2026-12-01__claude-code-statusline__to__Redaktsiya-tsgs__waiting-rows-words.md`, answered 01.12): ru as drafted; en «waiting for permission», «waiting for an answer» (a status, like its neighbours «5m ago», «cache cold»), the README sentence split in three with the version as the last, the plugin description «are waiting on you for permission». Not taken: the README's opening condition «With two or more sessions in the window» left as is (the Redaktsiya: no contradiction, the new sentence covers it).
 
-**Found on the way.** Mod types in the main working copy are rewritten by whichever session loads the mod last (memory `mod-types-follow-last-loader.md`): at 22:4x they were 2.1.332's. And `mod-api-diff.py` reads only the first zstd frame of the declarations: the file a loader writes is 25,399 lines, the frame 23,551 — the diff can miss changes in the tail. Not fixed here.
+**Found on the way.** Mod types in the main working copy are rewritten by whichever session loads the mod last (memory `mod-types-follow-last-loader.md`): at 22:4x they were 2.1.332's. ~~And `mod-api-diff.py` reads only the first zstd frame…~~ **Wrong, corrected the same evening (CANI 01.12):** the two counts were of different versions — 25,399 lines is a 2.1.333 loader's file, 23,551 the 2.1.332 frame. The 2.1.333 frame holds 25,397 lines, the whole of the declarations (`eof`, nothing after it is another frame); the loader's file adds a header line. `mod-api-diff.py` reads them whole.
 
 ## 2026-12-01 — pace-band 0.21.3: the shared week written without losing another session's reading (owner 1682 Б, half of it)
 
