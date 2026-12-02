@@ -15,8 +15,9 @@
 # Commit (a WIP commit on the branch is enough) before the reverse step.
 #
 # A test command piped into a filter (`… | grep …`) exits with the filter's
-# status: run it as `bash -o pipefail -c '…'`, or red tests read as "NOT
-# caught" (02.12).
+# status (02.12: "NOT caught" over 4 red tests). So red lines in the output
+# ((fail), "N fail", "x/y passed" with x≠y) count as caught too, and the
+# verdict says the exit did not match; `bash -o pipefail -c '…'` avoids it.
 #
 # Exit: 0 the mutation was caught (some test failed); 1 nothing failed (the
 # tests do not see this break: they or the mutation are wrong); 2 refused
@@ -51,6 +52,11 @@ echo "== tests: $*"
 "$@" > "$log" 2>&1
 code=$?
 grep -E '^\(fail\)|[0-9]+ (pass|fail)$|[0-9]+/[0-9]+ passed' "$log" | head -40
+# Red in the output counts even when the command exits 0: a test command piped into a
+# filter exits with the filter's status (02.12: `… | grep` gave "NOT caught" over 4 red).
+red=$(awk '/^\(fail\)/ || /^ *[1-9][0-9]* fail$/ {n++}
+           match($0, /[0-9]+\/[0-9]+ passed/) {split(substr($0, RSTART, RLENGTH), a, /[\/ ]/); if (a[1] != a[2]) n++}
+           END {print n + 0}' "$log")
 
 echo "== restore"
 git checkout -q -- . && git clean -q -fd
@@ -64,6 +70,11 @@ rm -f "$log"
 
 if [ $code -ne 0 ]; then
     echo "reverse-check: caught — the tests went red under the mutation (exit $code)"
+    exit 0
+fi
+if [ "$red" -gt 0 ]; then
+    echo "reverse-check: caught — $red red line(s) in the output, though the command exited 0:"
+    echo "  its exit is not the tests' (a filter in a pipe?); run it as bash -o pipefail -c '…'"
     exit 0
 fi
 echo "reverse-check: NOT caught — every test stayed green under the mutation"
