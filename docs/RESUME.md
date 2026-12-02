@@ -1,6 +1,7 @@
 # RESUME — where to pick up
 
 **02.12: Claude Code 2.1.334 checked, nothing to change** (DEVLOG 02.12; `version-gate.sh 2.1.334 2.1.333` green, pace-band 330/330 on both). A mod may now hear `session.start` twice; pace-band's hook takes it, now held by a test (`d85a6f0`, 331/331, reverse-checked). Letter to the hub `exchange/2026-12-02__claude-code-statusline__to__hub__cc-2-1-334-flot.md` (worktree commit-loss fix, MCP memory fix; zoom-pipeline and six others still on 2.1.332–2.1.333), knocked; waits for its answer. Ideas not asked: /pace full screen (`placement: 'full'`), the context breakdown by `ContextCategory.id`.
+- **Dashboard slice done 02.12:** the hub's letter `exchange/2026-11-30__hub__to__claude-code-statusline__srez-dlya-dashborda.md` answered (pool `1bd8f2a9`, `59bee2a9`); the slice taken 11:29 (gate 433/433 on `main`, `origin/main` = `187636f`), decisions D17–D23 and P2 (live check of 0.22.0, the owner's) added, D16 marked cancelled. The next slice: through `~/.claude/shared/bin/slice-save.py`, from `scratchpad`-built JSON; the slice's `work` lags until then.
 
 **Now (01.12 end of day, after `/restart`).** pace-band 0.22.0 pushed by the owner: `origin/main` = `187636f` by `git ls-remote` (0.21.2, 0.21.3, 0.22.0 in the catalog). Local after it, not pushed: `5feba23` (`scripts/reverse-check.sh`, DEVLOG correction) and the `/restart` commit (RESUME, `mod-api-diff.py` line) — docs and scripts only; any push is a new catalog version, the owner's call.
 - **Next step:** none planned — ask the owner. Then, in order:
