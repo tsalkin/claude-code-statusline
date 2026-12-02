@@ -3,6 +3,7 @@ import type { Engine } from 'claude-code/testing'
 import type { AgentInfo, On } from 'claude-code'
 
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition } from './agents'
+import { WORDS } from './words'
 
 const NOW = Date.parse('2026-10-17T12:00:00Z')
 const HOME = '/home/me'
@@ -292,6 +293,9 @@ describe("the agents' facts (Claude Code 2.1.326)", () => {
     expect(fmtUsd(1.2)).toBe('$1.20')
     expect(fmtUsd(0.004)).toBe('<$0.01')
     expect(fmtUsd(0)).toBe('$0.00')
+    // The Russian pane: a decimal comma, the sign after the number (owner 1732 А).
+    expect(fmtUsd(1.2, WORDS.ru)).toBe('1,20\u00a0$')
+    expect(fmtUsd(0.004, WORDS.ru)).toBe('<0,01\u00a0$')
   })
 
   test("written for the line after an agent's request; an unchanged roster writes nothing", async ($, on) => {

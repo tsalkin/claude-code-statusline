@@ -1427,7 +1427,7 @@ export const register: Register = (on, options) => {
           ? undefined
           : `${familyOf(model) ?? model}${effort === undefined ? '' : ` ⚡${typeof effort === 'number' ? fmtTokens(effort) : effort}`}`,
         status === undefined ? undefined : (w.agentStatus[status] ?? status),
-        usd !== undefined ? fmtUsd(usd) : a.tokens === undefined ? undefined : w.tokens(fmtTokens(a.tokens)),
+        usd !== undefined ? fmtUsd(usd, w) : a.tokens === undefined ? undefined : w.tokens(fmtTokens(a.tokens)),
       ]
         .filter(p => p !== undefined)
         .join(' · ')

@@ -10,6 +10,8 @@
 // engine's own figure; the share of the limit follows from the week's points.
 
 import type { LimitWindow, WeekProjects } from '../types'
+import { fmtMoney } from './pace'
+import { WORDS } from './words'
 import type { Words } from './words'
 
 const HOUR = 3_600_000
@@ -141,8 +143,8 @@ export function projectsView(w: WeekProjects | undefined, week: LimitWindow | un
 }
 
 // Dollars of a week: whole from a hundred on, cents below.
-export function fmtWeekUsd(usd: number) {
-  return usd >= 100 ? `$${Math.round(usd)}` : `$${usd.toFixed(2)}`
+export function fmtWeekUsd(usd: number, w: Pick<Words, 'decimal' | 'money'> = WORDS.en) {
+  return usd >= 100 ? fmtMoney(Math.round(usd), 0, w) : fmtMoney(usd, 2, w)
 }
 
 // The section's lines as plain text: a head, then a row per project with its
@@ -150,7 +152,7 @@ export function fmtWeekUsd(usd: number) {
 export function projectsText(
   v: ProjectsView,
   t: number,
-  w: Pick<Words, 'projectsHead' | 'projectsSince' | 'projectsOfLimit' | 'projectsOfSpend' | 'projectsOthers' | 'percentSign' | 'decimal'>,
+  w: Pick<Words, 'projectsHead' | 'projectsSince' | 'projectsOfLimit' | 'projectsOfSpend' | 'projectsOthers' | 'percentSign' | 'money' | 'decimal'>,
   fmtPct: (n: number) => string,
   fmtClock: (at: number, now: number) => string,
 ): { head: string; rows: string[] } {
@@ -158,11 +160,11 @@ export function projectsText(
   const labelWidth = Math.min(28, Math.max(...labels.map(l => l.length)))
   const of = v.limit === undefined ? w.projectsOfSpend : w.projectsOfLimit(fmtPct(v.limit))
   const since = v.whole ? '' : ` · ${w.projectsSince(fmtClock(v.since, t))}`
-  const head = `${w.projectsHead(fmtWeekUsd(v.total))} · ${of}${since}`
+  const head = `${w.projectsHead(fmtWeekUsd(v.total, w))} · ${of}${since}`
   const rows = v.rows.map((r, i) => {
     const l = labels[i]!
     const label = l.length > labelWidth ? `${l.slice(0, labelWidth - 1)}…` : l.padEnd(labelWidth)
-    return `  ${label}  ${fmtWeekUsd(r.usd).padStart(7)}  ${`${fmtPct(r.pct)}${w.percentSign}`.padStart(4 + w.percentSign.length)}`
+    return `  ${label}  ${fmtWeekUsd(r.usd, w).padStart(7)}  ${`${fmtPct(r.pct)}${w.percentSign}`.padStart(4 + w.percentSign.length)}`
   })
   return { head, rows }
 }

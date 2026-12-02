@@ -6,7 +6,7 @@
 // adds what only it sees, the session's name and its cache, in a second file.
 
 import type { FleetLine, FleetRecord, FleetSample, FleetWait } from '../types'
-import { fmtClock, fmtPct, fmtSpan, fmtTokens } from './pace'
+import { fmtClock, fmtMoney, fmtPct, fmtSpan, fmtTokens } from './pace'
 import type { Words } from './words'
 
 const MIN = 60_000
@@ -170,8 +170,8 @@ export function fleetOf(
 
 export type FleetText = { text: string; self: boolean; cold: boolean; top: boolean; waits: boolean }
 
-function usd(n: number) {
-  return `$${n.toFixed(2)}`
+function usd(n: number, w: Pick<Words, 'decimal' | 'money'>) {
+  return fmtMoney(n, 2, w)
 }
 
 // The section's lines, as plain text: a head, then a row per session with its
@@ -180,7 +180,7 @@ function usd(n: number) {
 export function fleetText(f: Fleet, t: number, w: Words): { head: string; rows: FleetText[] } | undefined {
   if (f.rows.length < 2) return undefined
   const labelWidth = Math.min(28, Math.max(...f.rows.map(r => r.label.length)))
-  const head = w.fleetHead(`${f.rows.length}`, usd(f.hour), usd(f.window))
+  const head = w.fleetHead(`${f.rows.length}`, usd(f.hour, w), usd(f.window, w))
   const rows = f.rows.map((r, i) => {
     const label = r.label.length > labelWidth ? `${r.label.slice(0, labelWidth - 1)}…` : r.label.padEnd(labelWidth)
     const share = r.hourShare === undefined ? '' : ` ${fmtPct(r.hourShare)}%`
@@ -194,7 +194,7 @@ export function fleetText(f: Fleet, t: number, w: Words): { head: string; rows: 
     // A session waiting on the person says so before its cache: the reason to look.
     const wait = r.wait === undefined ? '' : `   ${(r.wait.for === 'permission' ? w.waitsPermission : w.waitsAnswer)(fmtSpan(t - r.wait.since, w))}`
     return {
-      text: `${r.self ? '▸' : ' '} ${label}  ${usd(r.hour).padStart(7)}${share.padEnd(5)}  ${usd(r.window).padStart(7)}   ${ago}${wait}${cache}`,
+      text: `${r.self ? '▸' : ' '} ${label}  ${usd(r.hour, w).padStart(7)}${share.padEnd(5)}  ${usd(r.window, w).padStart(7)}   ${ago}${wait}${cache}`,
       self: r.self,
       cold: r.cache?.state === 'cold',
       top: i === 0 && (r.hourShare ?? 0) >= 50,

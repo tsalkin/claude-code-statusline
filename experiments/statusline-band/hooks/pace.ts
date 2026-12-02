@@ -464,6 +464,12 @@ export function fmtPct(n: number, w: Pick<Words, 'decimal'> = WORDS.en) {
   return (Number.isInteger(r) || Math.abs(r) >= 10 ? `${Math.round(r)}` : r.toFixed(1)).replace('.', w.decimal)
 }
 
+// Dollars as the pane writes them: the language's decimal mark, the sign where
+// the language puts it (owner 1732 А).
+export function fmtMoney(usd: number, digits: number, w: Pick<Words, 'decimal' | 'money'> = WORDS.en) {
+  return w.money(usd.toFixed(digits).replace('.', w.decimal))
+}
+
 // Points an hour: two decimals under one, one under ten, whole above.
 export function fmtRate(n: number, w: Pick<Words, 'decimal'> = WORDS.en) {
   const digits = n < 1 ? 2 : n < 10 ? 1 : 0

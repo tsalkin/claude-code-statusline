@@ -3,6 +3,10 @@
 // to its definition too (subagent-statusline.sh); this is the same rule, said
 // once when the agent starts instead of on every redraw.
 
+import { fmtMoney } from './pace'
+import { WORDS } from './words'
+import type { Words } from './words'
+
 // What a turn's requests used, every kind of token together: uncached input,
 // output, and the prompt cache read and written. Tokens, not dollars: the engine
 // reports an agent's turn in tokens, and a price table kept here would drift.
@@ -67,6 +71,6 @@ export function factsOf(list: readonly { id: string; lastRequest?: { model: stri
 
 // "$0.04", "$1.20": an agent's cost as /cost keeps it, two decimals; under a
 // cent, "<$0.01" rather than a zero that reads as free.
-export function fmtUsd(usd: number) {
-  return usd > 0 && usd < 0.005 ? '<$0.01' : `$${usd.toFixed(2)}`
+export function fmtUsd(usd: number, w: Pick<Words, 'decimal' | 'money'> = WORDS.en) {
+  return usd > 0 && usd < 0.005 ? `<${fmtMoney(0.01, 2, w)}` : fmtMoney(usd, 2, w)
 }

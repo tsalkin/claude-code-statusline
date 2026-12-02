@@ -119,7 +119,8 @@ describe('fleet view', () => {
 
   test('in Russian', () => {
     const shown = fleetText(fleetOf(records, lines, NOW, WINDOW_START, 'self'), NOW, WORDS.ru)!
-    expect(shown.head).toBe('флот  сессий: 3 · за час $9.50 · за окно 5ч $10.50')
+    // Dollars as the Russian pane writes them: a comma, the sign after (owner 1732 А).
+    expect(shown.head).toBe('флот  сессий: 3 · за час 9,50\u00a0$ · за окно 5ч 10,50\u00a0$')
     expect(shown.rows[0]!.text).toContain('сейчас   кеш остыл, заново 175k')
     expect(shown.rows[1]!.text).toContain('20м назад   кеш до ')
   })

@@ -98,6 +98,8 @@ export type Words = {
   projectsOthers: (count: string) => string
   // The percent sign after a row's number: Russian puts a no-break space before it.
   percentSign: string
+  // Dollars in the pane: English `$0.12`, Russian `0,12 $` (Redaktsiya 03.12, Я-85; owner 1732 А).
+  money: (amount: string) => string
   // The agents the last main turn started, in /pace; a press opens one's transcript.
   agentsHead: (count: string) => string
   agentStatus: Readonly<Record<string, string>>
@@ -191,6 +193,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     projectsSince: at => `counted since ${at}`,
     projectsOthers: count => `${count} more`,
     percentSign: '%',
+    money: amount => `$${amount}`,
     agentsHead: count => `agents of the last turn  ${count}`,
     agentStatus: { pending: 'pending', running: 'running', waiting: 'waiting', idle: 'idle', completed: 'done', failed: 'failed', killed: 'stopped' },
     agentBelow: (agent, is, want) => `agent ${agent} starts on ${is}, its definition names ${want}`,
@@ -284,6 +287,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     projectsSince: at => `считается с ${at}`,
     projectsOthers: count => `ещё ${count}`,
     percentSign: '\u00a0%',
+    money: amount => `${amount}\u00a0$`,
     agentsHead: count => `агенты последнего хода  ${count}`,
     agentStatus: { pending: 'ждёт запуска', running: 'работает', waiting: 'ждёт', idle: 'простаивает', completed: 'готов', failed: 'сбой', killed: 'остановлен' },
     agentBelow: (agent, is, want) => `агент ${agent} запущен на ${is}, а в определении — ${want}`,

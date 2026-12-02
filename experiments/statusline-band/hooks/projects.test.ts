@@ -168,17 +168,19 @@ describe('the rows for /pace', () => {
   test('dollars: whole from a hundred on, cents below', () => {
     expect(fmtWeekUsd(827.4)).toBe('$827')
     expect(fmtWeekUsd(4.2)).toBe('$4.20')
+    expect(fmtWeekUsd(827.4, WORDS.ru)).toBe('827\u00a0$')
+    expect(fmtWeekUsd(4.2, WORDS.ru)).toBe('4,20\u00a0$')
   })
 
   test('the text: a head with the week’s total and what the percents are of, a row per project', () => {
     const w = WORDS.ru
     const v = projectsView(wp({ 'inbox-triage': 827, 'fabrika-kontenta': 624, yadro: 274 }), week(60), NOW)!
     const { head, rows } = projectsText(v, NOW, w, n => fmtPct(n, w), (at, from) => fmtClock(at, from, w))
-    expect(head).toBe('неделя по проектам  $1725 · % от недельного лимита (всего 60 %)')
+    expect(head).toBe('неделя по проектам  1725\u00a0$ · % от недельного лимита (всего 60 %)')
     // The label padded to the longest (16), the dollars to 7, the percent to 6:
     // Russian writes a no-break space before the sign.
-    expect(rows[0]).toBe(`  ${'inbox-triage'.padEnd(16)}  ${'$827'.padStart(7)}  ${'29\u00a0%'.padStart(6)}`)
-    expect(rows[2]).toBe(`  ${'yadro'.padEnd(16)}  ${'$274'.padStart(7)}  ${'9,5\u00a0%'.padStart(6)}`)
+    expect(rows[0]).toBe(`  ${'inbox-triage'.padEnd(16)}  ${'827\u00a0$'.padStart(7)}  ${'29\u00a0%'.padStart(6)}`)
+    expect(rows[2]).toBe(`  ${'yadro'.padEnd(16)}  ${'274\u00a0$'.padStart(7)}  ${'9,5\u00a0%'.padStart(6)}`)
   })
 
   test('counted from mid-week, the head says since when', () => {
