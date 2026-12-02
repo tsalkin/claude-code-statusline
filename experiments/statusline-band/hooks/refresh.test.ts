@@ -138,6 +138,22 @@ describe('refresh while the session is idle', () => {
     await clock.advance(10 * SEC)
     expect(redraws).toEqual(['ui.render'])
   })
+
+  // Claude Code 2.1.334: "a mod on that event can now hear it twice" (a plugin
+  // that finishes loading after the session started). The second start restarts
+  // the one timer, it does not add another.
+  test('session.start heard twice: one timer, restarted', async ($, on) => {
+    const { redraws, clock } = engine(on)
+    await start($)
+    await clock.advance(20 * SEC)
+    await start($)
+    await clock.advance(20 * SEC)
+    expect(redraws).toEqual([])
+    await clock.advance(10 * SEC)
+    expect(redraws).toEqual(['ui.render'])
+    await clock.advance(30 * SEC)
+    expect(redraws).toEqual(['ui.render', 'ui.render'])
+  })
 })
 
 // /pace <seconds> sets the mod's own `refresh` row in /config.
