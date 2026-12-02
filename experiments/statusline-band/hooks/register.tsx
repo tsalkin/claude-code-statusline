@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } from 'claude-code'
 
-import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent } from '../types'
+import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent, WeekProjects } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
 import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, waitOf, withSample, withWait } from './fleet'
 import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, spendsOf, usualRate, weekChart, withReading } from './pace'
@@ -10,6 +10,8 @@ import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts
 import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
+import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
+import type { Tracker } from './projects'
 import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
 import { WORDS, langFrom } from './words'
 import type { Lang, Words } from './words'
@@ -52,6 +54,8 @@ const paneOpen = atom({ plugin: 'pace-band', key: 'paneOpen' } as const, false)
 // until /config changes it; null before the first read.
 const claudeLang = atom({ plugin: 'pace-band', key: 'claudeLang' } as const, null)
 const fleet = atom({ plugin: 'pace-band', key: 'fleet' } as const, null)
+// The week by project as /pace last read it from $.store (projects.ts).
+const weekProjects = atom({ plugin: 'pace-band', key: 'weekProjects' } as const, null)
 const turnAgents = atom({ plugin: 'pace-band', key: 'turnAgents' } as const, [])
 // The main loop's own tokens in the last turn; its agents' are on each agent.
 const turnTokens = atom({ plugin: 'pace-band', key: 'turnTokens' } as const, null)
@@ -499,6 +503,62 @@ async function recordAgents($: EngineInterface, interactive: boolean) {
   agentsWritten = text
 }
 
+// --- The week by project (projects.ts; owner 1726 Б) -------------------------
+
+// This session's cost when last counted, and the project it counts for: the
+// root at its first count, so a later worktree move keeps the project's name.
+let projectTracker: Tracker | undefined
+let projectName: string | undefined
+
+// Every session counts, background ones too: their spend is in the week as
+// much as anyone's. Nothing is counted without a weekly window to put it in.
+async function recordProjects($: EngineInterface) {
+  const current = await read($, now)
+  const week = (await read($, limits)).find(w => w.kind === 'seven_day')
+  if (current?.usd === undefined || week === undefined) return
+  try {
+    const id = await $.session.id()
+    const t = await $.clock.now()
+    const { spent, tracker } = spendOf(projectTracker, id, current.usd, (await $.session.usage()).startedAt, t)
+    if (!(spent > 0)) {
+      projectTracker = tracker
+      return
+    }
+    projectName ??= projectOf(await $.session.root())
+    const project = projectName
+    const cas = await engineAtLeast($, STORE_CAS_SINCE)
+    let ended: WeekProjects | undefined
+    const res = await updateShared<WeekProjects>(
+      $,
+      PROJECTS_KEY,
+      saved => {
+        const r = withProjectSpend(parseProjects(saved), project, spent, week.resetsAt, t)
+        ended = r.ended
+        return r.next
+      },
+      cas,
+    )
+    // Every try lost to other sessions: the spend waits for the next reading.
+    if (res.next === undefined && res.saved === undefined && !res.written && cas) return
+    projectTracker = tracker
+    const gone = ended
+    if (res.written && gone !== undefined) await updateShared<WeekProjects>($, `${PROJECTS_KEY}:prev`, p => prevProjectsOf(parseProjects(p), gone), cas)
+    const shown = parseProjects(res.next)
+    if (shown !== undefined) await update($, weekProjects, () => shown)
+  } catch {
+    // A store that refuses: /pace goes without the section.
+  }
+}
+
+async function loadProjects($: EngineInterface) {
+  try {
+    const saved = parseProjects(await $.store.get(PROJECTS_KEY)) ?? null
+    await update($, weekProjects, () => saved)
+  } catch {
+    // Nothing to show.
+  }
+}
+
 // --- The fleet: this session's record, and every session's for /pace. -------
 
 // This session's record as last written; kept by the module, like `interactive`.
@@ -900,6 +960,7 @@ async function openPane($: EngineInterface, columns: number) {
   await loadLimits($)
   await loadContext($, columns)
   await loadFleet($)
+  await loadProjects($)
   await $.ui.open({ id: PANE, title: 'pace' })
   await update($, paneOpen, () => true)
 }
@@ -1144,7 +1205,10 @@ export const register: Register = (on, options) => {
     if (e.changed.includes('cost')) {
       await recordFleet($, interactive)
       await recordLedger($, ledgerOn(options.ledger))
+      await recordProjects($)
     }
+    // Other sessions' spend too, while /pace is open.
+    if (await read($, paneOpen)) await loadProjects($)
     await loadLedger($, ledgerOn(options.ledger))
     await freshFleet($)
     if (e.changed.includes('rateLimits')) await measureK($)
@@ -1384,11 +1448,39 @@ export const register: Register = (on, options) => {
             <Text key="agents-gap"> </Text>,
           ]
 
+    // The week by project: who used the limit up (owner 1726 Б).
+    const projectsNow = projectsView((await read($, weekProjects)) ?? undefined, weekWindow, t)
+    const projectLines =
+      projectsNow === undefined
+        ? undefined
+        : projectsText(
+            projectsNow,
+            t,
+            w,
+            n => fmtPct(n, w),
+            (at, from) => fmtClock(at, from, w),
+          )
+    const projectRows =
+      projectLines === undefined
+        ? []
+        : [
+            <Text key="projects-head" weight="semibold" wrap="truncate-end">
+              {projectLines.head}
+            </Text>,
+            ...projectLines.rows.map((r, i) => (
+              <Text key={`project-${i}`} wrap="truncate-end">
+                {r}
+              </Text>
+            )),
+            <Text key="projects-gap"> </Text>,
+          ]
+
     return (
       <Box flexDirection="column">
         {limitRows.length > 0 ? limitRows : [<Text key="no-limits" dimColor>{w.noLimits}</Text>]}
         <Text key="gap"> </Text>
         {fleetRows}
+        {projectRows}
         {agentRows}
         {contextRows}
       </Box>

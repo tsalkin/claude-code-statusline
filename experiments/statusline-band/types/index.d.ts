@@ -63,6 +63,11 @@ export type FleetView = { at: number; windowStart: number; records: FleetRecord[
 // model: the agent's first request names it; absent until then.
 export type TurnAgent = { id: string; type: string; description: string; name?: string; model?: string; tokens?: number }
 
+// The week by project (hooks/projects.ts), in $.store under `pace:projects`:
+// dollars each project spent in the weekly window that resets at `resetsAt`,
+// counted from `since`.
+export type WeekProjects = { v: 1; resetsAt: number; since: number; usd: Record<string, number> }
+
 declare module 'claude-code' {
   interface PluginState {
     'pace-band': {
@@ -79,6 +84,7 @@ declare module 'claude-code' {
       paneOpen: boolean
       claudeLang: 'en' | 'ru' | null
       fleet: FleetView | null
+      weekProjects: WeekProjects | null
       turnAgents: TurnAgent[]
       turnText: string | null
       rowDrawn: boolean
