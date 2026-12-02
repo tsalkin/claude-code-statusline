@@ -174,10 +174,11 @@ describe('the rows for /pace', () => {
     const w = WORDS.ru
     const v = projectsView(wp({ 'inbox-triage': 827, 'fabrika-kontenta': 624, yadro: 274 }), week(60), NOW)!
     const { head, rows } = projectsText(v, NOW, w, n => fmtPct(n, w), (at, from) => fmtClock(at, from, w))
-    expect(head).toBe('неделя по проектам  $1725 · % недельного лимита (всего 60%)')
-    // The label padded to the longest (16), the dollars to 7, the percent to 5.
-    expect(rows[0]).toBe(`  ${'inbox-triage'.padEnd(16)}  ${'$827'.padStart(7)}  ${'29%'.padStart(5)}`)
-    expect(rows[2]).toBe(`  ${'yadro'.padEnd(16)}  ${'$274'.padStart(7)}  ${'9,5%'.padStart(5)}`)
+    expect(head).toBe('неделя по проектам  $1725 · % от недельного лимита (всего 60 %)')
+    // The label padded to the longest (16), the dollars to 7, the percent to 6:
+    // Russian writes a no-break space before the sign.
+    expect(rows[0]).toBe(`  ${'inbox-triage'.padEnd(16)}  ${'$827'.padStart(7)}  ${'29\u00a0%'.padStart(6)}`)
+    expect(rows[2]).toBe(`  ${'yadro'.padEnd(16)}  ${'$274'.padStart(7)}  ${'9,5\u00a0%'.padStart(6)}`)
   })
 
   test('counted from mid-week, the head says since when', () => {
@@ -185,7 +186,7 @@ describe('the rows for /pace', () => {
     const since = NOW - 3 * HOUR
     const v = projectsView(wp({ a: 3, b: 1 }, since), week(31, [[since - HOUR, 30]]), NOW)!
     const { head } = projectsText(v, NOW, w, n => fmtPct(n, w), (at, from) => fmtClock(at, from, w))
-    expect(head).toBe(`week by project  $4.00 · % of the spend · counted since ${fmtClock(since, NOW, w)}`)
+    expect(head).toBe(`week by project  $4.00 · % of counted spend · counted since ${fmtClock(since, NOW, w)}`)
   })
 })
 
@@ -305,7 +306,7 @@ describe('the week by project in the mod', () => {
       props: { title: 'pace', isFocused: false, bodyColumns: 120, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
     })
     const shown = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
-    expect(shown).toContain('week by project  $60.00 · % of the weekly limit (all: 40%)')
+    expect(shown).toContain('week by project  $60.00 · % of weekly limit (40% total)')
     expect(shown).toMatch(/\n  fabrika-kontenta +\$30\.00 +20%/)
     expect(shown).toMatch(/\n  inbox-triage +\$20\.00 +13%/)
   })

@@ -96,6 +96,8 @@ export type Words = {
   projectsOfSpend: string
   projectsSince: (at: string) => string
   projectsOthers: (count: string) => string
+  // The percent sign after a row's number: Russian puts a no-break space before it.
+  percentSign: string
   // The agents the last main turn started, in /pace; a press opens one's transcript.
   agentsHead: (count: string) => string
   agentStatus: Readonly<Record<string, string>>
@@ -184,10 +186,11 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
   cacheWarm: until => (until === undefined ? 'cache warm' : `cache → ${until}`),
     cacheCold: tokens => (tokens === undefined ? 'cache cold' : `cache cold, ${tokens} to re-cache`),
     projectsHead: usd => `week by project  ${usd}`,
-    projectsOfLimit: pct => `% of the weekly limit (all: ${pct}%)`,
-    projectsOfSpend: '% of the spend',
+    projectsOfLimit: pct => `% of weekly limit (${pct}% total)`,
+    projectsOfSpend: '% of counted spend',
     projectsSince: at => `counted since ${at}`,
     projectsOthers: count => `${count} more`,
+    percentSign: '%',
     agentsHead: count => `agents of the last turn  ${count}`,
     agentStatus: { pending: 'pending', running: 'running', waiting: 'waiting', idle: 'idle', completed: 'done', failed: 'failed', killed: 'stopped' },
     agentBelow: (agent, is, want) => `agent ${agent} starts on ${is}, its definition names ${want}`,
@@ -276,10 +279,11 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
   cacheWarm: until => (until === undefined ? 'кеш тёплый' : `кеш до ${until}`),
     cacheCold: tokens => (tokens === undefined ? 'кеш остыл' : `кеш остыл, заново ${tokens}`),
     projectsHead: usd => `неделя по проектам  ${usd}`,
-    projectsOfLimit: pct => `% недельного лимита (всего ${pct}%)`,
+    projectsOfLimit: pct => `% от недельного лимита (всего ${pct} %)`,
     projectsOfSpend: '% от расхода',
     projectsSince: at => `считается с ${at}`,
     projectsOthers: count => `ещё ${count}`,
+    percentSign: '\u00a0%',
     agentsHead: count => `агенты последнего хода  ${count}`,
     agentStatus: { pending: 'ждёт запуска', running: 'работает', waiting: 'ждёт', idle: 'простаивает', completed: 'готов', failed: 'сбой', killed: 'остановлен' },
     agentBelow: (agent, is, want) => `агент ${agent} запущен на ${is}, а в определении — ${want}`,

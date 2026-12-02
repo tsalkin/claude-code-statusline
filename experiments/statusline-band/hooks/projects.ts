@@ -150,7 +150,7 @@ export function fmtWeekUsd(usd: number) {
 export function projectsText(
   v: ProjectsView,
   t: number,
-  w: Pick<Words, 'projectsHead' | 'projectsSince' | 'projectsOfLimit' | 'projectsOfSpend' | 'projectsOthers' | 'decimal'>,
+  w: Pick<Words, 'projectsHead' | 'projectsSince' | 'projectsOfLimit' | 'projectsOfSpend' | 'projectsOthers' | 'percentSign' | 'decimal'>,
   fmtPct: (n: number) => string,
   fmtClock: (at: number, now: number) => string,
 ): { head: string; rows: string[] } {
@@ -162,7 +162,7 @@ export function projectsText(
   const rows = v.rows.map((r, i) => {
     const l = labels[i]!
     const label = l.length > labelWidth ? `${l.slice(0, labelWidth - 1)}…` : l.padEnd(labelWidth)
-    return `  ${label}  ${fmtWeekUsd(r.usd).padStart(7)}  ${`${fmtPct(r.pct)}%`.padStart(5)}`
+    return `  ${label}  ${fmtWeekUsd(r.usd).padStart(7)}  ${`${fmtPct(r.pct)}${w.percentSign}`.padStart(4 + w.percentSign.length)}`
   })
   return { head, rows }
 }
