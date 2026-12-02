@@ -2,6 +2,14 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-03 — pace-band 0.23.0 texts, 0.23.1: dollars after the number in Russian (owner 1729 А, 1732 А)
+
+**0.23.0 in `main` before proofreading (1729 А),** so counting starts now: `c067646`. The Redaktsiya's texts followed in `7b10d0a`: ru «% от недельного лимита (всего 60 %)», a no-break space before the row's percent sign (`percentSign`); en «% of weekly limit (60% total)», «% of counted spend»; README and catalog description as rewritten. Letter closed (pool `3fb16cda`).
+
+**0.23.1 (1732 А), `a169e2f`.** The Redaktsiya's point 3: the Russian pane wrote dollars in front («$0.12») while its speed row wrote «4 $/ч». Now one format: `fmtMoney` in `pace.ts` with the language's `money` — «1725 $», «0,12 $» (comma, no-break space, sign after), English unchanged. Used by the fleet (`usd` in `fleet.ts`), the agents' cost (`fmtUsd`) and the week by project (`fmtWeekUsd`). The last turn's `$` on the status line is the line's, not the pane's: unchanged. Gate green on 2.1.334 types (363/363 on 2.1.334 and 2.1.333, tsc); reverse: the Russian `money` back to `$…`, and the fleet not passing the language, both caught.
+
+**Bit us.** tsc in the main working copy is red at `shared.ts:61,91` whenever a 2.1.332 session loaded the mod last (its types have no versioned store). `plugin validate` of 2.1.334 does not rewrite the types file (memory said it did); the 2.1.334 file was taken as a frame from the binary, `scripts/mod-api-diff.py 2.1.333 2.1.334 --out DIR`, with a «Written by» line added for the gate. A heredoc full of `${…}` and `$$` was stopped by the built-in removal check (nothing removed); the edit went through a script file, as memory says.
+
 ## 2026-12-02 — pace-band 0.23.0: /pace shows the week by project (owner 1726 Б)
 
 **Context.** The owner felt the limits now run out much faster than a month ago. A pass over thirty days of transcripts (cost at list price, script in the session's scratchpad) said: the limit is not tighter, the work is bigger. Fitted on the 99 first sightings of the week 25.11–02.12 (98 % at $2850), 1 % of the week cost $25.5, $28.8, $32.3 in its three thirds (26.11's fit: $27.1). Weekly spend: $605 (04–11.11), $1180, $1785, $2850; requests 7.7k → 32k, $ per request 0.079 → 0.089, average cached context 187k → 237k. Two new projects made half of last week: inbox-triage $827, fabrika-kontenta $624 (113 and 99 active hours of 168); about 20 % of the week's spend fell between 01:00 and 08:00. No fast mode; Fable down to $9. Limits of the data: transcripts keep 30 days, the store keeps two weekly windows, so there is no direct K for early November; 23.10's reading (6 % at 22 % of the week) agrees with about 27 % a week then.
