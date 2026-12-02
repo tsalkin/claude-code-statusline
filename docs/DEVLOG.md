@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-02 — CANI at `/restart`: the start hook showed the hub's handoff; `reverse-check.sh` read a filter's exit
+
+**The start hook.** At start the session got `📌 HANDOFF (хаб): ~/.claude/shared/RESUME-hub.md` — the hub's handoff passed off as this project's. `~/.claude/shared/bin/resume-hint.py` keeps its own list of nine projects and returns «хаб» for any other folder; it never asks `project_of_cwd_verbose` for its source (`умолчание`). Old and fixed hook compared in every `~/tsgs-projects` folder: 22 get the hub's handoff today, eleven of them with a handoff of their own (Grow, fabrika-kontenta, Redaktsiya-tsgs among them). The same class as 25.11 (`waiting.py reserve` from a worktree: the number went to the hub). The file is the hub's: fix checked on a copy (`docs/drafts/2026-12-02_resume-hint-fix/`, outside git: project from `project_of_cwd_verbose`, nothing on the default, root from the found `CLAUDE.md` or the fleet folder, `docs/RESUME.md` among the names) and sent by letter `exchange/2026-12-02__claude-code-statusline__to__hub__cani-02-12.md`. Until the hub takes it, this project's handoff is `docs/RESUME.md`, whatever the start line says.
+
+**`reverse-check.sh`.** The reverse step for the double `session.start` test was given `bash -c '… plugin test . | grep …'`; 4 tests went red, the script said "NOT caught" (the pipeline's exit is `grep`'s). Now red lines in the output (`(fail)`, `N fail`, `x/y passed` with x≠y) count as caught too, and the verdict names the mismatch (`ea9b11d`). Reverse: the same command on the previous script — "NOT caught", 1; on the new — "caught — 5 red line(s)…", 0; an inert mutation — "NOT caught", 1.
+
+**Also.** Two guards turned the turn back (an `env | grep` dump; a pool commit not naming its letter): words in memory did not hold, the guards did. zsh twice: a directory glob with no match (second time after 21.11) and `$c:experiments` read as the `:e` modifier — memory `zsh-glob-no-match-aborts.md` now has both; a fleet advisory hook proposed to the hub. A premise in the 2.1.334 letter («fleet hooks are not in plugins») stood first on a search the glob trap could have emptied; the carrier (`installed_plugins.json`, `enabledPlugins` all off) was read and written into the letter before the hub answered.
+
+**Step −1** (eleven of the project's open entries checked): six worked on today's cases, three did not (reverse-check form, a tool by folder, a premise without its carrier) and were raised a step; the table is in the letter.
+
 ## 2026-12-02 — Claude Code 2.1.334 checked, nothing to change
 
 **Gate.** `version-gate.sh 2.1.334 2.1.333` green: line 91/91, pace-band 330/330 on both, report-check 11/11 on both, `validate --strict` and `tsc` on types "Written by Claude Code 2.1.334". `mod-api-diff.py 2.1.333 2.1.334`: 7 lines, all additions (`placement: 'full'`, `autoFocus`, `ContextCategory.id`). `SessionRateLimit.kind`: `five_hour seven_day spend_limit` — the Fable window still absent (#101847). Status line payload: the snake_case keys around `exceeds_200k_tokens` are the same in both binaries (python over the two files). Fleet at the check: 12 sessions — 5 on 2.1.332, 2 on 2.1.333, 5 on 2.1.334 (`scripts/fleet-versions.sh`, then `lsof` per process for the folders).
