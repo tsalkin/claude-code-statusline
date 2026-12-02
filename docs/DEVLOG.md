@@ -2,6 +2,22 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-02 — Claude Code 2.1.334 checked, nothing to change
+
+**Gate.** `version-gate.sh 2.1.334 2.1.333` green: line 91/91, pace-band 330/330 on both, report-check 11/11 on both, `validate --strict` and `tsc` on types "Written by Claude Code 2.1.334". `mod-api-diff.py 2.1.333 2.1.334`: 7 lines, all additions (`placement: 'full'`, `autoFocus`, `ContextCategory.id`). `SessionRateLimit.kind`: `five_hour seven_day spend_limit` — the Fable window still absent (#101847). Status line payload: the snake_case keys around `exceeds_200k_tokens` are the same in both binaries (python over the two files). Fleet at the check: 12 sessions — 5 on 2.1.332, 2 on 2.1.333, 5 on 2.1.334 (`scripts/fleet-versions.sh`, then `lsof` per process for the folders).
+
+**What touches this project.**
+- "Fixed a plugin's SessionStart hook being skipped … a mod on that event can now hear it twice." pace-band's `session.start` (`hooks/register.tsx:1026`) takes a second run: the refresh timer is cancelled before it starts again (`startRefresh`, `register.tsx:849`), `$.command.register` of the same name replaces it (types, "Registering a name again replaces it"), the ledger and the limits are read again, not added to; the week goes through `updateShared`. report-check does not hear `session.start`. Read in the code, not tested: no test fires `session.start` twice — a candidate for the gate.
+- "Fixed plugins enabled through `--settings` or user settings not loading on the second start of a new machine": the case of a pace-band user who installs from the catalog; nothing to do.
+- "Fixed saving a plugin's options turning an untouched list option into one string": pace-band has no list option (`language` string, `refresh` number, `ledger` boolean).
+- The new Auto-compact window row in `/config` makes `autoCompactWindow` easier to set; the line still reads neither it nor `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (the known gap, DEVLOG 10.10). Nobody in the fleet sets it: `~/.claude/settings.json` and the projects' `.claude/settings*.json` checked by python.
+- `modelPricing` gained `cacheWrite5m`, `cacheWrite1h`: neither the line nor the mod reads pricing (cost comes from the payload and `$.session.usage()`).
+- Code Mode fixes (tool results rewritten by a mod, agents stalling after 10 minutes): Code Mode is off in the fleet (no `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`); pace-band rewrites no tool results.
+
+**Could serve this project (ideas, not asked).** `placement: 'full'` with `autoFocus`: /pace could open full screen in fullscreen mode until Esc. `ContextCategory.id` (`autocompact_buffer`, `compact_buffer`, `free_space`…): /pace could show the context breakdown by named rows instead of by label.
+
+**Fleet.** To the hub by letter `exchange/2026-12-02__claude-code-statusline__to__hub__cc-2-1-334-flot.md`: the worktree fixes (an unpushed commit dropped when an unchanged worktree is resumed; a worktree from the wrong branch after moving into another repo), with Claude Code worktrees in ten project folders and zoom-pipeline (11 of them) still on 2.1.332; the MCP memory-growth fix under the memory alarm (swap 14.3 of 15.4 GB); settings replaced at the moment of watching. Platform retirements (Sonnet 4.5, Opus 4.8 fast) re-checked: no live call (`fleet-grep.sh`, 36 folders, as 01.12). The `--mark` is the hub's.
+
 ## 2026-12-01 — pace-band 0.22.0: /pace names the sessions that wait on you (owner 1683 Б)
 
 **Why.** Twelve sessions open on the machine; one stuck on a permission prompt is found only by going through the tabs. Claude Code 2.1.333 raises `session.state` (`busy`, `waiting` with `waitingFor`, `idle`).
