@@ -14,6 +14,10 @@
 # file went too. On a clean tree the restore can only take back the mutation.
 # Commit (a WIP commit on the branch is enough) before the reverse step.
 #
+# A test command piped into a filter (`… | grep …`) exits with the filter's
+# status: run it as `bash -o pipefail -c '…'`, or red tests read as "NOT
+# caught" (02.12).
+#
 # Exit: 0 the mutation was caught (some test failed); 1 nothing failed (the
 # tests do not see this break: they or the mutation are wrong); 2 refused
 # (tree not clean, no mutation file); 3 the restore did not leave a clean tree.
