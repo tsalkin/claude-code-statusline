@@ -484,6 +484,17 @@ check week-past "$(render full.json STATUSLINE_SHOW_SPEED=0)"
 new_case week-bad; make_git; week_file "$((NOW - 600))|9x|1790400000\n"
 check week-bad "$(render full.json STATUSLINE_SHOW_SPEED=0)"
 
+# 46o-46p. After a reset key gave the week back (owner 1780 А, 03.12): a fourth
+# field, the points it returned. full.json's 12 is then this idle session's answer
+# from before the key.
+# 46o. The payload 10 or more above the file's figure: the file's, W:98%
+new_case week-key; make_git; week_file "$((NOW - 60))|2|1790400000|88\n"
+check week-key "$(render full.json STATUSLINE_SHOW_SPEED=0)"
+
+# 46p. Less than 10 above: the higher, as before, W:88%
+new_case week-key-near; make_git; week_file "$((NOW - 60))|5|1790400000|88\n"
+check week-key-near "$(render full.json STATUSLINE_SHOW_SPEED=0)"
+
 # 46. A terminal too narrow for all of line 2: the last turn goes first, the branch stays
 new_case turn-narrow; make_git; turn_file "$SID" 'last turn 43s · $+0.30 · ctx +1%\n'
 check turn-narrow "$(render full.json STATUSLINE_WIDTH=60)"

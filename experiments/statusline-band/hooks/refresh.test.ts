@@ -24,7 +24,8 @@ const window5h = (used: number) => ({ kind: 'five_hour', used, resetsAt: RESET, 
 const ROW = { label: 'Refresh (seconds)', kind: 'number', value: 30, isLocked: false } as const
 const rows = (...keys: string[]) => keys.map(key => ({ ...ROW, key, provider: { plugin: 'pace-band', tier: 'user' } as const }))
 
-type Setup = { list?: ReturnType<typeof rows>; deny?: string }
+// `limits`: the rate limits the session holds at its start (`$.session.usage()`).
+type Setup = { list?: ReturnType<typeof rows>; deny?: string; limits?: { kind: string; percentUsed: number; resetsAt?: string }[] }
 
 // The engine beneath the plugin: it counts the redraws the plugin asks for and
 // keeps what /config was asked to set. Its store is the machine's, which other
@@ -43,7 +44,8 @@ function engine(on: On, setup: Setup = {}) {
     return { value: undefined }
   })
   on('session.id', () => ({ value: 'a1b2c3d4-0000-4000-8000-000000000001' }))
-  on('session.usage', () => ({ value: { context: { window: 1_000_000, percent: 10 }, rateLimits: [], startedAt: NOW } }))
+  on('session.usage', () => ({ value: { context: { window: 1_000_000, percent: 10 }, rateLimits: setup.limits ?? [], startedAt: NOW } }))
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
   on('fs.write', () => ({ value: undefined }))
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: ['engine band'] }))
   on('ui.status', () => ({ value: undefined }))
@@ -273,5 +275,33 @@ describe('no 5-hour limit', () => {
     expect(shown).toContain('30% used')
     expect(shown).not.toContain('5h ')
     expect(shown).not.toContain('6% used')
+  })
+})
+
+// A reset key gives the week back and leaves its reset time (owner 1780 А, 03.12).
+// Only an answer that just came (`session.measure`) can say so; what a session
+// holds at its start may be hours old.
+describe('a reset key', () => {
+  const WEEK_RESET = NOW + 50 * HOUR
+  const shared = { kind: 'seven_day', used: 75, resetsAt: WEEK_RESET, points: [{ t: NOW - 2 * HOUR, used: 74 }, { t: NOW - HOUR, used: 75 }] }
+  const reading = { kind: 'seven_day', percentUsed: 1, resetsAt: new Date(WEEK_RESET).toISOString() }
+
+  test('a fresh answer far below the shared week starts it over with the key', async ($, on) => {
+    const { store } = engine(on)
+    store.set('pace:seven_day', shared)
+    await start($)
+    await $.session.measure({ context: { window: 1_000_000, percent: 10 }, rateLimits: [reading], changed: ['rateLimits'] })
+    const w = store.get('pace:seven_day') as { used: number; returned?: number }
+    expect(w.used).toBe(1)
+    expect(w.returned).toBe(74)
+  })
+
+  test('a session starting with an answer far below leaves the shared week', async ($, on) => {
+    const { store } = engine(on, { limits: [reading] })
+    store.set('pace:seven_day', shared)
+    await start($)
+    const w = store.get('pace:seven_day') as { used: number; returned?: number }
+    expect(w.used).toBe(75)
+    expect(w.returned).toBeUndefined()
   })
 })

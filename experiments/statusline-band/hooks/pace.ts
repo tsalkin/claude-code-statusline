@@ -39,6 +39,8 @@ export type Forecast = {
   atReset?: number
   // How far that projection can be off, in points (the usual rate's only).
   spread?: number
+  // Points a reset key gave back in the window (LimitWindow.returned).
+  returned?: number
 }
 
 // When each value was first seen: the history's first reading, each rise,
@@ -75,7 +77,7 @@ function rateOf(w: LimitWindow, now: number): { perMs: number; from: 'recent' | 
   if (span === undefined) return undefined
   const sinceStart = now - (w.resetsAt - span)
   if (sinceStart < RECENT_MIN) return undefined
-  return { perMs: w.used / sinceStart, from: 'window' }
+  return { perMs: (w.used + returnedOf(w)) / sinceStart, from: 'window' }
 }
 
 // `usual`: the usual rate in points an hour (usualRate), for the weekly window:
@@ -86,14 +88,18 @@ export function forecastOf(w: LimitWindow, now: number, usual?: Usual): Forecast
   if (spec === undefined) return undefined
   const left = Math.min(Math.max(w.resetsAt - now, 0), spec.ms)
   const elapsed = (1 - left / spec.ms) * 100
+  // After a reset key the even line runs over all the window gave: 100 and
+  // what the key returned, the history shifted below 0 by as much.
+  const returned = returnedOf(w)
   const base: Forecast = {
     kind: w.kind,
     label: spec.label,
     used: w.used,
     elapsed,
-    ahead: w.used - elapsed,
+    ahead: w.used + returned - (elapsed * (100 + returned)) / 100,
     resetsAt: w.resetsAt,
   }
+  if (returned > 0) base.returned = returned
   if (w.used >= 100) return { ...base, runsOutAt: now }
 
   const rate = usual !== undefined ? { perMs: usual.perHour / HOUR, from: usual.from, since: undefined } : rateOf(w, now)
@@ -107,13 +113,34 @@ export function forecastOf(w: LimitWindow, now: number, usual?: Usual): Forecast
   return { ...withRate, atReset: Math.min(100, w.used + rate.perMs * (w.resetsAt - now)) }
 }
 
+// A fall at least this large, in a fresh reading, is a reset key, not a race
+// between two sessions' answers (those differ by a fraction of a point).
+export const RESET_DROP = 10
+
+// Points a reset key gave back in the window (see LimitWindow.returned).
+export function returnedOf(w: LimitWindow): number {
+  return w.returned !== undefined && w.returned > 0 ? w.returned : 0
+}
+
 // Adds a reading to a window's history. A different reset time is a new
 // window: its history starts over. Within a window use only grows, so a lower
 // reading is stale: an idle session's last answer, refreshed on its timer into
 // the store every session shares (23.10: 4, 5 and 1 among the 6s of the week).
-export function withReading(saved: LimitWindow | undefined, kind: string, used: number, resetsAt: number, now: number): LimitWindow {
+// `fresh`: the reading came with a response just now (`session.measure`), not
+// from what a session kept (`session.start`). A fresh one far below is a reset
+// key (owner 1780 А, 03.12): the limit is back to full, the reset time stays.
+// The history is shifted down by the fall, so the rates run on through it;
+// after it, a kept reading far above is the session's answer from before.
+export function withReading(saved: LimitWindow | undefined, kind: string, used: number, resetsAt: number, now: number, fresh = false): LimitWindow {
   const same = saved !== undefined && Math.abs(saved.resetsAt - resetsAt) < MINUTE
-  if (same && used < saved.used) return saved
+  const returned = same ? returnedOf(saved) : 0
+  if (same && used < saved.used) {
+    const drop = saved.used - used
+    if (!fresh || drop < RESET_DROP) return saved
+    const points = [...saved.points.map(p => ({ t: p.t, used: p.used - drop })), { t: now, used }].slice(-600)
+    return { kind, used, resetsAt, points, returned: returned + drop }
+  }
+  if (same && !fresh && returned > 0 && used - saved.used >= RESET_DROP) return saved
   // A window older than the saved one is stale too: an idle session's answer
   // from before the reset would otherwise wipe the new window's history.
   if (saved !== undefined && resetsAt < saved.resetsAt - MINUTE) return saved
@@ -122,7 +149,8 @@ export function withReading(saved: LimitWindow | undefined, kind: string, used: 
   const keep = last === undefined || last.used !== used || now - last.t >= 5 * MINUTE
   // A week holds about 280 readings (27.11: 81 in two days): 600 keep it whole,
   // its start included, which the daily budget and the usual rate read.
-  return { kind, used, resetsAt, points: keep ? [...points, { t: now, used }].slice(-600) : points }
+  const next: LimitWindow = { kind, used, resetsAt, points: keep ? [...points, { t: now, used }].slice(-600) : points }
+  return returned > 0 ? { ...next, returned } : next
 }
 
 // The window a new reading ends: kept as the one before, for the usual rate and
@@ -209,11 +237,13 @@ export function usedAt(w: LimitWindow, t: number, now: number): number | undefin
   const span = WINDOWS[w.kind]?.ms
   if (span === undefined) return undefined
   const start = w.resetsAt - span
-  if (t <= start) return 0
+  // The window starts at 0 less what a reset key returned (the history is shifted).
+  const floor = returnedOf(w) > 0 ? -returnedOf(w) : 0
+  if (t <= start) return floor
   const seen = firstSightings(w, now)
   const first = seen[0]!
   if (first.t - start > HOUR && t < first.t) return first.used
-  let before: Point = { t: start, used: 0 }
+  let before: Point = { t: start, used: floor }
   for (const p of seen) {
     if (p.t > t) {
       return before.used + ((p.used - before.used) * (t - before.t)) / Math.max(p.t - before.t, 1)
@@ -291,11 +321,13 @@ export function usualRate(w: LimitWindow, prev: LimitWindow | undefined, now: nu
   const from = now - USUAL_SPAN
   const hours = USUAL_SPAN / HOUR
   if (from >= start && knownAt(w, from, now)) return { perHour: (w.used - usedAt(w, from, now)!) / hours, from: 'usual' }
+  // Spent in this window: its use and what a reset key gave back.
+  const spent = w.used + returnedOf(w)
   if (from < start && knownAt(w, start, now) && prev !== undefined && Math.abs(prev.resetsAt - start) < HOUR && knownAt(prev, from, now)) {
-    return { perHour: (w.used + prev.used - usedAt(prev, from, now)!) / hours, from: 'usual' }
+    return { perHour: (spent + prev.used + returnedOf(prev) - usedAt(prev, from, now)!) / hours, from: 'usual' }
   }
   const own = now - start
-  return own >= 6 * HOUR ? { perHour: w.used / (own / HOUR), from: 'window' } : undefined
+  return own >= 6 * HOUR ? { perHour: spent / (own / HOUR), from: 'window' } : undefined
 }
 
 // How far the forecast at the reset can be off, in points, by the day of the
@@ -338,7 +370,7 @@ export function paceNow(f: Forecast, speed: number, budget: Budget | undefined, 
     if (toBudget < Math.max(0, (budget.end - now) / HOUR)) out.toBudget = toBudget
     else out.lastsDay = true
   }
-  const lineRate = 100 / spanH
+  const lineRate = (100 + (f.returned ?? 0)) / spanH
   if (f.ahead >= 0) out.toEven = 0
   else if (speed > lineRate && -f.ahead / (speed - lineRate) < leftH) out.toEven = -f.ahead / (speed - lineRate)
   if (usual !== undefined && speed > usual && !out.lastsReset) out.toWeek = Math.max(0, (rest - usual * leftH) / (speed - usual))
@@ -392,7 +424,7 @@ export function paceViewOf(
   const span = WINDOWS[w.kind]?.ms
   if (prev !== undefined && span !== undefined && Math.abs(prev.resetsAt - (w.resetsAt - span)) < HOUR) {
     const then = usedAt(prev, now - span, now)
-    if (then !== undefined) view.vsLastWeek = { diff: w.used - then, then }
+    if (then !== undefined) view.vsLastWeek = { diff: w.used + returnedOf(w) - then, then }
   }
   return view
 }
@@ -414,6 +446,7 @@ export function weekChart(w: LimitWindow, now: number, cells: number): ChartCell
   const span = WINDOWS[w.kind]?.ms
   if (span === undefined || cells <= 0) return []
   const start = w.resetsAt - span
+  const returned = returnedOf(w)
   const out: ChartCell[] = []
   for (let i = 1; i <= cells; i++) {
     const end = start + (span * i) / cells
@@ -421,8 +454,9 @@ export function weekChart(w: LimitWindow, now: number, cells: number): ChartCell
       out.push({ char: ' ', tone: 'none' })
       continue
     }
-    const used = usedAt(w, Math.min(end, now), now) ?? 0
-    out.push({ char: blockOf(used / 100), tone: used > (100 * i) / cells ? 'above' : 'below' })
+    // Spent so far against all the window gave, a reset key's return included.
+    const used = (usedAt(w, Math.min(end, now), now) ?? 0) + returned
+    out.push({ char: blockOf(used / (100 + returned)), tone: used > ((100 + returned) * i) / cells ? 'above' : 'below' })
   }
   return out
 }

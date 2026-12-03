@@ -4,7 +4,7 @@ import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } fr
 import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent, WeekProjects } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
 import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, waitOf, withSample, withWait } from './fleet'
-import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, spendsOf, usualRate, weekChart, withReading } from './pace'
+import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
 import type { ChartCell, Forecast, PaceView } from './pace'
 import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts } from './rows'
 import type { AgentDef } from './rows'
@@ -167,7 +167,10 @@ async function setLanguage($: EngineInterface, arg: Lang | 'auto', current: unkn
 // Written through updateShared: an unchanged window is not written back, and
 // from 2.1.333 on another session's write in between makes this one redo its
 // reading over it (owner 1682 Б).
-async function recordLimits($: EngineInterface, readings: readonly SessionRateLimit[]) {
+// `fresh`: the readings came with a response just now (`session.measure`); a
+// session's start holds what it kept, hours old in a resumed one. Only a fresh
+// reading can say a reset key gave the limit back (withReading, owner 1780 А).
+async function recordLimits($: EngineInterface, readings: readonly SessionRateLimit[], fresh: boolean) {
   const t = await $.clock.now()
   const cas = await engineAtLeast($, STORE_CAS_SINCE)
   for (const r of readings) {
@@ -176,7 +179,7 @@ async function recordLimits($: EngineInterface, readings: readonly SessionRateLi
     if (Number.isNaN(resetsAt)) continue
     const key = `pace:${r.kind}`
     const mine = (await read($, limits)).find(w => w.kind === r.kind)
-    const res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t), cas)
+    const res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t, fresh), cas)
     const next = res.next
     // Every try lost to other sessions: they hold the reading, the next one comes.
     if (next === undefined) continue
@@ -278,6 +281,9 @@ async function writeSpeed($: EngineInterface) {
 // atom: the store holds every session's readings, higher wins (withReading), so
 // a session that has not heard of the latest reading cannot write it back down.
 // Written only when it changes; an interactive session only, as the speed.
+// After a reset key the line gets a fourth field, the points the key returned
+// (owner 1780 А): then a payload far above the file's figure in the same
+// window is that session's answer from before the key, and the file wins.
 export const WEEK_FILE = 'pace-band-week.txt'
 let weekWritten = ''
 
@@ -285,7 +291,8 @@ export function weekLineOf(w: LimitWindow | undefined): string | undefined {
   if (w === undefined || !Number.isFinite(w.used) || w.used < 0 || !Number.isFinite(w.resetsAt)) return undefined
   const at = w.points[w.points.length - 1]?.t
   if (at === undefined) return undefined
-  return `${Math.floor(at / 1000)}|${w.used}|${Math.round(w.resetsAt / 1000)}\n`
+  const returned = returnedOf(w)
+  return `${Math.floor(at / 1000)}|${w.used}|${Math.round(w.resetsAt / 1000)}${returned > 0 ? `|${Math.round(returned)}` : ''}\n`
 }
 
 async function writeWeek($: EngineInterface) {
@@ -855,7 +862,10 @@ async function notifyEarly($: EngineInterface, option: unknown, interactive: boo
   for (const f of early) {
     // The session whose write claims the reset notifies; from 2.1.333 on, two
     // sessions at the same tick cannot both claim it.
-    const claim = await updateShared<number>($, `notified:${f.kind}`, saved => (saved === f.resetsAt ? undefined : f.resetsAt), cas)
+    // A reset key starts the window over: its return is part of the claim, so
+    // running out early before the same reset is told again (owner 1780 А).
+    const mark = f.resetsAt + (f.returned ?? 0)
+    const claim = await updateShared<number>($, `notified:${f.kind}`, saved => (saved === mark ? undefined : mark), cas)
     if (!claim.written) continue
     try {
       await $.ui.notify(warningOf(f, t, w), { title: 'pace' })
@@ -1107,7 +1117,7 @@ export const register: Register = (on, options) => {
     const u = await $.session.usage()
     const current = figuresOf(u)
     await update($, now, () => current)
-    await recordLimits($, u.rateLimits)
+    await recordLimits($, u.rateLimits, false)
     await writeWeek($)
     // A reload (a new language, say) keeps the state: show the last turn again.
     await showTurn($, options.language, interactive)
@@ -1195,7 +1205,7 @@ export const register: Register = (on, options) => {
     const current = figuresOf(e)
     await update($, now, () => current)
     if (e.changed.includes('rateLimits')) {
-      await recordLimits($, e.rateLimits)
+      await recordLimits($, e.rateLimits, true)
       await writeWeek($)
       await notifyEarly($, options.language, interactive)
     }

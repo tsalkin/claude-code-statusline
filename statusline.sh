@@ -374,14 +374,18 @@ speed_text() {
 # (28.11: W 55% left, i.e. 45 used, while the week stood at 49; owner 1534 А).
 # Within one window use only grows, so the higher figure is the fresher; a later
 # window than the payload's (an idle session across a reset) replaces it while
-# not past. Read with builtins; sets rl_week_used and rl_week_reset.
+# not past. A fourth field, after a reset key gave the limit back inside the
+# window (owner 1780 А, 03.12): the points it returned. Then a payload 10 or more
+# above the file's figure is this session's answer from before the key, and the
+# file's wins. Read with builtins; sets rl_week_used and rl_week_reset.
 fresh_week() {
-    local f="${TMPDIR:-/tmp}" line="" at used reset mine d
+    local f="${TMPDIR:-/tmp}" line="" at used reset back mine d
     f="${f%/}/pace-band-week.txt"
     [ -f "$f" ] || return 0
     IFS= read -r line < "$f" || [ -n "$line" ] || return 0
-    IFS='|' read -r at used reset <<< "$line"
+    IFS='|' read -r at used reset back <<< "$line"
     [[ "$at" =~ ^[0-9]+$ && "$used" =~ ^[0-9]+(\.[0-9]+)?$ && "$reset" =~ ^[0-9]+$ ]] || return 0
+    [[ "$back" =~ ^[0-9]+$ ]] || back=0
     [ "$reset" -gt "$NOW" ] || return 0
     [[ "$rl_week_used" =~ ^[0-9]+(\.[0-9]+)?$ && "$rl_week_reset" =~ ^[0-9]+(\.[0-9]+)?$ ]] || return 0
     mine=${rl_week_reset%.*}
@@ -389,6 +393,8 @@ fresh_week() {
     if [ "$d" -ge 60 ]; then
         rl_week_used=$used; rl_week_reset=$reset
     elif [ "$d" -gt -60 ] && [ "${used%.*}" -gt "${rl_week_used%.*}" ]; then
+        rl_week_used=$used
+    elif [ "$d" -gt -60 ] && [ "$back" -gt 0 ] && [ $(( ${rl_week_used%.*} - ${used%.*} )) -ge 10 ]; then
         rl_week_used=$used
     fi
 }

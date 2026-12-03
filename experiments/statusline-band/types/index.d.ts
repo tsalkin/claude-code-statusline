@@ -16,6 +16,11 @@ export type LimitWindow = {
   used: number
   resetsAt: number
   points: Point[]
+  // Points a reset key gave back inside this window (owner 1780 А, 03.12): the
+  // key returns the limit to full and leaves the reset time where it was. The
+  // history is shifted down by them, so it runs on without a break and starts
+  // the window at -returned; absent while no key was pressed.
+  returned?: number
 }
 
 // One row of the context breakdown, as /context draws it.
