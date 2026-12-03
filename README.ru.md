@@ -149,7 +149,7 @@ git clone https://github.com/tsalkin/claude-code-statusline.git ~/claude-code-st
 | `git` | блок ветки (без git молча пропускается) |
 | `python3` | отсчёт до сброса и темп, сверка усилий, мост GSD |
 
-Работает на macOS, Linux и Windows через Git Bash. Тесты проходят на macOS (bash 3.2), Ubuntu 24.04 (bash 5.2, ext4) и Windows 11 в Git Bash (bash 5.3).
+Нынешний набор тестов проходит на macOS (bash 3.2). На Ubuntu 24.04 (bash 5.2) и Windows 11 в Git Bash (bash 5.3) тесты в последний раз прошли 28 сентября 2026 года, тогда их было 19. Код под эти системы, добавленный с тех пор, на них не проверен.
 
 ## Настройки
 

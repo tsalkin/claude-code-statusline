@@ -149,7 +149,7 @@ For an idle session (waiting on background agents, remote control) add `"refresh
 | `git` | branch block (skipped silently if missing) |
 | `python3` | reset countdowns and pace, effort check, GSD bridge |
 
-Works on macOS, Linux and Windows via Git Bash. The test suite passes on macOS (bash 3.2), Ubuntu 24.04 (bash 5.2, ext4) and Windows 11 in Git Bash (bash 5.3).
+The current test suite passes on macOS (Bash 3.2). The suite had 19 tests when it last passed on Ubuntu 24.04 (Bash 5.2) and Windows 11 with Git Bash (Bash 5.3) on September 28, 2026. Platform code added since then remains untested on Linux and Windows.
 
 ## Configuration
 
