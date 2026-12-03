@@ -2,6 +2,20 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-03 — Claude Code 2.1.335 checked, nothing to change
+
+**Gate.** `version-gate.sh 2.1.335 2.1.334` green: line 91/91, pace-band 363/363 on both, report-check 11/11 on both, `validate --strict` and `tsc` on types "Written by Claude Code 2.1.335". `mod-api-diff.py 2.1.334 2.1.335`: 10 lines, all additions — `InterruptHookInput` (`source`, `reason`, `via`) in `HookInput`, and `source?`/`via?` on the stop event. `SessionRateLimit.kind`: `five_hour seven_day spend_limit` — still no Fable window. Status line payload: the snake_case keys around `exceeds_200k_tokens` match in both binaries (the one difference, `y_t`, is minified code). Fleet at the check: 12 sessions — 4 each on 2.1.332, 2.1.334 and 2.1.335 (`scripts/fleet-versions.sh`, then `lsof` per process for the folders).
+
+**What touches this project.**
+- `session.stop` gains `source` and `via`: pace-band does not listen to `session.stop` (its one session event is `session.start`, `hooks/register.tsx:1087`); report-check listens to neither.
+- Mods may now call `on()` inside `session.start`: pace-band registers every hook at load, so nothing changes.
+- Cloud sessions load mods from a repository's `.claude/skills`, and a hook reaching out with `../` fails there: this repo has no `.claude/skills`; the one `../` is `scripts/launch.sh:20`, the line's launcher, not a mod hook.
+- The mods fixes (a toast pushing a warning off the notification line; a `placement: "full"` pane docking late) touch nothing pace-band uses: it has no toast and no full pane.
+
+**Could serve this project (an idea, not asked).** The `Interrupt` event's `source` (`user | session | system`) could let /pace count interrupted turns apart from finished ones; nothing asks for it now.
+
+**Fleet.** To the hub by letter `exchange/2026-12-03__claude-code-statusline__to__hub__cc-2-1-335-flot.md`: the worktree exit-question fix (Remove deleted work made while it was open), with fabrika-kontenta (14 worktrees), yadro (9), Redaktsiya-tsgs (3) and maximtsalkin-site (1) on 2.1.332–2.1.334; the `Interrupt` hook event against the fleet's `Stop`-only registry; `prompt-audit` now flagging ask-first rules the owner set on purpose. Nothing urgent. Platform: nothing new (Opus 4.5's retirement was in the 02.12 letter; `fleet-grep.sh 'claude-opus-4-5'` finds only this project's model-name tables). The `--mark` is the hub's.
+
 ## 2026-12-03 — pace-band 0.23.0 texts, 0.23.1: dollars after the number in Russian (owner 1729 А, 1732 А)
 
 **0.23.0 in `main` before proofreading (1729 А),** so counting starts now: `c067646`. The Redaktsiya's texts followed in `7b10d0a`: ru «% от недельного лимита (всего 60 %)», a no-break space before the row's percent sign (`percentSign`); en «% of weekly limit (60% total)», «% of counted spend»; README and catalog description as rewritten. Letter closed (pool `3fb16cda`).

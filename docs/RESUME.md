@@ -1,5 +1,7 @@
 # RESUME — where to pick up
 
+**Also 03.12:** Claude Code 2.1.335 checked — gate green, nothing to change (DEVLOG 03.12); fleet notes to the hub by letter `cc-2-1-335-flot`.
+
 **Now (03.12, pace-band 0.23.1 in `main` = `a169e2f`; owner «1726 Б», «1729 А», «1732 А»; NOT pushed: the owner's push is next, 0.23.0 and 0.23.1 at once).** /pace: «неделя по проектам» (`hooks/projects.ts`, store key `pace:projects`; `c067646`), the Redaktsiya's texts (`7b10d0a`, letter closed, pool `3fb16cda`), dollars after the number in the Russian pane (`a169e2f`, `fmtMoney`). Gate green in worktrees on 2.1.334 types; reverse checks caught. DEVLOG 02.12 and 03.12. The main working copy's types file is whatever session loaded the mod last: tsc there can be red at `shared.ts:61,91` on 2.1.332 types, not this code; a 2.1.334 types file: `scripts/mod-api-diff.py 2.1.333 2.1.334 --out DIR`.
 - **Next:** the owner's push. Then the live check.
 - **Live check:** in a session restarted after `a169e2f`, /pace after turns in two projects shows «неделя по проектам» with «считается с …», Russian sums as «12,40 $»; the fleet head reads «за час 9,50 $». `pace:projects` in `~/.claude/plugins/store/pace-band_inline-*.json` holds the projects.
