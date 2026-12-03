@@ -2,6 +2,26 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-03 — pace-band 0.23.2: a reset key inside the week (owner 1780 А)
+
+**Why.** The fleet's intensive (03–16.12, the hub's `library/intensiv-2026-12.md`): the owner has two keys that give the weekly limit back to full and leave the reset time where it is. Two guards written against stale answers would have held the old percent until the reset in every session: `withReading` took any fall inside a window for an idle session's answer (`pace.ts`, «use only grows»), and `statusline.sh` took the higher of the payload and the week file in the same window (owner 1534 А). The hub's own sensor (`fable-window.py`, the API's `utilization`) is not touched.
+
+**How a key is told from a stale answer.** The mod has no time on a reading (`SessionRateLimit`: kind, percentUsed, resetsAt). But `session.measure` with `rateLimits` changed carries «the rate-limit windows the last response reported» (types 2.1.335): an answer that just came. `session.start` reads what the session kept, hours old in a resumed one. So: a fresh reading 10 or more below the store (`RESET_DROP`; two sessions' answers race by a fraction of a point) is a key; a kept one never is.
+
+**Done.**
+- `LimitWindow.returned`: the points keys gave back in the window. On a key the history is shifted down by the fall, so it starts the window at `-returned` and runs on without a break: the recent rate, the usual rate and K (all differences) are the same as without the key; the reading after the key stands where the last before it did (the fall is taken whole as the key's).
+- What counts the window's whole: the window average (`rateOf`, `usualRate`), the even line (`ahead`, `paceNow`'s line rate), the week chart, last week's comparison — over `100 + returned`. The budget needed no change: `100 − usedAt(day start)` on the shifted history is what is left with the key's return.
+- After a key a kept reading 10 or more above the store is stale (`withReading`): a resumed session cannot bring the old figure back. A new window drops `returned`.
+- The week file gets a fourth field, the return; `statusline.sh` then takes the file's figure over a payload 10 or more above it (an idle session's answer from before the key). Without the field nothing changes.
+- The early warning («runs out before the reset») claims `resetsAt + returned`, so it is told again after a key.
+
+**Checked.** Gate green on 2.1.335 and 2.1.334: line 93/93 (two new: `week-key` W:98%, `week-key-near` W:88%), pace-band 378/378 (13 in `reset-key.test.ts`, two in `refresh.test.ts` through the engine: `session.measure` rebases, `session.start` does not), report-check 11/11, `validate --strict`, `tsc`. Reverse, `scripts/reverse-check.sh`, four mutations each caught: the key never taken (the key's tests red, eight shown in a cut output), the start's readings taken as fresh (1), the line's fourth field ignored (92/93), the window's start at 0 (1). No new words: nothing for the Redaktsiya.
+
+**Not done / open.**
+- Not seen on a real key: nobody has pressed one yet. That a key leaves `resets_at` and drops `used_percentage` is the hub's reading of the Max-plan help, not a measurement. After the first press: `pace:seven_day` in `~/.claude/plugins/store/pace-band_inline-*.json` should hold `returned`, the line's W: the new figure.
+- **Every session must be restarted after `a262c5b` before a key is pressed.** Sessions load the mod from this working copy at their start (`CLAUDE_CODE_PLUGIN_DIRS`); one still on 0.23.1 writes the window back without `returned` and lets a kept 75 overwrite a 1. The line (`statusline.sh`) needs no restart. To the hub by letter.
+- A key pressed while the store is below 10 is not seen (nothing to fall); harmless, the limit was nearly full anyway.
+
 ## 2026-12-03 — Claude Code 2.1.335 checked, nothing to change
 
 **Gate.** `version-gate.sh 2.1.335 2.1.334` green: line 91/91, pace-band 363/363 on both, report-check 11/11 on both, `validate --strict` and `tsc` on types "Written by Claude Code 2.1.335". `mod-api-diff.py 2.1.334 2.1.335`: 10 lines, all additions — `InterruptHookInput` (`source`, `reason`, `via`) in `HookInput`, and `source?`/`via?` on the stop event. `SessionRateLimit.kind`: `five_hour seven_day spend_limit` — still no Fable window. Status line payload: the snake_case keys around `exceeds_200k_tokens` match in both binaries (the one difference, `y_t`, is minified code). Fleet at the check: 12 sessions — 4 each on 2.1.332, 2.1.334 and 2.1.335 (`scripts/fleet-versions.sh`, then `lsof` per process for the folders).

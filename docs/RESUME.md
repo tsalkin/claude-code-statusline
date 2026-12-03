@@ -1,5 +1,9 @@
 # RESUME — where to pick up
 
+**Now (03.12 12:52, pace-band 0.23.2 in `main` = `a262c5b`; owner «1780 А»; not pushed — `origin/main` = `d5cc4aa`).** A reset key inside the week (the fleet's intensive, 03–16.12): DEVLOG 03.12 «0.23.2». Gate green on 2.1.335/2.1.334, four reverse mutations caught.
+- **Before the first key (~07–09.12):** every session restarted after `a262c5b` (the hub signals the key; told by letter). After the press: `pace:seven_day.returned` in the store, the line's W: the new figure.
+- **Next:** the owner's push (0.23.2 for catalog users; on this Mac the mod already loads from `main`). The live check of /pace (0.23.x) is still the owner's.
+
 **Also 03.12:** Claude Code 2.1.335 checked — gate green, nothing to change (DEVLOG 03.12); fleet notes to the hub by letter `cc-2-1-335-flot`.
 
 **Now (03.12, pace-band 0.23.1 in `main` = `a169e2f`; owner «1726 Б», «1729 А», «1732 А»; NOT pushed: the owner's push is next, 0.23.0 and 0.23.1 at once).** /pace: «неделя по проектам» (`hooks/projects.ts`, store key `pace:projects`; `c067646`), the Redaktsiya's texts (`7b10d0a`, letter closed, pool `3fb16cda`), dollars after the number in the Russian pane (`a169e2f`, `fmtMoney`). Gate green in worktrees on 2.1.334 types; reverse checks caught. DEVLOG 02.12 and 03.12. The main working copy's types file is whatever session loaded the mod last: tsc there can be red at `shared.ts:61,91` on 2.1.332 types, not this code; a 2.1.334 types file: `scripts/mod-api-diff.py 2.1.333 2.1.334 --out DIR`.
