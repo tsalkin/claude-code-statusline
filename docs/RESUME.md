@@ -3,6 +3,7 @@
 **Now (03.12 12:52, pace-band 0.23.2 in `main` = `a262c5b`; owner «1780 А»; not pushed — `origin/main` = `d5cc4aa`).** A reset key inside the week (the fleet's intensive, 03–16.12): DEVLOG 03.12 «0.23.2». Gate green on 2.1.335/2.1.334, four reverse mutations caught.
 - **Before the first key (~07–09.12):** every session restarted after `a262c5b` (the hub signals the key; told by letter). After the press: `pace:seven_day.returned` in the store, the line's W: the new figure.
 - **Next:** the owner's push (0.23.2 for catalog users; on this Mac the mod already loads from `main`). The live check of /pace (0.23.x) is still the owner's.
+- **Waits on the Redaktsiya:** README.md:152 and README.ru.md:152 promise tests passing on Ubuntu and Windows; the last run there was 28.09 (19 cases). Narrowed wording sent for proofreading (`exchange/2026-12-03__claude-code-statusline__to__Redaktsiya-tsgs__readme-platformy-korrektura.md`); apply their text to both READMEs. A real Linux/Windows run — only by the owner's word (no Docker here, Windows is his machine).
 
 **Also 03.12:** Claude Code 2.1.335 checked — gate green, nothing to change (DEVLOG 03.12); fleet notes to the hub by letter `cc-2-1-335-flot`.
 
