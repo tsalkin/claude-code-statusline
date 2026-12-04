@@ -205,6 +205,34 @@ new_case gsd-bridge
 render full.json STATUSLINE_GSD_BRIDGE=1 >/dev/null
 check gsd-bridge "$(cat "$CASE_ROOT/claude-ctx-$SID.json" 2>&1)"
 
+# 18a-18d. The context percent is how far toward auto-compaction (owner 1809 Б).
+# 2.1.336 sends it so and the tokens in total_input_tokens: both as they come, and
+# the bridge gets the same percent. 2.1.335 sent the share of the whole window: 50%
+# of 200K with auto-compact on is 60% of the way; its total_input_tokens is not
+# trusted (the tokens come from the share: 100K, not 900K). With auto-compact off,
+# by the environment or the settings, the share of the whole window stays.
+SID5=$(jq -r .session_id "$FIX/minimal.json")
+new_case ctx-2-1-336
+jq '.version = "2.1.336" | .context_window = {"used_percentage": 60, "remaining_percentage": 40,
+    "context_window_size": 200000, "total_input_tokens": 100000}' "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+check ctx-2-1-336 "$(render "$CASE_ROOT/payload.json" STATUSLINE_GSD_BRIDGE=1; cat "$CASE_ROOT/claude-ctx-$SID5.json" 2>&1)"
+
+new_case ctx-2-1-335
+jq '.version = "2.1.335" | .context_window = {"used_percentage": 50, "remaining_percentage": 50,
+    "context_window_size": 200000, "total_input_tokens": 900000}' "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+check ctx-2-1-335 "$(render "$CASE_ROOT/payload.json" STATUSLINE_GSD_BRIDGE=1; cat "$CASE_ROOT/claude-ctx-$SID5.json" 2>&1)"
+
+new_case ctx-2-1-335-env-off
+jq '.version = "2.1.335" | .context_window = {"used_percentage": 50, "remaining_percentage": 50,
+    "context_window_size": 200000}' "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+check ctx-2-1-335-env-off "$(render "$CASE_ROOT/payload.json" DISABLE_AUTO_COMPACT=1)"
+
+new_case ctx-2-1-335-settings-off
+jq '.version = "2.1.335" | .context_window = {"used_percentage": 50, "remaining_percentage": 50,
+    "context_window_size": 200000}' "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+echo '{"autoCompactEnabled": false}' > "$CASE_ROOT/home/.claude/settings.json"
+check ctx-2-1-335-settings-off "$(render "$CASE_ROOT/payload.json")"
+
 # 19. The walk up to .planning/ stops at $HOME: a STATE.md above it is not ours.
 # Where cygpath exists (Git Bash) current_dir comes Windows-style, as Claude Code
 # sends it there — the spelling that used to walk straight past $HOME.

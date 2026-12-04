@@ -182,7 +182,8 @@ project_dir=\(.workspace.project_dir // "")
 model_name=\(.model.display_name // "")
 used_pct=\(.context_window.used_percentage // 0)
 context_size=\(.context_window.context_window_size // 200000)
-remaining_pct=\(.context_window.remaining_percentage // 100)
+context_in=\(.context_window.total_input_tokens // "")
+cc_version=\(.version // "")
 transcript=\(.transcript_path // "")
 session_id=\(.session_id // "")
 effort=\(.effort.level // "auto")
@@ -206,7 +207,7 @@ pr_url=\(.pr.url // "")
 pr_state=\(.pr.review_state // "")
 pr_kind=\(.pr.kind // "")"' 2>/dev/null)"
 # Input that is not JSON at all leaves everything unset: same defaults as above.
-: "${used_pct:=0}" "${context_size:=200000}" "${remaining_pct:=100}"
+: "${used_pct:=0}" "${context_size:=200000}"
 : "${effort:=auto}" "${thinking:=false}" "${cache_warm:=false}"
 
 # === Git branch + project ===================================================
@@ -242,9 +243,62 @@ if [ -n "$transcript" ] && [ -f "$transcript" ]; then
     fi
 fi
 
+# === Settings Claude Code reads =============================================
+# Auto-compact turned off by the environment, the way Claude Code reads it.
+compact_off_env() {
+    local v
+    for v in "${DISABLE_COMPACT:-}" "${DISABLE_AUTO_COMPACT:-}"; do
+        case "$(printf '%s' "$v" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
+            1|true|yes|on) return 0 ;;
+        esac
+    done
+    return 1
+}
+# The settings as Claude Code layers them, the first that names a key wins; the
+# older global config last. Only files that exist: jq reads past a missing one, but
+# exits 2 and complains. Fills settings_files.
+find_settings_files() {
+    local f
+    settings_files=()
+    for f in "$project_dir/.claude/settings.local.json" "$project_dir/.claude/settings.json" \
+             "$CLAUDE_DIR/settings.json" "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"; do
+        [ -f "$f" ] && settings_files+=("$f")
+    done
+}
+
 # === Context bar ============================================================
-used_int=$(printf "%.0f" "$used_pct" 2>/dev/null || echo 0)
-context_tokens=$(echo "$used_pct $context_size" | awk '{printf "%.0f", $1 * $2 / 100}')
+# The percent is how far the context has come toward auto-compaction, as /context
+# counts it: at 100% Claude Code compacts. With auto-compact off it is the share of
+# the whole window. Claude Code 2.1.336 and later send it so. An older one sent the
+# share of the whole window: it is brought to the same footing here, auto-compact
+# being AUTO_COMPACT_BUFFER_PCT short of the full window (the payload does not say
+# where). Tokens: total_input_tokens, the tokens in the context now, from 2.1.336 on;
+# before, worked out from the share of the whole window.
+AUTO_COMPACT_BUFFER_PCT=16.5
+old_percent=false
+if [[ "$cc_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+    v_maj=${BASH_REMATCH[1]} v_min=${BASH_REMATCH[2]} v_pat=${BASH_REMATCH[3]}
+    if [ "$v_maj" -lt 2 ] || { [ "$v_maj" -eq 2 ] && { [ "$v_min" -lt 1 ] || { [ "$v_min" -eq 1 ] && [ "$v_pat" -lt 336 ]; }; }; }; then
+        old_percent=true
+    fi
+fi
+if [ "$old_percent" = false ] && [[ "$context_in" =~ ^[0-9]+$ ]]; then
+    context_tokens=$context_in
+else
+    context_tokens=$(echo "$used_pct $context_size" | awk '{printf "%.0f", $1 * $2 / 100}')
+fi
+ctx_pct=$used_pct
+if [ "$old_percent" = true ] && ! compact_off_env; then
+    # One jq, only on an older Claude Code: autoCompactEnabled where it is named.
+    find_settings_files
+    auto_on=true
+    [ "${#settings_files[@]}" -gt 0 ] && auto_on=$(jq -sr \
+        '[.[] | .autoCompactEnabled? | select(. != null)] | if length == 0 then true else .[0] end' \
+        "${settings_files[@]}" 2>/dev/null)
+    [ "$auto_on" != "false" ] && ctx_pct=$(echo "$used_pct $AUTO_COMPACT_BUFFER_PCT" \
+        | awk '{p = $1 * 100 / (100 - $2); if (p > 100) p = 100; printf "%.2f", p}')
+fi
+used_int=$(printf "%.0f" "$ctx_pct" 2>/dev/null || echo 0)
 if [ "$context_tokens" -ge 1000 ] 2>/dev/null; then
     tokens_display="$((context_tokens / 1000))K"
 else
@@ -274,8 +328,9 @@ for ((i=0; i<empty; i++)); do bar+="▱"; done
 bar+="\033[0m"
 
 # === GSD context bridge (for the GSD context-monitor hook) ==================
-# Writes the normalised context usage to <tmp>/claude-ctx-<session>.json so the hook
-# can warn before auto-compaction. Nothing is printed. <tmp> is where the hook reads:
+# Writes the context bar's percent, how far toward auto-compaction, and what is left of
+# that way to <tmp>/claude-ctx-<session>.json so the hook can warn before
+# auto-compaction. Nothing is printed. <tmp> is where the hook reads:
 # Node's os.tmpdir() — $TMPDIR on macOS and Linux (/var/folders/… on a Mac, not
 # /tmp), %TEMP% on Windows, which Git Bash mounts as /tmp and exports as $TMPDIR.
 gsd_bridge=0
@@ -284,17 +339,10 @@ case "$STATUSLINE_GSD_BRIDGE" in
     auto) [ -f "$CLAUDE_DIR/hooks/gsd-context-monitor.js" ] && gsd_bridge=1 ;;
 esac
 if [ "$gsd_bridge" = "1" ] && [ -n "$session_id" ] && [[ ! "$session_id" == */* ]] && [[ ! "$session_id" == *..* ]]; then
-    AUTO_COMPACT_BUFFER_PCT=16.5
-    used_norm=$(python3 -c "
-import sys
-r = float(sys.argv[1]); b = float(sys.argv[2])
-usable_rem = max(0, (r - b) / (100 - b) * 100)
-print(int(max(0, min(100, 100 - usable_rem))))
-" "$remaining_pct" "$AUTO_COMPACT_BUFFER_PCT" 2>/dev/null || echo "$used_int")
     bridge_dir="${TMPDIR:-/tmp}"
     bridge_path="${bridge_dir%/}/claude-ctx-${session_id}.json"
     printf '{"session_id":"%s","remaining_percentage":%s,"used_pct":%s,"timestamp":%s}' \
-        "$session_id" "$remaining_pct" "$used_norm" "$NOW" > "$bridge_path" 2>/dev/null
+        "$session_id" "$((100 - used_int))" "$used_int" "$NOW" > "$bridge_path" 2>/dev/null
 fi
 
 # === Usage limits ===========================================================
@@ -661,28 +709,16 @@ if [ "$STATUSLINE_SHOW_CACHE" = "1" ] && [ -n "$cache_hit" ]; then
                 compact_min=${CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS:-200000}
                 [[ "$compact_min" =~ ^[0-9]+$ ]] || compact_min=200000
                 [ "$compact_min" -lt 100000 ] && compact_min=100000   # Claude Code's floor
-                no_compact=false
-                for v in "${DISABLE_COMPACT:-}" "${DISABLE_AUTO_COMPACT:-}"; do
-                    case "$(printf '%s' "$v" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
-                        1|true|yes|on) no_compact=true ;;
-                    esac
-                done
-                if [ "$STATUSLINE_SHOW_IDLE_COMPACT" = "1" ] && [ "$cache_ttl" = "1h" ] && [ "$no_compact" = false ] \
+                if [ "$STATUSLINE_SHOW_IDLE_COMPACT" = "1" ] && [ "$cache_ttl" = "1h" ] && ! compact_off_env \
                         && [ "$context_tokens" -ge "$compact_min" ] 2>/dev/null \
                         && [ $((cache_expires - 360)) -gt "$NOW" ] 2>/dev/null; then
-                    # The settings as Claude Code layers them, the first that names a key wins;
-                    # auto-compact falls back to the older global config, then to on.
-                    # Only files that exist: jq reads past a missing one, but exits 2 and complains.
-                    idle_files=()
-                    for f in "$project_dir/.claude/settings.local.json" "$project_dir/.claude/settings.json" \
-                             "$CLAUDE_DIR/settings.json" "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"; do
-                        [ -f "$f" ] && idle_files+=("$f")
-                    done
+                    # Both keys unnamed anywhere mean on.
+                    find_settings_files
                     idle_on=true
-                    [ "${#idle_files[@]}" -gt 0 ] && idle_on=$(jq -sr \
+                    [ "${#settings_files[@]}" -gt 0 ] && idle_on=$(jq -sr \
                         'def named(k): [.[] | .[k]? | select(. != null)] | if length == 0 then true else .[0] end;
                          named("idleCompaction") != false and named("autoCompactEnabled") != false' \
-                        "${idle_files[@]}" 2>/dev/null)
+                        "${settings_files[@]}" 2>/dev/null)
                     [ "$idle_on" != "false" ] && mark_at=$((cache_expires - 360)) mark="${W_COMPACT} ~"
                 fi
                 cold_at=$(date -d "@$mark_at" +%H:%M 2>/dev/null || date -r "$mark_at" +%H:%M 2>/dev/null)
