@@ -1,7 +1,7 @@
 # RESUME — where to pick up
 
 **Now (04.12, `main` = `bcae824` + docs; owner «1809 Б»; not pushed — `origin/main` = `d5cc4aa`).** Claude Code 2.1.336: the context bar's percent is the way to auto-compaction, tokens from `total_input_tokens`, the GSD bridge gets the bar's percent once (DEVLOG 04.12). The line is live for every session already (main = the working copy). Gate green on 2.1.336/2.1.335, five reverse mutations caught.
-- **Waits on the Redaktsiya:** README line 56 (both languages) and the example `42% (420K/1000K)` — letter `kontekst-do-szhatiya` (sent 04.12). Commit their text verbatim.
+- **README (04.12):** lines 26, 56, 209–210 of both READMEs in the Redaktsiya's text verbatim (letter `kontekst-do-szhatiya`, closed).
 - **Hub told** (letter `kontekst-monitor`): the context monitor now warns on the way to compaction, much earlier on 1M windows.
 - **Next:** the owner's push (0.23.2 and this at once).
 

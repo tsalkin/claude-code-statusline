@@ -23,7 +23,7 @@ Live, on the author's machines — macOS (Ghostty) and Windows 11 (Git Bash). Th
 Every block, with all optional modules on:
 
 ```
-[Opus 5 (1M context)] | ⚡high✦(≠xhigh) | ▰▰▰▱▱▱ 42% (420K/1000K) | ◈95% →14:32 ✗tools | H:20% 3h0m ⇡40% W:25% 2d0h | ⏱ 1h 20m
+[Opus 5 (1M context)] | ⚡high✦(≠xhigh) | ▰▰▰▱▱▱ 42% (165K/1000K) | ◈95% →14:32 ✗tools | H:20% 3h0m ⇡40% W:25% 2d0h | ⏱ 1h 20m
 ⬆ /gsd-update | v1.2 Auth rewrite · executing · session tokens (3/7) | ⚑ #12 fix login +1 /5 | ✎ Fix the login flow | myproject | git:(main) | PR #1234 ✓ | ⑂ feature-x
 ```
 
@@ -53,7 +53,7 @@ In the terminal every block is colored (green → yellow → red as things get e
 | `✦` | `thinking.enabled` | Extended thinking is on. |
 | `(≠xhigh)` | `effort.level` vs `effortLevel` in the settings | You are running **below** the effort configured (for example a per-model override lowered it). Shown in red. |
 | `[Sonnet 5.5](≠opus)` | `model.id` vs `model` in the settings | The session runs on another model family than the one configured: a fallback, a stray `--model`, a `/model` you forgot. Red when it is a smaller one (haiku < sonnet < opus), yellow otherwise. `opusplan` and `default` are not checked. |
-| `▰▰▰▱▱▱ 42% (420K/1000K)` | `context_window.*` | Context used: bar — filled ▰ bright, empty ▱ dim (green <50%, yellow <80%, red ≥80%), percent, tokens used / window size. |
+| `▰▰▰▱▱▱ 42% (165K/1000K)` | `context_window.*` | How close the conversation is to auto-compaction. Since Claude Code 2.1.336, the percentage uses the auto-compact window, like `/context`: at 100%, Claude Code compacts the conversation. With auto-compact off, it shows the share of the whole context window. Bar — filled ▰ bright, empty ▱ dim (green <50%, yellow <80%, red ≥80%). After the percentage, tokens in context / window size. Older versions do not send the percentage, so the script estimates it. |
 | `◈95%` / `◈cold 175K` | `prompt_cache.*` | Warm cache and its hit ratio — or a cold cache and how many tokens the next request will re-cache. That number is the price of "continue this session vs start fresh". |
 | `→14:32` | `prompt_cache.expires_at` | When the warm cache goes cold: step away past this time and the next request pays for the whole context again. A clock time, not a countdown — the line is not redrawn while you are away. |
 | `compact ~14:26` | `prompt_cache.ttl`, the context, the settings | Instead of `→`, for a session Claude Code compacts when idle (2.1.290+): 200K tokens or more (`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`) on a one-hour cache is compacted about six minutes before the cache would go cold, so it never does. Worked out from that rule, hence the `~`: the payload says nothing of it. `"idleCompaction": false` in the settings brings `→` back, and so does auto-compact turned off (`/config`, `DISABLE_AUTO_COMPACT`). Since 2.1.314 Claude Code compacts every session on a one-hour cache this way; before that it turned idle compaction on account by account, and the line cannot see whether it was on for yours: if on an older Claude Code your sessions are not compacted when idle, set `STATUSLINE_SHOW_IDLE_COMPACT=0`. Near a usage limit Claude Code skips the compaction, and the payload does not say that either. |
@@ -206,8 +206,8 @@ The line's own words — `H:`/`W:`, the units of time, `cold` and the cause of a
 | Variable | Default | Meaning |
 |---|---|---|
 | `STATUSLINE_BAR_LEN` | `6` | Context bar length |
-| `STATUSLINE_CTX_WARN` | `50` | Context used % → yellow at or above |
-| `STATUSLINE_CTX_CRIT` | `80` | Context used % → red at or above |
+| `STATUSLINE_CTX_WARN` | `50` | Context bar % → yellow at or above |
+| `STATUSLINE_CTX_CRIT` | `80` | Context bar % → red at or above |
 | `STATUSLINE_LIMIT_OK` | `50` | Limit remaining % → green above |
 | `STATUSLINE_LIMIT_WARN` | `20` | Limit remaining % → yellow above, red otherwise |
 | `STATUSLINE_CACHE_GOOD` | `90` | Cache hit % → green at or above, yellow below |
