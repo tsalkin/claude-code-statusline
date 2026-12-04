@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-05 — Claude Code 2.1.337: nothing to change; fleet notes to the hub
+
+**Checked.** `scripts/version-gate.sh 2.1.337 2.1.336` green: line 101/101, pace-band 378/378 on both binaries, report-check 11/11, `tsc` on types "Written by Claude Code 2.1.337", `validate --strict`. `scripts/mod-api-diff.py 2.1.336 2.1.337`: 9 declaration lines — `overflowY?: 'scroll'` on a pane's `Box` (one to a tree, terminal only), `Image` inside `Button`, `$.model.fork(request, options?)`, `HookBudget.ms` 10 s or 40 s (a build with no JIT), `built_in?: true` on MCP server details. The line reads git itself (`statusline.sh:218`), so the fix for the branch lost after compaction does not touch it.
+
+**Held (no owner's word yet).** `/pace` could put its rows in `overflowY="scroll"` if the pane ever outgrows the terminal's height; not seen so far, nothing to do now.
+
+**Not checked.** Changelog line 49 (conversations lost at exit when `claude` ran in a terminal opened by another session) may be the class our probe drivers dodge by dropping `CLAUDE_CODE_CHILD_SESSION` (DEVLOG 15.11); `strings` of both binaries show no difference that settles it. The drivers keep dropping the marker; harmless either way.
+
+**Fleet.** Letter `2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (pool `15f7eb67`), knocked: nothing urgent; checked by `fleet-grep.sh` that the 2.1.333 `--allowedTools`/`--tools` regression hit nothing (`fable-window.py` and its queue use current names, `tekst.py` an empty list); useful fixes — knocks to helper processes nobody reads, background sessions, worktree commands on paths like `tests/eval`, Monitor wake-ups. Fleet: 2.1.335 ×2, 2.1.336 ×11, 2.1.337 ×2.
+
+**What bit us.** `pool-commit.sh` refused the letter again (`letters-named`): the subject named it as «(cc-2-1-337-flot)» with «statusline → hub». Passed with the full pair of addresses, `claude-code-statusline → hub`. Same class as this morning's CANI; the memory note now says what the guard matches.
+
 ## 2026-12-05 — CANI at `/restart` (Claude Code 2.1.337 installed): the «⏳» line from the tool, the glob past the guard
 
 **What came back.** The end-of-turn guard (`waiting.py hook`) returned the turn three times on the shape of questions: the owner's actions (push, live check) listed as «waits on your decision» without a number; a hand-made «⏳» line carrying the hub's №1816 when this project had none; the hub's №1816 shown with «❓» as if ours. Each time the rule was known and the line was written from memory: on a turn opened by a peer's knock there is no hook hint with the line, and the session did not take it from `waiting.py line`. New memory `waiting-line-from-tool.md` with an index line.

@@ -1,5 +1,7 @@
 # RESUME — where to pick up
 
+**Now (05.12, Claude Code 2.1.337 checked).** Nothing to change: gate green, mod API diff read (DEVLOG 05.12, «Claude Code 2.1.337»). Fleet notes to the hub: `exchange/2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (nothing urgent; knocked). The Redaktsiya letter and the 1822 Б check below still wait as they were.
+
 **Now (05.12, after `/restart` with CANI; Claude Code 2.1.337 installed, this session ran 2.1.336).** Nothing in progress; `origin/main` = `3b2da8b` (the owner's push); local after it: docs only.
 - **Next step (the session's):** check Claude Code 2.1.337 for this project — `scripts/version-gate.sh 2.1.337 2.1.336`, `scripts/mod-api-diff.py 2.1.336 2.1.337 --out <scratchpad dir>`, the changelog's lines for the status line payload, mods and compaction. Fleet notes to the hub by letter; `cc-watch.py --mark` is the hub's.
 - **Waits on the Redaktsiya:** letter `exchange/2026-12-04__claude-code-statusline__to__Redaktsiya-tsgs__tochka-szhatiya.md` (README 26 and 56, both languages). The Redaktsiya waits for the owner's word to start (its receipt 04.12). When the text comes: put it in verbatim, close the letter. Level: code live and pushed, README says the old brackets.
