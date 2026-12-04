@@ -1,5 +1,11 @@
 # RESUME — where to pick up
 
+**Now (05.12, after `/restart` with CANI; Claude Code 2.1.337 installed, this session ran 2.1.336).** Nothing in progress; `origin/main` = `3b2da8b` (the owner's push); local after it: docs only.
+- **Next step (the session's):** check Claude Code 2.1.337 for this project — `scripts/version-gate.sh 2.1.337 2.1.336`, `scripts/mod-api-diff.py 2.1.336 2.1.337 --out <scratchpad dir>`, the changelog's lines for the status line payload, mods and compaction. Fleet notes to the hub by letter; `cc-watch.py --mark` is the hub's.
+- **Waits on the Redaktsiya:** letter `exchange/2026-12-04__claude-code-statusline__to__Redaktsiya-tsgs__tochka-szhatiya.md` (README 26 and 56, both languages). The Redaktsiya waits for the owner's word to start (its receipt 04.12). When the text comes: put it in verbatim, close the letter. Level: code live and pushed, README says the old brackets.
+- **Waits on the hub:** `exchange/2026-12-05__claude-code-statusline__to__hub__cani-05-12.md` (CANI 05.12; the hub queued it). 1816 Б (the zsh glob guard, whole class) is the hub's work.
+- **Check of 1822 Б, with a distinguisher:** in a 1M session on Opus 5.5 past 20%, the brackets read about `/400K` (390–400K). If the point is right — when the line reaches 100% Claude Code compacts; if not — compaction comes with the line well short of 100% or the bar past 100% without compaction. Under 20% the brackets carry the tokens only — that is by design, not a fault.
+
 **Now (05.12, owner «1822 Б»; pushed by the owner: `origin/main` = `3b2da8b` by `git ls-remote`, 0.23.2 and all of 03–04.12 in the catalog).** The context bar's brackets show the compaction point, `84% (336K/400K)`: tokens ÷ percent, to 10K, from 20% and not at 100% (DEVLOG 04.12). Live already. Gate green on 2.1.336/2.1.335, three reverse mutations caught.
 - **Waits on the Redaktsiya:** letter `exchange/2026-12-04__claude-code-statusline__to__Redaktsiya-tsgs__tochka-szhatiya.md` — README lines 26 and 56 (both languages). Put its text in verbatim, close the letter.
 - **Next:** the live checks below (/pace 0.23.x, 1809 Б), the owner's. Owner's 1816 Б (the zsh glob guard, whole class) is the hub's work.

@@ -2,6 +2,20 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-05 — CANI at `/restart` (Claude Code 2.1.337 installed): the «⏳» line from the tool, the glob past the guard
+
+**What came back.** The end-of-turn guard (`waiting.py hook`) returned the turn three times on the shape of questions: the owner's actions (push, live check) listed as «waits on your decision» without a number; a hand-made «⏳» line carrying the hub's №1816 when this project had none; the hub's №1816 shown with «❓» as if ours. Each time the rule was known and the line was written from memory: on a turn opened by a peer's knock there is no hook hint with the line, and the session did not take it from `waiting.py line`. New memory `waiting-line-from-tool.md` with an index line.
+
+**zsh again.** `head -1 $d/.claude-plugin/types/*.d.ts` with no match: the command partly aborted (the `cp` before it ran). The guard (`instrument-guard.py:137`) caught the other form, `--include=*.md`, the same session. The positional form is the gap the hub found 04.12; the owner gave the whole class to the hub (1816 Б). Memory index line updated.
+
+**Pool commit.** `pool-commit.sh` with «(cani-05-12)» in the subject, not the letter's full name: the `letters-named` guard refused, the letter stayed in the pool's index for minutes, and Grow hit the ownership gate and knocked. The memory index line says «тема с именем письма».
+
+**What worked.** The worktree in the scratchpad with the mod types copied; the reverse step through `scripts/reverse-check.sh`; the threshold of the compaction point taken from the binary (`Math.round` in the percent), not guessed.
+
+To the hub by letter `exchange/2026-12-05__claude-code-statusline__to__hub__cani-05-12.md` (one ledger line, cases for two 04.12 lines).
+
+**Also 05.12.** The owner asked how to bring the 1M window back: the window is still 1M, auto-compaction moved to ~400K with 2.1.334's per-model `auto` (`/autocompact 1M` per model for the whole fleet, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1M` for one launch). Advice only, nothing changed. The owner pushed: `origin/main` = `3b2da8b`.
+
 ## 2026-12-04 — the context bar's brackets: the compaction point, not the window (owner 1822 Б)
 
 **Why.** The owner's screenshot of a 1M session: `84% (336K/1000K)`, red. It read as «a third used, yet red»: since 1809 Б the percent counts to auto-compaction, the brackets still to the whole window. The session itself said about 12% left, so the percent was right; the window beside it was the wrong scale.
