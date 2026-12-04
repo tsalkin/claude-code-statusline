@@ -1,9 +1,10 @@
 # RESUME — where to pick up
 
-**Now (04.12, `main` = `bcae824` + docs; owner «1809 Б»; not pushed — `origin/main` = `d5cc4aa`).** Claude Code 2.1.336: the context bar's percent is the way to auto-compaction, tokens from `total_input_tokens`, the GSD bridge gets the bar's percent once (DEVLOG 04.12). The line is live for every session already (main = the working copy). Gate green on 2.1.336/2.1.335, five reverse mutations caught.
-- **README (04.12):** lines 26, 56, 209–210 of both READMEs in the Redaktsiya's text verbatim (letter `kontekst-do-szhatiya`, closed).
-- **Hub told** (letter `kontekst-monitor`): the context monitor now warns on the way to compaction, much earlier on 1M windows.
-- **Next:** the owner's push (0.23.2 and this at once).
+**Now (04.12, `main` = `2879483`; owner «1809 Б»; not pushed — `origin/main` = `d5cc4aa`, 9 commits ahead).** Claude Code 2.1.336 checked: the context bar's percent is the way to auto-compaction, tokens from `total_input_tokens`, the GSD bridge gets the bar's percent once (DEVLOG 04.12, `bcae824`). Live for every session already (main = the working copy). Gate green on 2.1.336/2.1.335, five reverse mutations caught. README lines 26, 56, 209–210 in the Redaktsiya's text (`a07b31e`, letter `kontekst-do-szhatiya` closed). Hub told: letters `cc-2-1-336-flot` (closed), `kontekst-monitor` (info), `cani-04-12` (ledger lines, open).
+- **Next:** the owner's push (0.23.2 and all of 03–04.12). Then the live check of /pace (0.23.x), still the owner's.
+- **Check of 1809 Б, with a distinguisher:** in a 1M-window session on 2.1.336 the GSD monitor's WARNING should come near 255K tokens (35% left of a ~393K way). If the bridge works — the warning comes before compaction and the line's percent equals `/context`'s; if not — no warning before compaction, or the line's percent differs from `/context`. The ~393K is from one session (Opus 5.5): another model may compact elsewhere, and the line still follows Claude Code's own percent.
+- **Approximate on older versions:** for 2.1.335 and older the line takes the share of the whole window over 83.5% (the old buffer); on a 1M window that understates. Goes away as the fleet moves to 2.1.336 (the hub's `version-gate.py` reminds each session).
+- **Before the first reset key (~07–09.12):** every session restarted after `a262c5b` (unchanged, see below).
 
 **Now (03.12 12:52, pace-band 0.23.2 in `main` = `a262c5b`; owner «1780 А»; not pushed — `origin/main` = `d5cc4aa`).** A reset key inside the week (the fleet's intensive, 03–16.12): DEVLOG 03.12 «0.23.2». Gate green on 2.1.335/2.1.334, four reverse mutations caught.
 - **Before the first key (~07–09.12):** every session restarted after `a262c5b` (the hub signals the key; told by letter). After the press: `pace:seven_day.returned` in the store, the line's W: the new figure.

@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-04 — CANI at `/restart_ex`: recipes in memory bodies, not in the index lines
+
+Three steps went past recipes this project's memory already held: a pool letter committed from `~/.claude` (the pool is `~/.claude/shared`), then without the letter's name (the `letters-named` guard), a worktree made in `.claude/worktrees` (not ignored; moved to the scratchpad). The recipes lay in the memory bodies; only the `MEMORY.md` index lines are in every session's context, and they said «commit to the pool», «work in a worktree». The recipes moved into the index lines (`pool-commit.sh`, the scratchpad, `bash -c` with `nullglob`). The zsh «no matches found» trap came a third time (21.11, 02.12, 04.12): a hint hook is the hub's to decide. `scripts/mod-api-diff.py` crashed on a missing `--out` folder after the whole extraction: it makes the folder now (`2879483`). Lines for the ledger: letter `cani-04-12`.
+
 ## 2026-12-04 — Claude Code 2.1.336: the context percent is the way to auto-compaction (owner 1809 Б)
 
 **Why.** 2.1.336 changelog: «Fixed the status line's `used_percentage` and `remaining_percentage` to count against the auto-compact window, like `/context`; for the full window, use `total_input_tokens / context_window_size`». Checked in both binaries (`strings`): 2.1.335 divides the tokens by `context_window_size`, 2.1.336 by the auto-compact window when auto-compact is on; `context_window_size` is still the whole window, `total_input_tokens` is the tokens in the context now in both. The line multiplied the percent by the whole window, and the GSD bridge took the buffer off a second time.
