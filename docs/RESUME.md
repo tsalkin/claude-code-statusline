@@ -1,8 +1,8 @@
 # RESUME — where to pick up
 
-**Now (04.12 later, `main` = `bb4d176` + docs; owner «1822 Б»; not pushed).** The context bar's brackets show the compaction point, `84% (336K/400K)`: tokens ÷ percent, to 10K, from 20% and not at 100% (DEVLOG 04.12). Live already. Gate green on 2.1.336/2.1.335, three reverse mutations caught.
+**Now (05.12, owner «1822 Б»; pushed by the owner: `origin/main` = `3b2da8b` by `git ls-remote`, 0.23.2 and all of 03–04.12 in the catalog).** The context bar's brackets show the compaction point, `84% (336K/400K)`: tokens ÷ percent, to 10K, from 20% and not at 100% (DEVLOG 04.12). Live already. Gate green on 2.1.336/2.1.335, three reverse mutations caught.
 - **Waits on the Redaktsiya:** letter `exchange/2026-12-04__claude-code-statusline__to__Redaktsiya-tsgs__tochka-szhatiya.md` — README lines 26 and 56 (both languages). Put its text in verbatim, close the letter.
-- **Next:** the owner's push (now 11+ commits), then the live checks below.
+- **Next:** the live checks below (/pace 0.23.x, 1809 Б), the owner's. Owner's 1816 Б (the zsh glob guard, whole class) is the hub's work.
 
 **Now (04.12, `main` = `2879483`; owner «1809 Б»; not pushed — `origin/main` = `d5cc4aa`, 9 commits ahead).** Claude Code 2.1.336 checked: the context bar's percent is the way to auto-compaction, tokens from `total_input_tokens`, the GSD bridge gets the bar's percent once (DEVLOG 04.12, `bcae824`). Live for every session already (main = the working copy). Gate green on 2.1.336/2.1.335, five reverse mutations caught. README lines 26, 56, 209–210 in the Redaktsiya's text (`a07b31e`, letter `kontekst-do-szhatiya` closed). Hub told: letters `cc-2-1-336-flot` (closed), `kontekst-monitor` (info), `cani-04-12` (ledger lines, open).
 - **Next:** the owner's push (0.23.2 and all of 03–04.12). Then the live check of /pace (0.23.x), still the owner's.
