@@ -2,6 +2,25 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-04 — Claude Code 2.1.336: the context percent is the way to auto-compaction (owner 1809 Б)
+
+**Why.** 2.1.336 changelog: «Fixed the status line's `used_percentage` and `remaining_percentage` to count against the auto-compact window, like `/context`; for the full window, use `total_input_tokens / context_window_size`». Checked in both binaries (`strings`): 2.1.335 divides the tokens by `context_window_size`, 2.1.336 by the auto-compact window when auto-compact is on; `context_window_size` is still the whole window, `total_input_tokens` is the tokens in the context now in both. The line multiplied the percent by the whole window, and the GSD bridge took the buffer off a second time.
+
+**How far off it was.** This session (Opus 5.5, 1M window, 2.1.336): the bridge said 43% used at 168,848 tokens in the transcript's last answer, so auto-compaction is near 393K here, not at the 83.5% of the window the bridge's buffer assumed. The live line showed about 430K for 168K. For a 200K window (if auto-compaction is at 167K) it would have read about a fifth high.
+
+**Options (question 1809).** А — keep the old meaning, everything from `total_input_tokens / context_window_size`; Б — take the new one, 100% is where Claude Code compacts; В — leave it. The owner chose Б.
+
+**Done.** `bcae824`.
+- The percent as 2.1.336 sends it; tokens from `total_input_tokens` (2.1.336 and later, or no `version` in the payload).
+- An older Claude Code (`version` under 2.1.336): its share of the whole window over `1 − 16.5%` (the old bridge buffer), capped at 100, unless auto-compact is off (`DISABLE_COMPACT`, `DISABLE_AUTO_COMPACT`, `autoCompactEnabled: false` in the layered settings; one jq, only on that path). Approximate: on a 1M window auto-compaction is much earlier than 83.5% (above), and the payload of 2.1.335 does not say where. Tokens stay from the share: older payloads' `total_input_tokens` is not trusted.
+- The bridge gets the bar's percent once (`remaining = 100 − percent`): no python start any more. `gsd-context-monitor.js` warns at 35% and 25% left of the way to compaction. On a 1M window that is now well before compaction; before, with the whole window's percent, the warning came only past 650K tokens in a session compacted near 393K — if 2.1.335 compacts there too, it never came.
+- `compact_off_env` and `find_settings_files` shared by the bar and the idle-compaction mark.
+- The subagent rows are untouched: they count `tokens / contextWindowSize` of the task, the whole window.
+
+**Checked.** Gate green on 2.1.336 and 2.1.335 (`scripts/version-gate.sh 2.1.336 2.1.335`): line 97/97 (four new: `ctx-2-1-336`, `ctx-2-1-335`, `ctx-2-1-335-env-off`, `ctx-2-1-335-settings-off`; `gsd-bridge` 50 → 42, the double normalisation gone), pace-band 378/378 on both, report-check 11/11, `validate --strict`, tsc on 2.1.336 types. Reverse: five mutations through `scripts/reverse-check.sh` (version branch, tokens field, env off, bridge from the raw percent, settings off), each caught. Live: this session's payload renders `43% (168K/1000K)`.
+
+**Not done.** README line 56 (both languages) still says «context used … tokens used / window size», and its example `42% (420K/1000K)` no longer adds up: a new text goes to the Redaktsiya. The rest of 2.1.336 for this project: mods got `$.process.open` and `view.isScrolledBack` (nothing needs them now); `claude plugin validate` warns on a plugin's `bin/` (none here; the root manifest fails `--strict` for its missing `version`, as on 2.1.335). Fleet notes went to the hub by letter `cc-2-1-336-flot` (closed: the hub marked 2.1.336).
+
 ## 2026-12-03 — pace-band 0.23.2: a reset key inside the week (owner 1780 А)
 
 **Why.** The fleet's intensive (03–16.12, the hub's `library/intensiv-2026-12.md`): the owner has two keys that give the weekly limit back to full and leave the reset time where it is. Two guards written against stale answers would have held the old percent until the reset in every session: `withReading` took any fall inside a window for an idle session's answer (`pace.ts`, «use only grows»), and `statusline.sh` took the higher of the payload and the week file in the same window (owner 1534 А). The hub's own sensor (`fable-window.py`, the API's `utilization`) is not touched.

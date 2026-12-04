@@ -1,5 +1,10 @@
 # RESUME — where to pick up
 
+**Now (04.12, `main` = `bcae824` + docs; owner «1809 Б»; not pushed — `origin/main` = `d5cc4aa`).** Claude Code 2.1.336: the context bar's percent is the way to auto-compaction, tokens from `total_input_tokens`, the GSD bridge gets the bar's percent once (DEVLOG 04.12). The line is live for every session already (main = the working copy). Gate green on 2.1.336/2.1.335, five reverse mutations caught.
+- **Waits on the Redaktsiya:** README line 56 (both languages) and the example `42% (420K/1000K)` — letter `kontekst-do-szhatiya` (sent 04.12). Commit their text verbatim.
+- **Hub told** (letter `kontekst-monitor`): the context monitor now warns on the way to compaction, much earlier on 1M windows.
+- **Next:** the owner's push (0.23.2 and this at once).
+
 **Now (03.12 12:52, pace-band 0.23.2 in `main` = `a262c5b`; owner «1780 А»; not pushed — `origin/main` = `d5cc4aa`).** A reset key inside the week (the fleet's intensive, 03–16.12): DEVLOG 03.12 «0.23.2». Gate green on 2.1.335/2.1.334, four reverse mutations caught.
 - **Before the first key (~07–09.12):** every session restarted after `a262c5b` (the hub signals the key; told by letter). After the press: `pace:seven_day.returned` in the store, the line's W: the new figure.
 - **Next:** the owner's push (0.23.2 for catalog users; on this Mac the mod already loads from `main`). The live check of /pace (0.23.x) is still the owner's.
