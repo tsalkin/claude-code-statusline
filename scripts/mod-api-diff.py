@@ -68,6 +68,9 @@ def main():
     a = ap.parse_args()
     old, new = declarations(path_of(a.old)), declarations(path_of(a.new))
     if a.out:
+        # The folder is made if missing: 04.12 a fresh scratch path crashed the run
+        # after the whole extraction, with the diff unprinted.
+        os.makedirs(a.out, exist_ok=True)
         for v, t in ((a.old, old), (a.new, new)):
             with open(os.path.join(a.out, f"mod-api-{os.path.basename(v)}.d.ts"), "w") as f:
                 f.write(t)
