@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-04 — the context bar's brackets: the compaction point, not the window (owner 1822 Б)
+
+**Why.** The owner's screenshot of a 1M session: `84% (336K/1000K)`, red. It read as «a third used, yet red»: since 1809 Б the percent counts to auto-compaction, the brackets still to the whole window. The session itself said about 12% left, so the percent was right; the window beside it was the wrong scale.
+
+**Options (question 1822).** А — leave it; Б — the point the percent counts to, `(336K/400K)`; В — both, `(336K/400K из 1M)`, longer on a line that already wraps. The owner chose Б.
+
+**Done.** `bb4d176`. The point is tokens ÷ percent (the payload does not say where compaction is), rounded to 10K so it holds still from turn to turn. Claude Code 2.1.336 rounds the percent to a whole number (`Math.round(tokens / window * 100)` in the binary), so under 20% the point is off by more than 2.5% and only the tokens are shown (`19% (76K)`); at 100% too (the percent is capped, the tokens may be past the point). With auto-compact off the percent is the whole window's share, so the point comes out as the window; on 2.1.335 and older, from the estimated percent, about 83.5% of the window.
+
+**Checked.** `version-gate.sh 2.1.336 2.1.335` green: line 101/101 (four new: `ctx-point-1m` `84% (336K/400K)`, `ctx-point-20`, `ctx-point-19`, `ctx-point-100`; five goldens changed in the brackets only, checked by a script that strips the brackets: no other change), the mods unchanged. Reverse through `scripts/reverse-check.sh`, three mutations caught: the window back in the brackets (92/101), the 20% floor gone (98/101), shown at 100% (100/101). Live: the working copy renders the owner's numbers as `84% (336K/400K)`.
+
+**Not done.** README lines 26 and 56 (both languages) still say «tokens / window size» with `(165K/1000K)`: to the Redaktsiya by letter `tochka-szhatiya`. The push is the owner's.
+
 ## 2026-12-04 — CANI at `/restart_ex`: recipes in memory bodies, not in the index lines
 
 Three steps went past recipes this project's memory already held: a pool letter committed from `~/.claude` (the pool is `~/.claude/shared`), then without the letter's name (the `letters-named` guard), a worktree made in `.claude/worktrees` (not ignored; moved to the scratchpad). The recipes lay in the memory bodies; only the `MEMORY.md` index lines are in every session's context, and they said «commit to the pool», «work in a worktree». The recipes moved into the index lines (`pool-commit.sh`, the scratchpad, `bash -c` with `nullglob`). The zsh «no matches found» trap came a third time (21.11, 02.12, 04.12): a hint hook is the hub's to decide. `scripts/mod-api-diff.py` crashed on a missing `--out` folder after the whole extraction: it makes the folder now (`2879483`). Lines for the ledger: letter `cani-04-12`.
