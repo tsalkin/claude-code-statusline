@@ -304,11 +304,18 @@ if [ "$context_tokens" -ge 1000 ] 2>/dev/null; then
 else
     tokens_display="${context_tokens}"
 fi
-if [ "$context_size" -ge 1000 ] 2>/dev/null; then
-    context_display="$((context_size / 1000))K"
-else
-    context_display="${context_size}"
+# After the tokens, the point the percent counts to (owner 1822 Б): where Claude Code
+# compacts, or the whole window with auto-compact off. The payload does not say where
+# that is; it is tokens / percent. Claude Code rounds the percent to a whole number,
+# so under 20% the point would be off by more than 2.5% and is not shown, nor at 100%
+# (capped: the tokens may have gone past it). Rounded to 10K, so it holds still from
+# turn to turn: 336K at 84% is 400K.
+point_display=""
+if [[ "$context_tokens" =~ ^[0-9]+$ ]]; then
+    point_display=$(echo "$context_tokens $ctx_pct" | awk '$2 >= 20 && $2 < 100 {
+        printf "%dK", int($1 * 100 / $2 / 10000 + 0.5) * 10 }')
 fi
+context_display="${tokens_display}${point_display:+/$point_display}"
 
 bar_len=$STATUSLINE_BAR_LEN
 filled=$(( (used_int * bar_len + 50) / 100 ))   # nearest cell: 15% of 6 → 1, not 0
@@ -880,7 +887,7 @@ add2() { [ -n "$1" ] && line2_parts+=("$1") && line2_ranks+=("$2"); }
 [ "$STATUSLINE_SHOW_MODEL" = "1" ] && [ -n "$model_name" ] && add1 "[${model_name}]${model_mismatch}" 5
 add1 "$rc_part" 3
 [ "$STATUSLINE_SHOW_EFFORT" = "1" ] && add1 "$effort_part" 4
-[ "$STATUSLINE_SHOW_CONTEXT" = "1" ] && add1 "${bar} ${used_int}% (${tokens_display}/${context_display})" 0
+[ "$STATUSLINE_SHOW_CONTEXT" = "1" ] && add1 "${bar} ${used_int}% (${context_display})" 0
 add1 "$cache_part" 6
 add1 "$limits_part" 1
 [ "$STATUSLINE_SHOW_TIME" = "1" ] && add1 "⏱ ${session_time}" 7

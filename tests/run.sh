@@ -233,6 +233,22 @@ jq '.version = "2.1.335" | .context_window = {"used_percentage": 50, "remaining_
 echo '{"autoCompactEnabled": false}' > "$CASE_ROOT/home/.claude/settings.json"
 check ctx-2-1-335-settings-off "$(render "$CASE_ROOT/payload.json")"
 
+# 18e-18h. After the tokens, the point the percent counts to (owner 1822 Б): tokens /
+# percent, to 10K. The owner's 1M session: 336K at 84% → 400K, not 1000K. From 20%
+# on (19% shows the tokens only: the whole-number percent is too coarse), never at
+# 100% (the tokens may be past the point).
+ctx_point() {  # <case> <percent> <tokens>
+    new_case "$1"
+    jq --argjson p "$2" --argjson t "$3" '.version = "2.1.336" | .context_window = {"used_percentage": $p,
+        "remaining_percentage": (100 - $p), "context_window_size": 1000000, "total_input_tokens": $t}' \
+        "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+    check "$1" "$(render "$CASE_ROOT/payload.json")"
+}
+ctx_point ctx-point-1m 84 336000
+ctx_point ctx-point-20 20 80000
+ctx_point ctx-point-19 19 76000
+ctx_point ctx-point-100 100 410000
+
 # 19. The walk up to .planning/ stops at $HOME: a STATE.md above it is not ours.
 # Where cygpath exists (Git Bash) current_dir comes Windows-style, as Claude Code
 # sends it there — the spelling that used to walk straight past $HOME.
