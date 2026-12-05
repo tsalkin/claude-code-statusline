@@ -28,6 +28,10 @@ const WEEK = NOW + 3 * 24 * HOUR
 // Every key the mod writes to the store, each reached by the scenario below.
 const WRITES = ['notified:seven_day', 'pace:five_hour', 'pace:five_hour:prev', 'pace:k', 'pace:projects', 'pace:seven_day']
 
+// The files a session writes past the store in the scenario: its fleet record
+// (beside another session's), the speed line, the turn, the week line.
+const FILES = ['fleet-a1b2c3d4-0000-4000-8000-000000000936.json', 'fleet-other.json', 'speed.txt', 'turn-a1b2c3d4-0000-4000-8000-000000000936.txt', 'week.txt'].map(f => `${DIR}/pace-band-${f}`)
+
 const limits = (five: number, week: number) => [
   { kind: 'five_hour', percentUsed: five, resetsAt: new Date(FIVE).toISOString() },
   { kind: 'seven_day', percentUsed: week, resetsAt: new Date(WEEK).toISOString() },
@@ -172,6 +176,7 @@ describe('a store that refuses its writes', () => {
     expect(seen.fleetSample).toEqual({ at: NOW + 5 * HOUR, usd: 12 })
     expect(seen.paneShowsWeek).toBe(true)
     expect(seen.paneDrawn).toBe(true)
+    expect(seen.files).toEqual(FILES)
     expect(e.notified.length).toBe(1)
     expect(e.refused).toEqual([])
     expect([...e.written].sort()).toEqual(WRITES)
@@ -185,7 +190,7 @@ describe('a store that refuses its writes', () => {
     expect(seen).toEqual({
       failed: [],
       fleetSample: { at: NOW + 5 * HOUR, usd: 12 },
-      files: expect.arrayContaining([`${DIR}/pace-band-fleet-${SESSION}.json`, `${DIR}/pace-band-week.txt`]),
+      files: FILES,
       redrawn: true,
       // /pace reads the limits from the store when it opens: the refused 97 %
       // shows from the next stored reading on, as a reading lost to another
