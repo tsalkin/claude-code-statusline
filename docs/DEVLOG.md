@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-05 — pace-band 0.23.4: a sample at the turn's start, a lull ends the run (owner 1921 А)
+
+R-Sl1 finding 5 (entry below). `turn.start` of the main loop now calls `recordFleet` after it sets the turn's base: the record gets a sample at the cost the last turn left, so a lull is no spend and the first turn after it is spent from its own start. One line in `register.tsx`. The red test (`pace-view.test.ts`, «two hours with nothing spent end the run», `38ea2f4`) green; gate green on 2.1.337/2.1.336 (pace-band 383/383), in the worktree and again in `main`; reverse (`reverse-check.sh`, the line removed): that test alone red (382/1). K from the fleet records follows (a turn's dollars fall in the turn); the hourly ledger is not touched. Cost: one small file write per turn. Live in sessions started after `59fefa0`.
+
 ## 2026-12-05 — pace-band 0.23.3: R-Sl1, a Fable second opinion; four fixes (owner 1881 А, 1913 А)
 
 **Why.** The hub asked each session for a task worth Fable now (owner's word 05.12). This one: a check of the `/pace` and line arithmetic added since 18.11, all written by Opus 5.5 in this project and tested by the same hand. Owner «1881 А»: `eskalator` · Fable 5.2 · xhigh, in a scratchpad worktree from `16fd267`, findings as red tests only, no code. 33 min, 87 calls, Fable share 2 → 8 %, $0. Report: pool `exchange/2026-12-05__claude-code-statusline__to__claude-code-statusline__r-sl1-otchet.md`.

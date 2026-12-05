@@ -1,10 +1,10 @@
 # RESUME — where to pick up
 
-**Now (05.12 night, pace-band 0.23.3 in `main` = `515fa27`; owner «1881 А», «1913 А»; not pushed — `origin/main` = `c3d9eb7` by `git ls-remote`).** R-Sl1 (Fable second opinion) found five departures from DEVLOG; four fixed in 0.23.3 (DEVLOG 05.12 «0.23.3»). Gate green on 2.1.337/2.1.336 (line 101/101, pace-band 382/382), four reverse mutations each caught by its own test.
-- **Next (the session's):** finding 5 — two idle hours do not end a run (a session's record holds one measure per turn, at its end). Its red test is on branch `r-sl1` (`5724793`, worktree `/private/tmp/claude-501/s/882606443968/scratchpad/r-sl1`, may be gone after a reboot: the branch stays). Work out how to measure a turn's start and its effect on K, then a question to the owner. Before it, read the agent's report, «Наблюдения» 1–8.
-- **Waits on the hub:** `exchange/2026-12-05__claude-code-statusline__to__hub__pace-0-23-3-perezapusk.md` — the restart threshold before a key is now `515fa27` (05.12 21:07 GMT+8).
-- **The owner's push:** 0.23.3 to catalog users (four commits after `c3d9eb7`).
-- The worktree `r-sl1` and branch `pace-0.23.3` (merged): remove the worktree at `/restart` (`git worktree remove`), keep branch `r-sl1` until finding 5 is done.
+**Now (05.12 night, pace-band 0.23.4 in `main` = `59fefa0`; owner «1881 А», «1913 А», «1921 А»; not pushed — `origin/main` = `c3d9eb7` by `git ls-remote`).** R-Sl1 (Fable second opinion) found five departures from DEVLOG; all five fixed: four in 0.23.3 (`515fa27`), the lull in 0.23.4 (`59fefa0`) (DEVLOG 05.12). Gate green on 2.1.337/2.1.336 (line 101/101, pace-band 383/383), five reverse mutations each caught by its own test.
+- **Next:** nothing of the session's own. Open from R-Sl1: the agent's eight observations without tests (report `exchange/2026-12-05__claude-code-statusline__to__claude-code-statusline__r-sl1-otchet.md`, «Наблюдения»); 1 and 2 (a resumed session's first measure; a fresh answer formed before a key read as a second key) want the first real key: after it, check `pace:seven_day.returned` is not doubled.
+- **Hub done:** restart threshold before a key is `515fa27` (05.12 21:07 GMT+8), `library/intensiv-2026-12.md`. 0.23.4 adds no reason for an earlier restart (the lull fix only sharpens /pace).
+- **The owner's push:** 0.23.3 and 0.23.4 to catalog users.
+- At `/restart`: `git worktree remove /private/tmp/claude-501/s/882606443968/scratchpad/r-sl1`; branches `r-sl1`, `pace-0.23.3`, `run-start` are merged or superseded — delete (`r-sl1`'s `5724793` is the same test as `38ea2f4`).
 
 **Now (05.12 evening, after `/restart` with CANI; Claude Code 2.1.337 checked, this session ran 2.1.337).** Nothing in progress. Pushed by the owner 05.12: `origin/main` = `c3d9eb7` by `git ls-remote` — README with the Redaktsiya's brackets text is in the catalog. Later docs-only commits: hold the push until the next code change (each push is a catalog version).
 - **Next step:** none of the session's own. Wait on the letters below; a new task from the owner starts fresh.
