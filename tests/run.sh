@@ -249,6 +249,34 @@ ctx_point ctx-point-20 20 80000
 ctx_point ctx-point-19 19 76000
 ctx_point ctx-point-100 100 410000
 
+# 18i-18l. The point kept across turns (owner 1939 В, R-Sl1 observation 5). One
+# session, turn after turn in the same sandbox: the expected file holds the context
+# part of every turn's line. The point is 393K; one reading at a time it read 400K,
+# 400K, 390K, 390K; kept, it settles at 393K and holds still.
+ctx_turns() {  # <case> <percent:tokens[:model]>...
+    local name="$1" turn p t m out="" line; shift
+    new_case "$name"
+    for turn in "$@"; do
+        IFS=: read -r p t m <<< "$turn"
+        jq --argjson p "$p" --argjson t "$t" --arg m "${m:-claude-sonnet-5}" '.version = "2.1.336"
+            | .model.id = $m | .context_window = {"used_percentage": $p, "remaining_percentage": (100 - $p),
+            "context_window_size": 1000000, "total_input_tokens": $t}' \
+            "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+        line=$(render "$CASE_ROOT/payload.json" | head -1 | grep -oE '[0-9]+% \([^)]*\)')
+        out="${out}${out:+
+}${line}"
+    done
+    check "$name" "$out"
+}
+ctx_turns ctx-point-settles 42:167000 43:170000 44:172000 45:175000 45:178500 46:180000 47:186000
+# Auto-compact turned off mid-session: the reading falls outside the kept range, the
+# point starts over (the whole window).
+ctx_turns ctx-point-starts-over 42:167000 44:172000 45:175000 50:500000
+# Another model: its point is its own, the kept range is dropped.
+ctx_turns ctx-point-other-model 42:167000 44:172000 45:175000 45:175000:claude-opus-5-5
+# At 100% the reading narrows nothing, but the kept point still shows.
+ctx_turns ctx-point-kept-at-100 42:167000 44:172000 45:175000 100:410000
+
 # 19. The walk up to .planning/ stops at $HOME: a STATE.md above it is not ours.
 # Where cygpath exists (Git Bash) current_dir comes Windows-style, as Claude Code
 # sends it there — the spelling that used to walk straight past $HOME.

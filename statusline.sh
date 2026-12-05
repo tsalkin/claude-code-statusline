@@ -306,12 +306,57 @@ else
 fi
 # After the tokens, the point the percent counts to (owner 1822 Б): where Claude Code
 # compacts, or the whole window with auto-compact off. The payload does not say where
-# that is; it is tokens / percent. Claude Code rounds the percent to a whole number,
-# so under 20% the point would be off by more than 2.5% and is not shown, nor at 100%
-# (capped: the tokens may have gone past it). Rounded to 10K, so it holds still from
-# turn to turn: 336K at 84% is 400K.
+# that is. Claude Code 2.1.336 and later send the percent as Math.round(tokens / point
+# * 100), so one reading puts the point in a range: 336K at 84% is 397.6K–402.4K, a
+# range 1/84 of the point wide. Rounded to 10K, one reading alone still flickers
+# between turns (393K showed as 390K and 400K, R-Sl1 observation 5). So the session
+# keeps the range in <tmp>/statusline-ctx-point-<session>.txt, "<lo>|<hi>|<model>|<window>",
+# and narrows it with every reading (owner 1939 В): the point settles and holds still.
+# A reading outside the kept range (auto-compact changed), another model or window
+# starts a new range. Shown once the range is within 5.1% of the point (one reading
+# from 20% on; under that the whole-number percent is too coarse), to 10K, and to 1K
+# once the range is within 1K. A reading at 100% narrows nothing (capped: the tokens
+# may be past the point), but the kept point still shows. Older Claude Code: the
+# percent is our own estimate, tokens / percent to 10K from 20%, nothing kept.
 point_display=""
-if [[ "$context_tokens" =~ ^[0-9]+$ ]]; then
+if [ "$old_percent" = false ] && [[ "$context_tokens" =~ ^[0-9]+$ && "$ctx_pct" =~ ^[0-9]+$ ]]; then
+    pt_lo=0 pt_hi=0 pt_file="" pt_line="" pt_was=""
+    if [ -n "$session_id" ] && [[ ! "$session_id" == */* ]] && [[ ! "$session_id" == *..* ]]; then
+        pt_file="${TMPDIR:-/tmp}"
+        pt_file="${pt_file%/}/statusline-ctx-point-${session_id}.txt"
+        if [ -f "$pt_file" ] && { IFS= read -r pt_line < "$pt_file" || [ -n "$pt_line" ]; }; then
+            IFS='|' read -r k_lo k_hi k_model k_size <<< "$pt_line"
+            if [[ "$k_lo" =~ ^[0-9]+$ && "$k_hi" =~ ^[0-9]+$ ]] && [ "$k_lo" -le "$k_hi" ] \
+                && [ "$k_model" = "$model_id" ] && [ "$k_size" = "$context_size" ]; then
+                pt_lo=$k_lo pt_hi=$k_hi pt_was="$pt_line"
+            fi
+        fi
+    fi
+    if [ "$ctx_pct" -ge 1 ] && [ "$ctx_pct" -le 99 ]; then
+        # round(x) = p  ⇔  p - 0.5 ≤ 100·tokens/point < p + 0.5
+        r_lo=$(( 200 * context_tokens / (2 * ctx_pct + 1) ))
+        r_hi=$(( 200 * context_tokens / (2 * ctx_pct - 1) ))
+        if [ "$pt_hi" -gt 0 ] && [ "$r_lo" -le "$pt_hi" ] && [ "$r_hi" -ge "$pt_lo" ]; then
+            [ "$r_lo" -gt "$pt_lo" ] && pt_lo=$r_lo
+            [ "$r_hi" -lt "$pt_hi" ] && pt_hi=$r_hi
+        else
+            pt_lo=$r_lo pt_hi=$r_hi
+        fi
+        pt_line="${pt_lo}|${pt_hi}|${model_id}|${context_size}"
+        if [ -n "$pt_file" ] && [ "$pt_line" != "$pt_was" ] && [[ ! "$model_id" == *'|'* ]]; then
+            printf '%s\n' "$pt_line" > "$pt_file" 2>/dev/null
+        fi
+    fi
+    if [ "$pt_hi" -gt 0 ]; then
+        pt_mid=$(( (pt_lo + pt_hi) / 2 ))
+        pt_w=$(( pt_hi - pt_lo ))
+        if [ "$pt_w" -le 1000 ]; then
+            point_display="$(( (pt_mid + 500) / 1000 ))K"
+        elif [ $(( pt_w * 1000 )) -le $(( pt_mid * 51 )) ]; then
+            point_display="$(( (pt_mid + 5000) / 10000 * 10 ))K"
+        fi
+    fi
+elif [[ "$context_tokens" =~ ^[0-9]+$ ]]; then
     point_display=$(echo "$context_tokens $ctx_pct" | awk '$2 >= 20 && $2 < 100 {
         printf "%dK", int($1 * 100 / $2 / 10000 + 0.5) * 10 }')
 fi
