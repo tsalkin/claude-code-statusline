@@ -416,6 +416,42 @@ describe('pace notification', () => {
     await $.session.measure(reading(52, 30))
     expect(await texts(await $.ui.mount({ plugin: 'pace-band', surface: 'terminal', component: 'AbovePrompt', props: BAND_PROPS }))).toContain('5h ⇡+12')
   })
+
+  // R-Sl1 (05.12), red until fixed. The weekly warning runs on the usual rate,
+  // 72 hours back into the window before (DEVLOG 27.11: «The weekly forecast on
+  // its usual rate, 72 h (into the ended window…)»; the design: «Replaces the
+  // 90-min rate in the band's warning»). The notification is that warning for a
+  // terminal out of sight, yet it forecasts without the window before: in a
+  // week 3 hours old a run of work (3 points in two hours) reads as the week's
+  // pace, is notified, and takes the week's one notification.
+  test('a young week after a slow one: no warning in the band, none notified', async ($, on) => {
+    const reset = NOW + 165 * HOUR
+    const began = reset - 7 * 24 * HOUR
+    engine(on, {
+      'pace:seven_day': { kind: 'seven_day', used: 1, resetsAt: reset, points: [{ t: began + MIN, used: 0 }, { t: NOW - 2 * HOUR, used: 1 }] },
+      // The week before: 40 at its end, 20 of them in its last 80 hours.
+      'pace:seven_day:prev': { kind: 'seven_day', used: 40, resetsAt: began, points: [{ t: began - 7 * 24 * HOUR, used: 0 }, { t: began - 80 * HOUR, used: 20 }, { t: began - HOUR, used: 40 }] },
+    })
+    const sent = notifier(on)
+    // What the session's start asks the engine for on its way to the store's
+    // windows: without them it stops short of the window before.
+    on('ui.status', () => ({ value: undefined }))
+    on('command.register', (_$, e) => ({ value: { command: e.name } }))
+    on('session.usage', () => ({ value: { context: { window: 1_000_000, percent: 20 }, rateLimits: [], startedAt: NOW - HOUR } }))
+    await start($)
+    await $.session.measure({
+      context: { window: 1_000_000, percent: 20 },
+      rateLimits: [
+        { kind: 'five_hour', percentUsed: 40, resetsAt: new Date(NOW + 3 * HOUR).toISOString() },
+        { kind: 'seven_day', percentUsed: 4, resetsAt: new Date(reset).toISOString() },
+      ],
+      changed: ['rateLimits' as const],
+    })
+    // 4 now and 17.2 in the last 69 hours of the week before: 0.29 an hour,
+    // about 53 % at the reset. The band, which reads the window before, is quiet.
+    expect(await texts(await $.ui.mount({ plugin: 'pace-band', surface: 'terminal', component: 'AbovePrompt', props: BAND_PROPS }))).toBe(ENGINE)
+    expect(sent).toEqual([])
+  })
 })
 
 // The hint line under the prompt: the engine's line, with the mod's word as its tail.
