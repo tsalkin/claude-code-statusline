@@ -13,6 +13,7 @@ import type { Ledger } from './ledger'
 import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
 import type { Tracker } from './projects'
 import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
+import type { SharedUpdate } from './shared'
 import { WORDS, langFrom } from './words'
 import type { Lang, Words } from './words'
 
@@ -179,7 +180,15 @@ async function recordLimits($: EngineInterface, readings: readonly SessionRateLi
     if (Number.isNaN(resetsAt)) continue
     const key = `pace:${r.kind}`
     const mine = (await read($, limits)).find(w => w.kind === r.kind)
-    const res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t, fresh), cas)
+    let res: SharedUpdate<LimitWindow>
+    try {
+      res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t, fresh), cas)
+    } catch {
+      // The store refused the write (its lock not taken in time): nobody holds
+      // this reading, so this session keeps it on its own copy, and the next
+      // reading stores it. The rest of the measurement goes on (owner 1936 В).
+      res = { saved: mine, next: withReading(mine, r.kind, r.percentUsed, resetsAt, t, fresh), written: false }
+    }
     const next = res.next
     // Every try lost to other sessions: they hold the reading, the next one comes.
     if (next === undefined) continue
@@ -187,8 +196,12 @@ async function recordLimits($: EngineInterface, readings: readonly SessionRateLi
     // another session wrote the new window first, the one this session last held.
     const ended = endedBy(res.saved, next.resetsAt) ?? endedBy(mine, next.resetsAt)
     if (ended !== undefined) {
-      const prev = await updateShared<LimitWindow>($, `${key}:prev`, p => prevOf(p, ended), cas)
-      const kept = prev.next ?? ended
+      let kept = ended
+      try {
+        kept = (await updateShared<LimitWindow>($, `${key}:prev`, p => prevOf(p, ended), cas)).next ?? ended
+      } catch {
+        // Refused: this session still holds the ended window for its forecasts.
+      }
       await update($, previous, (all: LimitWindow[]) => [...all.filter(w => w.kind !== r.kind), kept])
     }
     await update($, limits, (all: LimitWindow[]) => [...all.filter(w => w.kind !== r.kind), next])
@@ -233,7 +246,11 @@ async function measureK($: EngineInterface) {
   if (fromLedger === undefined && view === null) return
   const k = fromLedger ?? kOf(week, spendsOf(view!.records), t, t - FLEET_KEEP)
   if (k === undefined) return
-  await $.store.set('pace:k', { v: K_VERSION, k, from: fromLedger === undefined ? 'fleet' : 'ledger', resetsAt: week.resetsAt, at: t })
+  try {
+    await $.store.set('pace:k', { v: K_VERSION, k, from: fromLedger === undefined ? 'fleet' : 'ledger', resetsAt: week.resetsAt, at: t })
+  } catch {
+    // Refused: this session keeps its K, the next measurement stores one.
+  }
   await update($, paceK, () => k)
 }
 
@@ -865,8 +882,13 @@ async function notifyEarly($: EngineInterface, option: unknown, interactive: boo
     // A reset key starts the window over: its return is part of the claim, so
     // running out early before the same reset is told again (owner 1780 А).
     const mark = f.resetsAt + (f.returned ?? 0)
-    const claim = await updateShared<number>($, `notified:${f.kind}`, saved => (saved === mark ? undefined : mark), cas)
-    if (!claim.written) continue
+    let claimed = false
+    try {
+      claimed = (await updateShared<number>($, `notified:${f.kind}`, saved => (saved === mark ? undefined : mark), cas)).written
+    } catch {
+      // A refused claim tells nobody: another session, or the next reading, claims it.
+    }
+    if (!claimed) continue
     try {
       await $.ui.notify(warningOf(f, t, w), { title: 'pace' })
     } catch {
