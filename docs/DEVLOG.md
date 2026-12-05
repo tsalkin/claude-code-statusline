@@ -2,6 +2,26 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-05 — pace-band 0.23.3: R-Sl1, a Fable second opinion; four fixes (owner 1881 А, 1913 А)
+
+**Why.** The hub asked each session for a task worth Fable now (owner's word 05.12). This one: a check of the `/pace` and line arithmetic added since 18.11, all written by Opus 5.5 in this project and tested by the same hand. Owner «1881 А»: `eskalator` · Fable 5.2 · xhigh, in a scratchpad worktree from `16fd267`, findings as red tests only, no code. 33 min, 87 calls, Fable share 2 → 8 %, $0. Report: pool `exchange/2026-12-05__claude-code-statusline__to__claude-code-statusline__r-sl1-otchet.md`.
+
+**Found, five red tests (re-run here: 378 pass, 5 fail on 2.1.337).**
+1. The usual rate reaching into a window with a key added `returnedOf(prev)` on top of the shifted history (`pace.ts`): +returned/72 %/h for the first 72 h of the next week.
+2. Last week at the same point read the shifted history without the return: «was −59 %».
+3. The week by project took the window's start as 0, not `-returned` (`projects.ts`, its own copy of `usedAt`); right while counting starts mid-week, wrong from a week counted whole.
+4. `notifyEarly` forecast without the window before (`forecasts(…, t)`), while the band, the hint and `/pace` pass it: a false «runs out» notification early in a week after a slow one, taking the week's one notification.
+5. Two idle hours do not end a run: a session's record holds one measure per turn, at its end, so the first turn after a pause reads as spend spread over the pause. Not a one-line fix (a measure at the turn's start, and its effect on K): held, a separate question.
+
+Why my tests missed 1–3: the 0.23.2 list of «what counts the window whole» was written by listing, not by finding every reader of `points`/`usedAt` and the window before; the reverse step ran on the current window only. 4: `forecasts` got a defaulted third argument in 0.21.0, and the call left behind compiled silently.
+
+**Done (owner «1913 А»): 1–4 in `515fa27`**, on top of the three red-test commits (`0852d22`, `ae0c812`, `1c5ff9b`), main fast-forwarded. Gate green on 2.1.337/2.1.336: line 101/101, pace-band 382/382, report-check 11/11, `validate --strict`, `tsc`. Reverse, `scripts/reverse-check.sh` on a clean tree, each fix undone alone: each caught by its own test only (381/1, four times).
+
+**Open.**
+- Finding 5: its red test is on branch `r-sl1` (`5724793`), not in main. A question to the owner once the way to measure a turn's start is worked out.
+- The agent's eight observations without tests (report, «Наблюдения»): the sharpest — after a real key a fresh answer formed before it can read as a second key (2), and the first `session.measure` of a resumed session may carry kept readings (1). Both want the first real key.
+- Sessions load the mod at their start: for 1–3 to hold, sessions restarted after `515fa27` before the reset 09.12 12:00 if a key is pressed before it. To the hub by letter.
+
 ## 2026-12-05 — Claude Code 2.1.337: nothing to change; fleet notes to the hub
 
 **Checked.** `scripts/version-gate.sh 2.1.337 2.1.336` green: line 101/101, pace-band 378/378 on both binaries, report-check 11/11, `tsc` on types "Written by Claude Code 2.1.337", `validate --strict`. `scripts/mod-api-diff.py 2.1.336 2.1.337`: 9 declaration lines — `overflowY?: 'scroll'` on a pane's `Box` (one to a tree, terminal only), `Image` inside `Button`, `$.model.fork(request, options?)`, `HookBudget.ms` 10 s or 40 s (a build with no JIT), `built_in?: true` on MCP server details. The line reads git itself (`statusline.sh:218`), so the fix for the branch lost after compaction does not touch it.
