@@ -14,6 +14,9 @@
 # file went too. On a clean tree the restore can only take back the mutation.
 # Commit (a WIP commit on the branch is enough) before the reverse step.
 #
+# ⚙ Мак — each mutation reruns the tests on the macOS Claude Code binary, as
+# version-gate.sh does. Not during Zoom or OBS, under `nice -n 20` (fleet rule 1937).
+#
 # A test command piped into a filter (`… | grep …`) exits with the filter's
 # status (02.12: "NOT caught" over 4 red tests). So red lines in the output
 # ((fail), "N fail", "x/y passed" with x≠y) count as caught too, and the
