@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import type { LimitWindow, WeekProjects } from '../types'
-import { fmtClock, fmtPct } from './pace'
+import { fmtClock, fmtPct, withReading } from './pace'
 import {
   PROJECTS_KEY,
   PROJECTS_TOP,
@@ -146,6 +146,25 @@ describe('the rows for /pace', () => {
     const v = projectsView(wp({ a: 3, b: 1 }, since), week(31, [[since - HOUR, 30]]), NOW)!
     expect(v.limit).toBeUndefined()
     expect(v.rows.map(r => r.pct)).toEqual([75, 25])
+  })
+
+  // R-Sl1 (05.12), red until fixed. A reset key shifts the week's history down
+  // by what it returned (owner 1780 А, DEVLOG 03.12: «it starts the window at
+  // -returned»), so a week counted whole moved `used + returned` points, «read
+  // off its history» (DEVLOG 02.12). Counted from mid-week this already holds.
+  test('counted whole after a reset key: the points the week moved, the key’s return among them', () => {
+    const day5 = START + 5 * 24 * HOUR
+    // 70, then 75 by day 5; the key, the next fresh answer reads 1; then 6: 80 points spent.
+    const key = withReading(week(75, [[day5 - 2 * HOUR, 70], [day5, 75]]), 'seven_day', 1, RESET, day5 + HOUR, true)
+    const later = withReading(key, 'seven_day', 6, RESET, day5 + 12 * HOUR, true)
+    expect(later.returned).toBe(74)
+    // Counted from an hour before day 5: 5 points to the key and 5 after it.
+    expect(projectsView(wp({ big: 1500, small: 500 }, day5 - HOUR), later, day5 + 13 * HOUR)!.limit).toBe(10)
+    const v = projectsView(wp({ big: 1500, small: 500 }), later, day5 + 13 * HOUR)!
+    expect(v.limit).toBe(80)
+    expect(v.rows.map(r => r.pct)).toEqual([60, 20])
+    // Right after the key, at 1 used: 75 points were spent, not «under two».
+    expect(projectsView(wp({ big: 1500, small: 500 }), key, day5 + 2 * HOUR)!.limit).toBe(75)
   })
 
   test('the limit of another window says nothing of this one', () => {
