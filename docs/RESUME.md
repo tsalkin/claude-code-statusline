@@ -5,7 +5,8 @@
 - **2.1.337:** nothing to change; gate green, mod API diff read (DEVLOG 05.12). Fleet notes to the hub: `exchange/2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (asks: info; knocked).
 - **Closed by the hub (05.12):** `exchange/2026-12-05__claude-code-statusline__to__hub__cani-05-12-vecher.md` — the owner chose №1839 «А»; pool `141bc616`: the guard `letters-named` now takes a letter name whole at any length, in brackets too (not its prefix, not the short address `statusline`). Checked by a direct `named()` call: «cani-05-12-vecher» and «(cc-2-1-337-flot)» pass. Memory `pool-letters-commit` updated.
 - **README brackets done (05.12):** the Redaktsiya's text for the context cell put in verbatim, both languages, example `42% (165K/390K)` (`d0ff76c`); letter `tochka-szhatiya` closed (pool `8fdf2842`). README is what catalog users read: a reason for the owner to push.
-- The morning CANI letter and the 1822 Б check below still wait as they were.
+- **CANI letters:** `cani-05-12` closed by the hub (pool `32e1470a`; H-147, H-149). `cani-01-12`: `cani-check.py` was red on carriers named without a full path (the `git checkout` entry); full paths put in, green, pool `d9c0dad3`, hub knocked. The hub takes the `secret-output-guard.py` fix to the owner.
+- The 1822 Б check below still waits as it was.
 
 **Now (05.12, after `/restart` with CANI; Claude Code 2.1.337 installed, this session ran 2.1.336).** Nothing in progress; `origin/main` = `3b2da8b` (the owner's push); local after it: docs only.
 - **Next step (the session's):** check Claude Code 2.1.337 for this project — `scripts/version-gate.sh 2.1.337 2.1.336`, `scripts/mod-api-diff.py 2.1.336 2.1.337 --out <scratchpad dir>`, the changelog's lines for the status line payload, mods and compaction. Fleet notes to the hub by letter; `cc-watch.py --mark` is the hub's.
