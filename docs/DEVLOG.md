@@ -12,7 +12,17 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Fleet.** Letter `2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (pool `15f7eb67`), knocked: nothing urgent; checked by `fleet-grep.sh` that the 2.1.333 `--allowedTools`/`--tools` regression hit nothing (`fable-window.py` and its queue use current names, `tekst.py` an empty list); useful fixes — knocks to helper processes nobody reads, background sessions, worktree commands on paths like `tests/eval`, Monitor wake-ups. Fleet: 2.1.335 ×2, 2.1.336 ×11, 2.1.337 ×2.
 
-**What bit us.** `pool-commit.sh` refused the letter again (`letters-named`): the subject named it as «(cc-2-1-337-flot)» with «statusline → hub». Passed with the full pair of addresses, `claude-code-statusline → hub`. Same class as this morning's CANI; the memory note now says what the guard matches.
+**What bit us.** `pool-commit.sh` refused the letter again (`letters-named`): the subject named it «cc-2-1-337-flot» with «statusline → hub». Passed with the full pair of addresses, `claude-code-statusline → hub`. The first explanation here and to the owner (the name in brackets) was wrong; the CANI below found the cause by changing one thing at a time.
+
+## 2026-12-05 (evening) — CANI at `/restart`: the guard does not take a short letter name
+
+**What.** Twice today the pool's `letters-named` guard refused a commit whose subject named the letter by its short name, «cani-05-12» in the morning and «cc-2-1-337-flot» in the evening. Both times the explanation was «the name in brackets» (the morning CANI letter, the evening report to the owner).
+
+**Cause, one suspect at a time.** `named()` from `letters-named-check.py`, called directly (`scratchpad/lnprobe.py`): the name with brackets — refused; without brackets — refused; «письмо cc-2-1-337-flot» — refused; the full pair `claude-code-statusline → hub` — passes. The guard takes a name only if it holds 12 or more letters and digits (`letters-named-check.py:112`); «cani0512» is 8, «cc21337flot» 11. Its refusal says «назвать письма в сообщении: тема или пара адресов», and the memory recipe followed it («тема с именем письма»), so for a short name the recipe could not work.
+
+**Past.** Of 1,809 letters in the pool, 79 cannot be named by their own name (`scratchpad/lncount.py`), most of them the fleet's CANI letters `cani-DD-MM` (seven on 04–05.12 alone, four of them this project's).
+
+**Done.** The memory note `pool-letters-commit` now says: always the full pair of addresses, and why. The guard is the hub's: letter `2026-12-05__claude-code-statusline__to__hub__cani-05-12-vecher.md` with the fix proposed and a ledger line.
 
 ## 2026-12-05 — CANI at `/restart` (Claude Code 2.1.337 installed): the «⏳» line from the tool, the glob past the guard
 

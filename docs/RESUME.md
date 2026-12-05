@@ -1,6 +1,10 @@
 # RESUME — where to pick up
 
-**Now (05.12, Claude Code 2.1.337 checked).** Nothing to change: gate green, mod API diff read (DEVLOG 05.12, «Claude Code 2.1.337»). Fleet notes to the hub: `exchange/2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (nothing urgent; knocked). The Redaktsiya letter and the 1822 Б check below still wait as they were.
+**Now (05.12 evening, after `/restart` with CANI; Claude Code 2.1.337 checked, this session ran 2.1.337).** Nothing in progress. Local after `origin/main` (`3b2da8b`): docs only — hold the push until the next code change (each push is a catalog version).
+- **Next step:** none of the session's own. Wait on the letters below; a new task from the owner starts fresh.
+- **2.1.337:** nothing to change; gate green, mod API diff read (DEVLOG 05.12). Fleet notes to the hub: `exchange/2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (asks: info; knocked).
+- **Waits on the hub / the owner:** `exchange/2026-12-05__claude-code-statusline__to__hub__cani-05-12-vecher.md` (asks: action) — the pool guard `letters-named` does not take a letter name under 12 letters and digits. The hub confirmed it by its own `named()` call, enters the ledger line, and asks the owner about fixing the guard. Level: *finding confirmed*; guard unchanged. Until it changes: commit letters with the full pair `claude-code-statusline → hub: …` (memory `pool-letters-commit`). Check: if the guard is fixed, `named("письмо cani-05-12", [<that letter>])` returns an empty list; if not, the list holds the letter.
+- The Redaktsiya letter (README), the morning CANI letter and the 1822 Б check below still wait as they were.
 
 **Now (05.12, after `/restart` with CANI; Claude Code 2.1.337 installed, this session ran 2.1.336).** Nothing in progress; `origin/main` = `3b2da8b` (the owner's push); local after it: docs only.
 - **Next step (the session's):** check Claude Code 2.1.337 for this project — `scripts/version-gate.sh 2.1.337 2.1.336`, `scripts/mod-api-diff.py 2.1.336 2.1.337 --out <scratchpad dir>`, the changelog's lines for the status line payload, mods and compaction. Fleet notes to the hub by letter; `cc-watch.py --mark` is the hub's.
