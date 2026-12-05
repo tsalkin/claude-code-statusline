@@ -228,6 +228,39 @@ describe('pace now in /pace and the band', () => {
     expect(shown).not.toContain('at this pace')
   })
 
+  // R-Sl1 (05.12), red until fixed. «No spend across the fleet for 20 min ends a
+  // run» (docs/PACE-SPEED-DESIGN.md, «Speed now»; DEVLOG 27.11: «the run (spend
+  // with no 20-min gap, ≤3 h)»). A session that worked, stood two hours and
+  // works again is in a new run. Its record holds one sample a turn, at the
+  // turn's end, so the first turn after the lull reads as spent over the whole
+  // lull, and the run as begun before it: the speed is the average of the
+  // stretch looked back on, not of the work going on.
+  test('/pace: two hours with nothing spent end the run; the speed is of the work since', { options: { refresh: 0 } }, async ($, on) => {
+    const clock = engine(on, { kind: 'seven_day', used: 19, resetsAt: RESET, points: [{ t: START, used: 0 }, { t: NOW - HOUR, used: 19 }] }, {})
+    on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+    on('turn.complete', () => ({ text: '' }))
+    await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+    // A turn of five minutes; the session's cost is measured as it ends.
+    const turn = async (turnId: string, usd: number) => {
+      await $.turn.start({ text: 'go', turnId })
+      await clock.advance(5 * MIN)
+      await $.turn.complete({ reason: 'answer' as const, answer: '', durationMs: 5 * MIN, isAborted: false, turnId })
+      await $.session.measure({ context: { window: 1_000_000, percent: 20 }, rateLimits: [], cost: { usd }, changed: ['cost' as const] })
+    }
+    await turn('t1', 10)
+    await turn('t2', 20)
+    await clock.advance(120 * MIN)
+    await turn('t3', 30)
+    await turn('t4', 40)
+    await turn('t5', 50)
+    const row = (await pane($)).split('\n').find(l => l.includes('working since')) ?? ''
+    // The run began with the third turn, not at the first sample before the lull.
+    expect(row).not.toContain(`working since ${fmtClock(NOW + 5 * MIN, NOW + 145 * MIN)}`)
+    // $30 in the 15 minutes since the lull, at $27.1 a point: 4.4 points an hour
+    // (from before the lull, $50 in 140 minutes: 0.79).
+    expect(2).toBeLessThan(Number(/now ([\d.]+)%\/h/.exec(row)?.[1] ?? 0))
+  })
+
   test('the band: today’s budget spent while a run is on', async ($, on) => {
     // 1 at local midnight, 40 now: far past a day's share of the 99 left.
     const midnight = new Date(NOW)
