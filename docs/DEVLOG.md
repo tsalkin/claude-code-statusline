@@ -2,6 +2,22 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-06 — the line: the compaction point kept across turns (owner 1939 В)
+
+R-Sl1 observation 5. The point in the context brackets is tokens ÷ percent, and Claude Code sends the percent as a whole number (`Math.round`), so one reading only says the point lies in a range 1/percent of it wide. Rounded to 10K the point flickered: at 393K it read 390K and 400K from turn to turn, while the code and the 04.12 entry said it «holds still». Owner's choice of three (leave it and fix the words / round to 50K / keep it): keep it.
+
+**Done.** `04f1ed7`. The session keeps the range in `<tmp>/statusline-ctx-point-<session>.txt` (`lo|hi|model|window`) and narrows it with each reading; the range is written only when it changes. Shown once it is within 5.1% of the point (one reading from 20% on, as before), to 10K, and to 1K once the range is within 1K. A reading outside the range (auto-compact changed), another model or window starts over. At 100% the reading narrows nothing (capped), the kept point still shows (`410K/393K`: past the point, which is true). Claude Code 2.1.335 and older: the percent is our own estimate, the old formula, nothing kept. Bash arithmetic only, no new process per render.
+
+**Tests.** Four golden cases, one session turn after turn in one sandbox (`ctx_turns` in `tests/run.sh`): settles (400K, 400K, 390K, then 393K four turns running), starts over (→ 1000K), another model, kept at 100%. Reverse (`reverse-check.sh`, four mutations: no narrowing, no model check, the point hidden at 100%, no start over): all four red. The single-reading cases (`ctx-point-19/20/100/1m`) unchanged.
+
+## 2026-12-06 — pace-band 0.23.5: a refused store write costs that value only (owner 1936 В)
+
+R-Sl1 observation 8, real by the types of 2.1.337: `$.store.set` «rejects with nothing written when it cannot get [the lock] in time», and a hook that throws is skipped, so a refused write in `recordLimits` lost the rest of `session.measure` (the fleet record, the speed and week files, the redraw). Owner: fix it with a test over the whole class, every handler.
+
+**Done.** `a38676e`, `938b8fd`. `recordLimits`: a refused `updateShared` keeps this session's reading in memory (`written: false`), the `:prev` write in its own `try`. `measureK`: the `pace:k` write in a `try`, the in-memory K still set. `notifyEarly`: a refused claim is no claim, no notification (another session or the next reading tells it). `updateShared` itself unchanged: `recordProjects` reads its throw as «do not move the tracker».
+
+**Test of the class.** `hooks/store-refused.test.ts`: one scenario drives every event the mod hooks (session start, turn start and end, two measures across a 5-hour reset, `/pace`, the pane), once with a working store, once with one whose every `set` throws. The working run must write every key the mod writes (`WRITES`, six): a new write the scenario does not reach turns it red. The refused run must meet and refuse all six, and do the same past the store: no handler fails, the same fleet sample, the same five files written (the speed line among them, so K was measured), redraws, the pane drawn. `/pace` does not show the refused 97 % (it reads the store when it opens) — written down in the test as accepted. Red on the old code; reverse (four mutations, one per guarded write): all four red.
+
 ## 2026-12-05 — pace-band 0.23.4: a sample at the turn's start, a lull ends the run (owner 1921 А)
 
 R-Sl1 finding 5 (entry below). `turn.start` of the main loop now calls `recordFleet` after it sets the turn's base: the record gets a sample at the cost the last turn left, so a lull is no spend and the first turn after it is spent from its own start. One line in `register.tsx`. The red test (`pace-view.test.ts`, «two hours with nothing spent end the run», `38ea2f4`) green; gate green on 2.1.337/2.1.336 (pace-band 383/383), in the worktree and again in `main`; reverse (`reverse-check.sh`, the line removed): that test alone red (382/1). K from the fleet records follows (a turn's dollars fall in the turn); the hourly ledger is not touched. Cost: one small file write per turn. Live in sessions started after `59fefa0`.
