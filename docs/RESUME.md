@@ -1,6 +1,6 @@
 # RESUME — where to pick up
 
-**Now (05.12 evening, after `/restart` with CANI; Claude Code 2.1.337 checked, this session ran 2.1.337).** Nothing in progress. Local after `origin/main` (`3b2da8b`): docs only — hold the push until the next code change (each push is a catalog version).
+**Now (05.12 evening, after `/restart` with CANI; Claude Code 2.1.337 checked, this session ran 2.1.337).** Nothing in progress. Pushed by the owner 05.12: `origin/main` = `c3d9eb7` by `git ls-remote` — README with the Redaktsiya's brackets text is in the catalog. Later docs-only commits: hold the push until the next code change (each push is a catalog version).
 - **Next step:** none of the session's own. Wait on the letters below; a new task from the owner starts fresh.
 - **2.1.337:** nothing to change; gate green, mod API diff read (DEVLOG 05.12). Fleet notes to the hub: `exchange/2026-12-05__claude-code-statusline__to__hub__cc-2-1-337-flot.md` (asks: info; knocked).
 - **Closed by the hub (05.12):** `exchange/2026-12-05__claude-code-statusline__to__hub__cani-05-12-vecher.md` — the owner chose №1839 «А»; pool `141bc616`: the guard `letters-named` now takes a letter name whole at any length, in brackets too (not its prefix, not the short address `statusline`). Checked by a direct `named()` call: «cani-05-12-vecher» and «(cc-2-1-337-flot)» pass. Memory `pool-letters-commit` updated.
