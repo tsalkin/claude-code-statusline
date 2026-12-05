@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import type { LimitWindow } from '../types'
-import { budgetOf, forecastOf, usedAt, usualRate, weekChart, withReading } from './pace'
+import { budgetOf, forecastOf, paceViewOf, usedAt, usualRate, weekChart, withReading } from './pace'
 import { weekLineOf } from './register'
 
 // A reset key gives the weekly limit back inside the window and leaves its reset
@@ -108,5 +108,44 @@ describe('a reset key inside the window', () => {
   test("the line's week file carries what the key returned as a fourth field", () => {
     expect(weekLineOf(afterKey())).toBe(`${Math.floor(KEY_AT / 1000)}|1|${Math.round(RESET / 1000)}|74\n`)
     expect(weekLineOf(week())).toBe(`${Math.floor((START + 5 * DAY) / 1000)}|75|${Math.round(RESET / 1000)}\n`)
+  })
+})
+
+// R-Sl1 (05.12), red until fixed. The week with the key ends and becomes the
+// window before (`pace:seven_day:prev`): it keeps `returned`, its history still
+// shifted down by it. Two figures of the next week read it: the usual rate
+// while that week is younger than 72 hours, and last week's use at the same
+// point. DEVLOG 03.12: «the recent rate, the usual rate and K (all differences)
+// are the same as without the key»; «last week's comparison — over 100 + returned».
+describe('the window before had a reset key', () => {
+  // The week with the key run to its end: 10 points a day after it.
+  const ended = () => {
+    const w = withReading(afterKey(), 'seven_day', 11, RESET, START + 6 * DAY, true)
+    return withReading(w, 'seven_day', 21, RESET, RESET - HOUR, true)
+  }
+  // The same spending with no key pressed: 75, 85, 95.
+  const endedNoKey = () => {
+    const kept = withReading(week(), 'seven_day', 75, RESET, KEY_AT, true)
+    const w = withReading(kept, 'seven_day', 85, RESET, START + 6 * DAY, true)
+    return withReading(w, 'seven_day', 95, RESET, RESET - HOUR, true)
+  }
+  // The next week a day old: 12 used.
+  const NOW = RESET + DAY
+  const next = (): LimitWindow => ({ kind: 'seven_day', used: 12, resetsAt: RESET + 7 * DAY, points: [{ t: RESET + 10 * MIN, used: 0 }, { t: NOW, used: 12 }] })
+
+  test('the usual rate reaching into it is the same as without the key', () => {
+    // 72 h back is the end of day 5. Since then that week spent 20 (75 → 95;
+    // with the key 1 → 21) and this one 12: 32 points in 72 hours.
+    const want = 32 / 72
+    expect(Math.abs(usualRate(next(), endedNoKey(), NOW)!.perHour - want)).toBeLessThan(1e-9)
+    expect(Math.abs(usualRate(next(), ended(), NOW)!.perHour - want)).toBeLessThan(1e-9)
+  })
+
+  test('last week at the same point is what was spent by then, as without the key', () => {
+    // A day into that week, four days before the key: 15 used, 15 spent; 12 now.
+    const noKey = paceViewOf(next(), endedNoKey(), [], undefined, NOW, RESET)!.vsLastWeek!
+    expect(Math.abs(noKey.then - 15) + Math.abs(noKey.diff + 3)).toBeLessThan(1e-9)
+    const withKey = paceViewOf(next(), ended(), [], undefined, NOW, RESET)!.vsLastWeek!
+    expect(Math.abs(withKey.then - 15) + Math.abs(withKey.diff + 3)).toBeLessThan(1e-9)
   })
 })
