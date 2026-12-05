@@ -324,7 +324,7 @@ export function usualRate(w: LimitWindow, prev: LimitWindow | undefined, now: nu
   // Spent in this window: its use and what a reset key gave back.
   const spent = w.used + returnedOf(w)
   if (from < start && knownAt(w, start, now) && prev !== undefined && Math.abs(prev.resetsAt - start) < HOUR && knownAt(prev, from, now)) {
-    return { perHour: (spent + prev.used + returnedOf(prev) - usedAt(prev, from, now)!) / hours, from: 'usual' }
+    return { perHour: (spent + prev.used - usedAt(prev, from, now)!) / hours, from: 'usual' }
   }
   const own = now - start
   return own >= 6 * HOUR ? { perHour: spent / (own / HOUR), from: 'window' } : undefined
@@ -423,7 +423,8 @@ export function paceViewOf(
   }
   const span = WINDOWS[w.kind]?.ms
   if (prev !== undefined && span !== undefined && Math.abs(prev.resetsAt - (w.resetsAt - span)) < HOUR) {
-    const then = usedAt(prev, now - span, now)
+    const at = usedAt(prev, now - span, now)
+    const then = at === undefined ? undefined : at + returnedOf(prev)
     if (then !== undefined) view.vsLastWeek = { diff: w.used + returnedOf(w) - then, then }
   }
   return view

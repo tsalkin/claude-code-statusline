@@ -855,7 +855,7 @@ async function runOwnLine($: EngineInterface) {
 async function notifyEarly($: EngineInterface, option: unknown, interactive: boolean) {
   if (!interactive) return
   const t = await $.clock.now()
-  const early = forecasts(await read($, limits), t).filter(runsOutEarly)
+  const early = forecasts(await read($, limits), t, await read($, previous)).filter(runsOutEarly)
   if (early.length === 0) return
   const w = await wordsFor($, option)
   const cas = await engineAtLeast($, STORE_CAS_SINCE)

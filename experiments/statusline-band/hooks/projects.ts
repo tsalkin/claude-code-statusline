@@ -10,7 +10,7 @@
 // engine's own figure; the share of the limit follows from the week's points.
 
 import type { LimitWindow, WeekProjects } from '../types'
-import { fmtMoney } from './pace'
+import { fmtMoney, returnedOf } from './pace'
 import { WORDS } from './words'
 import type { Words } from './words'
 
@@ -107,9 +107,10 @@ export type ProjectsView = {
   limit?: number
 }
 
-// The week's points used when counting began: none at the window's start.
+// The week's points used when counting began: at the window's start, minus
+// what reset keys gave back (the history is shifted down by it).
 function usedAt(week: LimitWindow, at: number): number | undefined {
-  if (near(at, week.resetsAt - WEEK) || at <= week.resetsAt - WEEK) return 0
+  if (near(at, week.resetsAt - WEEK) || at <= week.resetsAt - WEEK) return -returnedOf(week)
   let used: number | undefined
   for (const p of week.points) if (p.t <= at) used = p.used
   return used
