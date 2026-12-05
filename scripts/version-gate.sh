@@ -16,6 +16,10 @@
 #
 # Run the mod API diff next to it: scripts/mod-api-diff.py <old> <new>.
 #
+# ⚙ Мак — the gate must pass on the macOS Claude Code binaries the mod runs on
+# in every session of the owner; the node has none. Not during Zoom or OBS
+# (`pgrep -x zoom.us`), under `nice -n 20` (fleet rule 1937, library/compute-on-surface.md).
+#
 # SPDX-License-Identifier: MIT
 
 set -u
