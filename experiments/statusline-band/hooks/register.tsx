@@ -1146,6 +1146,10 @@ export const register: Register = (on, options) => {
     await update($, turnSeconds, () => null)
     await update($, turnAgents, () => [])
     await update($, turnTokens, () => null)
+    // The record gets a sample as the turn starts, its cost as the last turn
+    // left it: a lull between turns is no spend, and the first turn after it
+    // is spent from its own start, not over the lull (R-Sl1, 05.12).
+    await recordFleet($, interactive)
     startRefresh($, refreshSecondsOf(options.refresh), interactive)
     return next(e)
   })
