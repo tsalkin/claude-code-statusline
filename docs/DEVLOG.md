@@ -2,6 +2,14 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-06 — pace-band 0.23.5: the week by project counts nothing twice across a reload (owner 1983 Б)
+
+R-Sl1 observation 7. The week by project adds what a session spent since its last count; the cost at that count lived in the module (`projectTracker`), and a reload of the code forgot it. In a session's first hour the first reading after `/reload-plugins` then added the session's whole cost to its project again (after the first hour it dropped the spend since the last count instead).
+
+**Choice.** Owner 1981 Б first: a file per session, «as the ledger and the fleet record». Before any code, the types of 2.1.337 showed `$.state`, «data that survives a hot reload of the plugin's code», where the mod already keeps some twenty values and relies on them across a reload (`register.tsx`, «A reload … keeps the state»). The ledger and the fleet record are files because the line and other sessions read them; this count is the session's own. Asked again as 1983: Б, the session's state (every session, background ones too, no file, no store lock).
+
+**Done.** `3d680ec`. An atom `counted` (`id`, `last`, `project`; type `Counted`), read at each count, written after a count the store took and on a reading that spent nothing; another session's id in it is not this one's. The project name is fixed at the session's first reading and kept across a reload. New `hooks/projects-reload.test.ts` (the state beneath the plugin, as `band.test.ts` holds it; a fresh module over a state that already holds the count): red on the old code (3 of 4), green now; reverse (four mutations: the state not read, not written after a count, the project from the root again, no id check): each red. Not proven: that `/reload-plugins` itself keeps `$.state` (the types say «hot reload»; the mod's language reload relies on it).
+
 ## 2026-12-06 — the line: the compaction point kept across turns (owner 1939 В)
 
 R-Sl1 observation 5. The point in the context brackets is tokens ÷ percent, and Claude Code sends the percent as a whole number (`Math.round`), so one reading only says the point lies in a range 1/percent of it wide. Rounded to 10K the point flickered: at 393K it read 390K and 400K from turn to turn, while the code and the 04.12 entry said it «holds still». Owner's choice of three (leave it and fix the words / round to 50K / keep it): keep it.
