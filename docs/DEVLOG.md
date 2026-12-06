@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-06 — CANI at `/restart`: a mock spelled from memory, a meeting check never tried
+
+**Test mocks.** The two new tests' store mocks read `e.options.isVersioned` / `e.options.ifVersion`; the event has them at its top level (types 2.1.337). Green, reverse-checked, and the versioned path never driven: the gate's `validate --strict` found it, not the author. The single-file runs (a scratchpad copy with one test) skipped the type check. New `scripts/test-one.sh <mod> <file>`: the mod copied with one test file, `plugin test` and `validate --strict`. Reverse: the mock back to `e.options` → red on validate with the tests green.
+
+**The meeting check.** `pgrep -x zoom.us || pgrep -x obs` waited an hour on a false «in meeting»: `zoom.us` is the app, alive without a meeting; `obs` matches nothing (`OBS`). The meeting is `CptHost`, the recording `obs-ffmpeg-mux` (checked both ways 06.12). Memory updated; the fleet standard (`library/compute-on-surface.md`) proposed to the hub.
+
+**A choice asked twice.** 1981 recommended a file «as the ledger and the fleet record» without reading the engine's types; `$.state` was there. Found before any code, asked again as 1983. The same class as the 2026-11-20 ledger entry; the end-of-turn guard let 1981 through without a «Посылка:» line — proposed to the hub as a required line.
+
+Letter `exchange/2026-12-06__claude-code-statusline__to__hub__cani-06-12.md` (ledger rows, cases to two open entries).
+
 ## 2026-12-06 — pace-band 0.23.5: the week by project counts nothing twice across a reload (owner 1983 Б)
 
 R-Sl1 observation 7. The week by project adds what a session spent since its last count; the cost at that count lived in the module (`projectTracker`), and a reload of the code forgot it. In a session's first hour the first reading after `/reload-plugins` then added the session's whole cost to its project again (after the first hour it dropped the spend since the last count instead).
