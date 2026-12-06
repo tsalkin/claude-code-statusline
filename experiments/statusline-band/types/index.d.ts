@@ -73,6 +73,10 @@ export type TurnAgent = { id: string; type: string; description: string; name?: 
 // counted from `since`.
 export type WeekProjects = { v: 1; resetsAt: number; since: number; usd: Record<string, number> }
 
+// This session's cost when it last counted for the week by project, and the
+// project it counts for (hooks/projects.ts, `spendOf`).
+export type Counted = { id: string; last: number; project: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'pace-band': {
@@ -90,6 +94,7 @@ declare module 'claude-code' {
       claudeLang: 'en' | 'ru' | null
       fleet: FleetView | null
       weekProjects: WeekProjects | null
+      counted: Counted | null
       turnAgents: TurnAgent[]
       turnText: string | null
       rowDrawn: boolean

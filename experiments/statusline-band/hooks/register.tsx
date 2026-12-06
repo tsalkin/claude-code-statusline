@@ -11,7 +11,6 @@ import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
 import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
-import type { Tracker } from './projects'
 import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
 import type { SharedUpdate } from './shared'
 import { WORDS, langFrom } from './words'
@@ -57,6 +56,12 @@ const claudeLang = atom({ plugin: 'pace-band', key: 'claudeLang' } as const, nul
 const fleet = atom({ plugin: 'pace-band', key: 'fleet' } as const, null)
 // The week by project as /pace last read it from $.store (projects.ts).
 const weekProjects = atom({ plugin: 'pace-band', key: 'weekProjects' } as const, null)
+// This session's cost when last counted, and the project it counts for: the
+// root at its first reading, so a later worktree move keeps the project's name.
+// In the session's state, not the module: a reload of the code keeps it, and
+// the first reading after one does not count the session's spend again (owner
+// 1983 Б, R-Sl1 observation 7).
+const counted = atom({ plugin: 'pace-band', key: 'counted' } as const, null)
 const turnAgents = atom({ plugin: 'pace-band', key: 'turnAgents' } as const, [])
 // The main loop's own tokens in the last turn; its agents' are on each agent.
 const turnTokens = atom({ plugin: 'pace-band', key: 'turnTokens' } as const, null)
@@ -529,11 +534,6 @@ async function recordAgents($: EngineInterface, interactive: boolean) {
 
 // --- The week by project (projects.ts; owner 1726 Б) -------------------------
 
-// This session's cost when last counted, and the project it counts for: the
-// root at its first count, so a later worktree move keeps the project's name.
-let projectTracker: Tracker | undefined
-let projectName: string | undefined
-
 // Every session counts, background ones too: their spend is in the week as
 // much as anyone's. Nothing is counted without a weekly window to put it in.
 async function recordProjects($: EngineInterface) {
@@ -543,13 +543,14 @@ async function recordProjects($: EngineInterface) {
   try {
     const id = await $.session.id()
     const t = await $.clock.now()
-    const { spent, tracker } = spendOf(projectTracker, id, current.usd, (await $.session.usage()).startedAt, t)
+    const kept = (await read($, counted)) ?? undefined
+    const own = kept?.id === id ? kept : undefined
+    const { spent, tracker } = spendOf(own, id, current.usd, (await $.session.usage()).startedAt, t)
+    const project = own?.project ?? projectOf(await $.session.root())
     if (!(spent > 0)) {
-      projectTracker = tracker
+      if (own?.last !== tracker.last) await update($, counted, () => ({ ...tracker, project }))
       return
     }
-    projectName ??= projectOf(await $.session.root())
-    const project = projectName
     const cas = await engineAtLeast($, STORE_CAS_SINCE)
     let ended: WeekProjects | undefined
     const res = await updateShared<WeekProjects>(
@@ -564,7 +565,7 @@ async function recordProjects($: EngineInterface) {
     )
     // Every try lost to other sessions: the spend waits for the next reading.
     if (res.next === undefined && res.saved === undefined && !res.written && cas) return
-    projectTracker = tracker
+    await update($, counted, () => ({ ...tracker, project }))
     const gone = ended
     if (res.written && gone !== undefined) await updateShared<WeekProjects>($, `${PROJECTS_KEY}:prev`, p => prevProjectsOf(parseProjects(p), gone), cas)
     const shown = parseProjects(res.next)
