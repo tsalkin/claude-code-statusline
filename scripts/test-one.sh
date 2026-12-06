@@ -17,7 +17,8 @@
 # no binary).
 #
 # ⚙ Мак — the macOS binary, as version-gate.sh; one file is seconds, but not
-# during Zoom or OBS all the same, under `nice -n 20` (fleet rule 1937).
+# during a meeting or a recording all the same (`~/.claude/shared/bin/meeting-busy.sh`
+# answers; the open Zoom app is no meeting), under `nice -n 20` (fleet rule 1937).
 #
 # SPDX-License-Identifier: MIT
 

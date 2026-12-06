@@ -17,8 +17,11 @@
 # Run the mod API diff next to it: scripts/mod-api-diff.py <old> <new>.
 #
 # ⚙ Мак — the gate must pass on the macOS Claude Code binaries the mod runs on
-# in every session of the owner; the node has none. Not during Zoom or OBS
-# (`pgrep -x zoom.us`), under `nice -n 20` (fleet rule 1937, library/compute-on-surface.md).
+# in every session of the owner; the node has none. Not during a Zoom meeting
+# or an OBS recording: the fleet's guard `~/.claude/shared/bin/meeting-busy.sh`
+# (CptHost, obs-ffmpeg-mux; the open Zoom app is no meeting) refuses the run,
+# exit 2; `MEETING_BUSY_OFF=1` by the owner's word. Run under `nice -n 20`
+# (fleet rule 1937, library/compute-on-surface.md).
 #
 # SPDX-License-Identifier: MIT
 
@@ -33,6 +36,12 @@ mods="statusline-band report-check"
 for v in "$new" "$old"; do
     [ -x "$versions/$v" ] || { echo "version-gate: no binary $versions/$v" >&2; exit 2; }
 done
+
+guard="$HOME/.claude/shared/bin/meeting-busy.sh"
+if [ -x "$guard" ] && why=$("$guard" 2>/dev/null); then
+    echo "version-gate: refused — ${why:-a meeting or a recording} (wait: $guard --zhdat <min>)" >&2
+    exit 2
+fi
 
 step() { echo; echo "== $*"; }
 fail() { echo "version-gate: RED — $*" >&2; exit 1; }
