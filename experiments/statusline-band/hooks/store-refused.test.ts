@@ -54,7 +54,7 @@ function engine(on: On, refuse: boolean) {
   mock.env(on, { TMPDIR: `${DIR}/` })
   on('store.get', (_, e) => {
     const slot = slots.get(e.key)
-    if ((e.options as { isVersioned?: boolean } | undefined)?.isVersioned) return { value: { value: slot?.value, version: slot?.version ?? 0 } }
+    if (e.isVersioned) return { value: { value: slot?.value, version: slot?.version ?? 0 } }
     return { value: slot?.value }
   })
   on('store.set', (_, e) => {
@@ -63,7 +63,7 @@ function engine(on: On, refuse: boolean) {
       throw new Error('store: lock not taken in time, nothing written')
     }
     const slot = slots.get(e.key)
-    const want = (e.options as { ifVersion?: number } | undefined)?.ifVersion
+    const want = e.ifVersion
     if (want !== undefined && want !== (slot?.version ?? 0)) return { value: { isSet: false, version: slot?.version ?? 0 } }
     written.add(e.key)
     slots.set(e.key, { value: e.value, version: (slot?.version ?? 0) + 1 })
@@ -100,7 +100,7 @@ function engine(on: On, refuse: boolean) {
   })
   on('ui.notify', (_, e) => {
     notified.push(String(e.text))
-    return { value: undefined }
+    return { value: { isSent: true as const, channel: 'ghostty' } }
   })
   on('command.register', (_$, e) => ({ value: { command: e.name } }))
   on('config.list', () => ({ value: [] }))

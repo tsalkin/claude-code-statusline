@@ -33,12 +33,12 @@ function engine(on: On, kept: Map<string, unknown>) {
   const store = new Map<string, { value: unknown; version: number }>()
   on('store.get', (_, e) => {
     const slot = store.get(e.key)
-    if ((e.options as { isVersioned?: boolean } | undefined)?.isVersioned) return { value: { value: slot?.value, version: slot?.version ?? 0 } }
+    if (e.isVersioned) return { value: { value: slot?.value, version: slot?.version ?? 0 } }
     return { value: slot?.value }
   })
   on('store.set', (_, e) => {
     const slot = store.get(e.key)
-    const want = (e.options as { ifVersion?: number } | undefined)?.ifVersion
+    const want = e.ifVersion
     if (want !== undefined && want !== (slot?.version ?? 0)) return { value: { isSet: false, version: slot?.version ?? 0 } }
     store.set(e.key, { value: e.value, version: (slot?.version ?? 0) + 1 })
     return { value: { isSet: true, version: (slot?.version ?? 0) + 1 } }
@@ -55,7 +55,7 @@ function engine(on: On, kept: Map<string, unknown>) {
   on('fs.list', () => ({ value: [] }))
   on('ui.status', () => ({ value: undefined }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.notify', () => ({ value: undefined }))
+  on('ui.notify', () => ({ value: { isSent: true as const, channel: 'ghostty' } }))
   on('command.register', (_$, e) => ({ value: { command: e.name } }))
   on('config.list', () => ({ value: [] }))
   const counted = () => (store.get('pace:projects')?.value as { usd: Record<string, number> } | undefined)?.usd
