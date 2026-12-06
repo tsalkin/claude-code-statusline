@@ -17,6 +17,9 @@ import { parseRecord } from './fleet'
 // it is driven here, refused, before it ships. A new handler goes into the scenario.
 
 const SEC = 1000
+// The scenario drives every event, five hours of clock and the pane: about a
+// second alone, past the kit's 5 s on a loaded Mac (06.12, load 57: timed out).
+const SCENARIO_MS = 60 * 1000
 const MIN = 60 * SEC
 const HOUR = 60 * MIN
 const NOW = Date.parse('2026-12-06T04:00:00Z')
@@ -169,7 +172,7 @@ function pastStore(e: ReturnType<typeof engine>, run: { failed: string[]; pane: 
 }
 
 describe('a store that refuses its writes', () => {
-  test('the working store: the scenario writes the store and does its work past it', async ($, on) => {
+  test('the working store: the scenario writes the store and does its work past it', { timeoutMs: SCENARIO_MS }, async ($, on) => {
     const e = engine(on, false)
     const seen = pastStore(e, await scenario($, e.clock))
     expect(seen.failed).toEqual([])
@@ -182,7 +185,7 @@ describe('a store that refuses its writes', () => {
     expect([...e.written].sort()).toEqual(WRITES)
   })
 
-  test('refused: every handler runs to its end; the fleet record, the files, the redraws and /pace as with a working store', async ($, on) => {
+  test('refused: every handler runs to its end; the fleet record, the files, the redraws and /pace as with a working store', { timeoutMs: SCENARIO_MS }, async ($, on) => {
     const e = engine(on, true)
     const seen = pastStore(e, await scenario($, e.clock))
     // Every write was met, and refused (else this test proves nothing).
@@ -202,7 +205,7 @@ describe('a store that refuses its writes', () => {
 
   // The notification is claimed by a write to the store, machine-wide: a refused
   // claim tells nobody, so another session (or the next reading) tells it.
-  test('refused: no notification without its claim', async ($, on) => {
+  test('refused: no notification without its claim', { timeoutMs: SCENARIO_MS }, async ($, on) => {
     const e = engine(on, true)
     await scenario($, e.clock)
     expect(e.notified).toEqual([])
