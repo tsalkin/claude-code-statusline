@@ -1,5 +1,9 @@
 # RESUME — where to pick up
 
+**Now (08.12, pace-band 0.23.7 in `main` = `ecdde98`, not pushed; owner «2279 В»).** The key journal (`pace:seven_day.keys`) and a 30-minute hold of a fresh old figure after a key (DEVLOG 08.12). Gate green on 2.1.339/2.1.337 (pace-band 406/406), six reverse mutations caught. Live for new sessions; open ones after a restart.
+- **Next:** the owner's push (0.23.7 is code: a catalog version). Before key № 2 (week 09.12–16.12) every session restarted after `ecdde98` — told to the hub. After key № 2: read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»).
+- **R-Sl1 closed:** observations 1–3 answered 08.12; the report letter closed.
+
 **Now (08.12, Claude Code 2.1.339; `origin/main` = `a7ae48a` by `git ls-remote`, 0.23.6 pushed by the owner).** `strings` cannot read 2.1.339 (AOT): `check-engine.sh` failed falsely, fixed by `scripts/engine-markers.py` (`47ed330`, DEVLOG 08.12). Fleet notes to the hub: `exchange/2026-12-08__claude-code-statusline__to__hub__cc-2-1-339-flot.md` (pool `f01c425b`, knocked; double-counted first message → move before the 09.12 12:00 reset; Stop hook `last_assistant_message` → waiting.py).
 - **Done 08.12:** gate green on 2.1.339/2.1.337 (34 s); /pace without a JIT 2–3.5 ms a call (`scripts/pace-bench.ts`, DEVLOG 08.12), nothing to change. Hub closed the letter (pool `b4065e36`).
 - **Next:** R-Sl1 observations 1–3: the reset key came 07.12, `returned: 99` once in the store. Push: `47ed330` and later are scripts and docs — hold until the next code change, or the owner's word.

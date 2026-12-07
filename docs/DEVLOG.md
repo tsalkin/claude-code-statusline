@@ -2,6 +2,22 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-08 — pace-band 0.23.7: the key journal, and a fresh old figure held after a key (owner 2279 В)
+
+**Why.** R-Sl1 observation 2 did not happen at key № 1 (07.12), but the code allows it, and key № 2 is planned inside the week 09.12–16.12. The owner chose the hold plus a journal, so that observations 1 and 2 become facts to read rather than a conclusion from one sum.
+
+**Done.** `ecdde98` on the red tests `6909f6b`.
+- `LimitWindow.keys` (type `KeyMark`): each key the window takes — `t`, `from` (the store's figure), `to` (the answer's), `by` (the session the answer came to, from `$.session.id()` on a fresh measure) — and each held answer with `held: true`. Kept with the window through every reading, gone with a new window, kept in `:prev` whole.
+- The hold: for `KEY_HOLD` (30 min) after the last key, a fresh answer `RESET_DROP` (10) or more above the store is held and written down. A held answer does not move the hold. Ten points in half an hour is some 270 dollars at the week's K.
+- 20 entries kept (`KEYS_KEEP`), never dropping the last key. The first cut, a plain `slice(-20)`, let a burst of held answers push the key out and end the hold early: the cap test found it before any commit of the logic.
+- No text on the screen: the journal is in the store only (`pace:seven_day.keys`). `engine-markers.py` leaves no `__pycache__` (`sys.dont_write_bytecode`).
+
+**Tests.** 13 new: 12 in `reset-key.test.ts` (the journal, the hold, its end, a rise under ten, carried by kept readings, a second key, no session known, a new window, no key, the cap), 1 plus a check in `refresh.test.ts` (the session id through `session.measure`). Red first on 0.23.6 (9 + 2), then green. Reverse (`reverse-check.sh`, six mutations: no hold, a held entry moving the hold, a plain slice, no session passed, the journal dropped on an ordinary reading, a key not written down): each red. Gate green on 2.1.339/2.1.337 (line 106/106, pace-band 406/406, report-check 11/11, validate --strict, tsc), 40.3 s under `nice -n 20`, during the meeting under the owner's earlier word for the gate.
+
+**Not proven.** That a stale-high fresh answer ever comes (the window is narrow, see the entry below); the journal will say. Sessions load the mod at their start: before key № 2 every session wants a restart after `ecdde98` (to the hub).
+
+**To read after key № 2:** `pace:seven_day.keys` in `~/.claude/plugins/store/pace-band_inline-*.json` — one entry per real key, `returned` their sum; a `held` entry is observation 2 caught; a key entry whose `by` is a session resumed just before it, with no turn of its own, is observation 1.
+
 ## 2026-12-08 — R-Sl1 observations 1–3 against the first real key
 
 The owner pressed key № 1 on 07.12 between 05:23 and 06:03 GMT+8 (store points: raw 98 at 05:23:29, the key reading 0 by 06:03:31). The store holds `pace:seven_day` with `returned: 99`, `resetsAt` 09.12 12:00, 388 points shifted down by 99 with no break; the week file `pace-band-week.txt` carries the fourth field `|99`.
