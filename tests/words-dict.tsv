@@ -1,0 +1,14 @@
+# One thing, one word: pairs "not so → so" for the texts people read (the line's
+# word tables, the mod's words.ts, the READMEs, plugin.json). Checked by
+# tests/words-check.py; seeded 07.12 from the editors' corrections K02 of this
+# project (Redaktsiya-tsgs letter proverki-tekstov-do-pisma, owner «2158 В»).
+#
+# lang <TAB> regex (case-insensitive) <TAB> the word to use <TAB> where it came from
+en	\bwaits for\b	waiting for	01.12 waiting-rows-words: a status is a fragment; the agents in /pace already say "waiting"
+en	\bfor a permission\b	for permission	01.12 waiting-rows-words: no article before an uncountable noun
+en	\bthe speed now\b	current pace	30.11 pace-lasts-words: one name for the pace
+en	\bpace now\b	current pace	27.11 pace-now-words: the mod's description
+en	\bof such work\b	at this pace	27.11 pace-now-words: one word on the screen
+en	\b\d+\.\d+\.\d+ and later\b	or later	25.11 readme-pace-band-turn-row: as elsewhere in the README
+ru	кэш	кеш	25.11 readme-line-without-setup: the README says «кеш» everywhere
+ru	занято контекста	полоса контекста	04.12 kontekst-do-szhatiya: the bar is the share of the auto-compact window

@@ -683,6 +683,15 @@ else
     echo "FAIL     word-tables:$words_bad"; fail=$((fail + 1))
 fi
 
+# The texts people read, before a letter to the editors (tests/words-check.py):
+# one thing one word by tests/words-dict.tsv, no word of the code on the screen,
+# the Russian form after a count. A finding not listed as known goes red.
+if words_out=$(python3 -I "$HERE/words-check.py" 2>&1); then
+    [ "$UPDATE" = "1" ] || echo "ok       words-check"; pass=$((pass + 1))
+else
+    echo "FAIL     words-check: $(printf '%s' "$words_out" | head -3)"; fail=$((fail + 1))
+fi
+
 # Profile check, main line: the model against `model` in the settings (the
 # project's over the user's). A smaller family is red, another one yellow;
 # opusplan names no family; the check can be switched off.
