@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-08 — R-Sl1 observations 1–3 against the first real key
+
+The owner pressed key № 1 on 07.12 between 05:23 and 06:03 GMT+8 (store points: raw 98 at 05:23:29, the key reading 0 by 06:03:31). The store holds `pace:seven_day` with `returned: 99`, `resetsAt` 09.12 12:00, 388 points shifted down by 99 with no break; the week file `pace-band-week.txt` carries the fourth field `|99`.
+
+- **3 (a key moves the reset time) — closed by fact.** `resetsAt` is 09.12 12:00 after the key, the same window (else `withReading` would have started a new one with no `returned`). The hub's `library/intensiv-2026-12.md:23` quotes the help page: the key does not move the reset.
+- **2 (a fresh answer formed before the key read as a second key) — not seen.** `returned` is 99, one fall 99 → 0; a stale-high answer accepted and then a second fall would have made it about 198. Still possible by the code: after a key only a kept reading far above is held (`pace.ts:149`), a fresh one is taken. The window is narrow (a response's limit headers come at its start; a stale one has to be pushed after another session's first post-key reading), and the key came at 06:00 with the fleet quiet. Key № 2 is planned inside the week 09.12–16.12 (`intensiv-2026-12.md:25`).
+- **1 (a resumed session's first measure carries kept readings, read as a key) — not seen.** From 0.23.2 (03.12) to now any false key would have added to `returned`; it holds exactly the one real fall, over five days of a 14–16-session fleet with resumes. Not proven either way by the types (2.1.339: «the rate-limit windows the last response reported … empty before the first reading»).
+
+Asked as 2279: guard 2 before key № 2, or leave both and check `returned` after it.
+
+Seen on the way, not asked: `pace:five_hour` stands at `resetsAt` 31.10 23:00 with 16 points — no five-hour reading has come since.
+
 ## 2026-12-08 — Claude Code 2.1.339: check-engine read the new binary as empty; pace-band without a JIT
 
 2.1.339 (no 2.1.338) ships binaries compiled ahead of time. `strings` refuses them («malformed object»), and part of their text is UTF-16. `check-engine.sh` counted markers through `strings`, got zero for all, and said FAIL for statusLine and subagentStatusLine: a false red from the tool, not the engine. New `scripts/engine-markers.py` scans the file itself, each marker in UTF-8 and UTF-16LE; the quoted `"AgentRow"` is gone from 2.1.339's code, so the row marker also reads the mod API's `RenderComponent` (the zstd frame `mod-api-diff.py` reads). Now ok on 2.1.335, 2.1.337 and 2.1.339; a file with none of the markers: two FAIL, exit 1. Reading the binary by hand: `strings | grep -F` no longer works on 2.1.339, a Python `mmap.find` over both encodings does.
