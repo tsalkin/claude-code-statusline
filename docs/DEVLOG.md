@@ -2,7 +2,7 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
-## 2026-12-08 — Claude Code 2.1.339: check-engine read the new binary as empty
+## 2026-12-08 — Claude Code 2.1.339: check-engine read the new binary as empty; pace-band without a JIT
 
 2.1.339 (no 2.1.338) ships binaries compiled ahead of time. `strings` refuses them («malformed object»), and part of their text is UTF-16. `check-engine.sh` counted markers through `strings`, got zero for all, and said FAIL for statusLine and subagentStatusLine: a false red from the tool, not the engine. New `scripts/engine-markers.py` scans the file itself, each marker in UTF-8 and UTF-16LE; the quoted `"AgentRow"` is gone from 2.1.339's code, so the row marker also reads the mod API's `RenderComponent` (the zstd frame `mod-api-diff.py` reads). Now ok on 2.1.335, 2.1.337 and 2.1.339; a file with none of the markers: two FAIL, exit 1. Reading the binary by hand: `strings | grep -F` no longer works on 2.1.339, a Python `mmap.find` over both encodings does.
 
@@ -10,7 +10,17 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Changelog lines for this project.** The first message after a pause or a resume was at times sent twice and counted twice toward usage: weeks measured on 2.1.337 and older can carry such steps, not the mod's fault. Newly installed plugins load in open sessions by themselves (the README never asked for `/reload-plugins`). Edits to a plugin from a local marketplace folder ask first: this Mac loads the mods by `CLAUDE_CODE_PLUGIN_DIRS`, not a marketplace. `remoteControlAtStartup` at user scope still turns Remote Control on (the binary: «repo-scoped settings cannot enable Remote Control; set it at user scope»).
 
-**Not done yet:** the gate (`version-gate.sh 2.1.339 2.1.337`) and a timing of pace-band without a JIT: a meeting and a recording were on (`CptHost`, `obs-ffmpeg-mux`), and `meeting-busy.sh` refuses the gate then.
+**Gate green** on 2.1.339/2.1.337 (line 106/106, pace-band 393/393 on both, report-check 11/11, validate --strict, tsc), 34.0 s under `nice -n 20`; run during a meeting by the owner's word («запускай прогон на 2.1.339», `MEETING_BUSY_OFF=1`).
+
+**pace-band without a JIT** (owner: «замерь /pace без JIT»). New `scripts/pace-bench.ts` runs /pace's computing part on this Mac's store and fleet records (388 points this week, 320 the last, 75 records): `paceViewOf`, `kOf`, both charts, both forecasts, the fleet's text, the week by project, a reading. Bun 1.3.11, three pairs, 200 calls each:
+
+| | first call | mean call |
+|---|---|---|
+| JSC with JIT | 2.6–3.1 ms | 0.24 ms |
+| JSC, `BUN_JSC_useJIT=0` | 3.2–3.5 ms | 2.0 ms |
+| V8 (node 26) / `--jitless` | 3.6 / 4.5 ms | 0.35 / 2.3 ms |
+
+Eight times slower warmed, about the same cold, and a hook mostly runs cold (once a refresh). 2–3.5 ms against a 40 s budget: nothing to change. A week's end (~600 points, R-Sl1 observation 4) scales it by about 1.5, by estimate, not measured. Not in it: the engine's store and file calls and the drawing, which are Claude Code's own code. Not proven: that `BUN_JSC_useJIT=0` is the same interpreter the AOT build gives a mod.
 
 ## 2026-12-07 — pace-band 0.23.6: Russian tokens with a comma and in their form (owner 2162 А)
 

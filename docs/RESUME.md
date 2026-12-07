@@ -1,7 +1,8 @@
 # RESUME — where to pick up
 
 **Now (08.12, Claude Code 2.1.339; `origin/main` = `a7ae48a` by `git ls-remote`, 0.23.6 pushed by the owner).** `strings` cannot read 2.1.339 (AOT): `check-engine.sh` failed falsely, fixed by `scripts/engine-markers.py` (`47ed330`, DEVLOG 08.12). Fleet notes to the hub: `exchange/2026-12-08__claude-code-statusline__to__hub__cc-2-1-339-flot.md` (pool `f01c425b`, knocked; double-counted first message → move before the 09.12 12:00 reset; Stop hook `last_assistant_message` → waiting.py).
-- **Next:** after the meeting (`CptHost`, `obs-ffmpeg-mux`): `nice -n 20 scripts/version-gate.sh 2.1.339 2.1.337`, then time pace-band without a JIT (mods run JIT-less from 2.1.339). Then R-Sl1 observations 1–3: the reset key came 07.12, `returned: 99` once in the store.
+- **Done 08.12:** gate green on 2.1.339/2.1.337 (34 s); /pace without a JIT 2–3.5 ms a call (`scripts/pace-bench.ts`, DEVLOG 08.12), nothing to change. Hub closed the letter (pool `b4065e36`).
+- **Next:** R-Sl1 observations 1–3: the reset key came 07.12, `returned: 99` once in the store. Push: `47ed330` and later are scripts and docs — hold until the next code change, or the owner's word.
 
 **Now (07.12, pace-band 0.23.6 in `main` = `fcc32aa`, not pushed; owner «2162 А»).** Russian tokens in `/pace` with a decimal comma and in the form of their number; README «or later» from the editors (DEVLOG 07.12). Texts people read are checked in `tests/run.sh` (`tests/words-check.py`, dictionary `tests/words-dict.tsv`), no known finding left. Before any letter to the editors: memory `letter-to-editors-checks.md`. Letters `readme-or-later`, `tokens-ru` answered by the editors and closed.
 
