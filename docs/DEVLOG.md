@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-07 — words-check: the texts people read, checked before a letter to the editors (owner «2158 В»)
+
+The editors marked up 1129 corrections over 173 letters (study Ре-В); this project had 89 in 12 letters, K03 28, K02 13, K09 12. The owner chose that each project checks its texts before the letter. `tests/words-check.py`, a step of `tests/run.sh`: one thing one word by `tests/words-dict.tsv` (8 pairs, all from this project's K02/K05 corrections), no snake_case or dotted key on the screen (`words.ts`, the line's word tables), and the Russian form after a count. It reads the sources as written, so a word changed in `words.ts` is checked without a render. Findings from before the check are listed as known with where they go; a new one is red. Reverse: «кэш», `last_turn`, «ещё N проектов», `cache.ttl` — each red.
+
+First findings: four «2.1.x and later» in `README.md` against «or later» elsewhere (README is text out: the next letter to the editors), and the panel's agent row `${n} токенов` — «21 токенов», and tokens with a decimal point in Russian (`fmtTokens` takes no `Words`, unlike `fmtPct`, `fmtRate`, `fmtUsd`): question 2162. Not taken: links to buttons (П-2), the screen names none. The letter's «where it shows» (П-6) and `korrektura.py`'s final line (П-1) are a rule in memory, not a gate: the letter is the pool's.
+
 ## 2026-12-06 — CANI at `/restart`: a mock spelled from memory, a meeting check never tried
 
 **Test mocks.** The two new tests' store mocks read `e.options.isVersioned` / `e.options.ifVersion`; the event has them at its top level (types 2.1.337). Green, reverse-checked, and the versioned path never driven: the gate's `validate --strict` found it, not the author. The single-file runs (a scratchpad copy with one test) skipped the type check. New `scripts/test-one.sh <mod> <file>`: the mod copied with one test file, `plugin test` and `validate --strict`. Reverse: the mock back to `e.options` → red on validate with the tests green.
