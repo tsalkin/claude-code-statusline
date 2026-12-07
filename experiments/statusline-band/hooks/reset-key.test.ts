@@ -192,6 +192,9 @@ describe('the key journal', () => {
     for (let i = 1; i <= KEYS_KEEP + 5; i++) w = withReading(w, 'seven_day', 75, RESET, KEY_AT + i * SEC_, true, B)
     expect(w.keys).toHaveLength(KEYS_KEEP)
     expect(w.keys![KEYS_KEEP - 1]!.t).toBe(KEY_AT + (KEYS_KEEP + 5) * SEC_)
+    // The key the hold runs from stays, so the hold does too.
+    expect(w.keys![0]).toEqual({ t: KEY_AT, from: 75, to: 1, by: A })
+    expect(w.used).toBe(1)
   })
 })
 

@@ -179,6 +179,8 @@ async function setLanguage($: EngineInterface, arg: Lang | 'auto', current: unkn
 async function recordLimits($: EngineInterface, readings: readonly SessionRateLimit[], fresh: boolean) {
   const t = await $.clock.now()
   const cas = await engineAtLeast($, STORE_CAS_SINCE)
+  // The session an answer came to, for the key journal (owner 2279 В).
+  const by = fresh ? await $.session.id().catch(() => undefined) : undefined
   for (const r of readings) {
     if (WINDOWS[r.kind] === undefined || r.resetsAt === undefined) continue
     const resetsAt = Date.parse(r.resetsAt)
@@ -187,12 +189,12 @@ async function recordLimits($: EngineInterface, readings: readonly SessionRateLi
     const mine = (await read($, limits)).find(w => w.kind === r.kind)
     let res: SharedUpdate<LimitWindow>
     try {
-      res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t, fresh), cas)
+      res = await updateShared<LimitWindow>($, key, saved => withReading(saved, r.kind, r.percentUsed, resetsAt, t, fresh, by), cas)
     } catch {
       // The store refused the write (its lock not taken in time): nobody holds
       // this reading, so this session keeps it on its own copy, and the next
       // reading stores it. The rest of the measurement goes on (owner 1936 В).
-      res = { saved: mine, next: withReading(mine, r.kind, r.percentUsed, resetsAt, t, fresh), written: false }
+      res = { saved: mine, next: withReading(mine, r.kind, r.percentUsed, resetsAt, t, fresh, by), written: false }
     }
     const next = res.next
     // Every try lost to other sessions: they hold the reading, the next one comes.

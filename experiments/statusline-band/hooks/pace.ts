@@ -1,6 +1,6 @@
 // Pure arithmetic of the /pace pane: no $, so the tests check it directly.
 
-import type { ContextSlice, LimitWindow, Point } from '../types'
+import type { ContextSlice, KeyMark, LimitWindow, Point } from '../types'
 import { WORDS } from './words'
 import { ledgerSince, spentBetween } from './ledger'
 import type { Words } from './words'
@@ -126,6 +126,23 @@ export const KEY_HOLD = 30 * MINUTE
 // The key journal keeps its last entries.
 export const KEYS_KEEP = 20
 
+// The journal with one entry more, the session's id on it where it is known.
+// Past KEYS_KEEP the oldest entries go, but never the last key: the hold runs
+// from it, and a burst of held answers would otherwise push it out and end the
+// hold early.
+function journal(keys: readonly KeyMark[] | undefined, mark: KeyMark, by: string | undefined): KeyMark[] {
+  const all = [...(keys ?? []), by === undefined ? mark : { ...mark, by }]
+  const key = lastKeyOf(all)
+  while (all.length > KEYS_KEEP) all.splice(all.findIndex(k => k !== key), 1)
+  return all
+}
+
+// The last key the window took; a held answer is not one.
+function lastKeyOf(keys: readonly KeyMark[] | undefined): KeyMark | undefined {
+  for (let i = (keys?.length ?? 0) - 1; i >= 0; i--) if (!keys![i]!.held) return keys![i]
+  return undefined
+}
+
 // Points a reset key gave back in the window (see LimitWindow.returned).
 export function returnedOf(w: LimitWindow): number {
   return w.returned !== undefined && w.returned > 0 ? w.returned : 0
@@ -139,17 +156,24 @@ export function returnedOf(w: LimitWindow): number {
 // from what a session kept (`session.start`). A fresh one far below is a reset
 // key (owner 1780 А, 03.12): the limit is back to full, the reset time stays.
 // The history is shifted down by the fall, so the rates run on through it;
-// after it, a kept reading far above is the session's answer from before.
+// after it, a kept reading far above is the session's answer from before, and
+// for KEY_HOLD a fresh one too (owner 2279 В). Each key and each held answer
+// goes into the window's key journal with `by`, the session it came to.
 export function withReading(saved: LimitWindow | undefined, kind: string, used: number, resetsAt: number, now: number, fresh = false, by?: string): LimitWindow {
   const same = saved !== undefined && Math.abs(saved.resetsAt - resetsAt) < MINUTE
   const returned = same ? returnedOf(saved) : 0
+  const keys = same ? saved.keys : undefined
   if (same && used < saved.used) {
     const drop = saved.used - used
     if (!fresh || drop < RESET_DROP) return saved
     const points = [...saved.points.map(p => ({ t: p.t, used: p.used - drop })), { t: now, used }].slice(-600)
-    return { kind, used, resetsAt, points, returned: returned + drop }
+    return { kind, used, resetsAt, points, returned: returned + drop, keys: journal(keys, { t: now, from: saved.used, to: used }, by) }
   }
   if (same && !fresh && returned > 0 && used - saved.used >= RESET_DROP) return saved
+  if (same && fresh && used - saved.used >= RESET_DROP) {
+    const key = lastKeyOf(keys)
+    if (key !== undefined && now - key.t < KEY_HOLD) return { ...saved, keys: journal(keys, { t: now, from: saved.used, to: used, held: true }, by) }
+  }
   // A window older than the saved one is stale too: an idle session's answer
   // from before the reset would otherwise wipe the new window's history.
   if (saved !== undefined && resetsAt < saved.resetsAt - MINUTE) return saved
@@ -159,7 +183,8 @@ export function withReading(saved: LimitWindow | undefined, kind: string, used: 
   // A week holds about 280 readings (27.11: 81 in two days): 600 keep it whole,
   // its start included, which the daily budget and the usual rate read.
   const next: LimitWindow = { kind, used, resetsAt, points: keep ? [...points, { t: now, used }].slice(-600) : points }
-  return returned > 0 ? { ...next, returned } : next
+  const kept = returned > 0 ? { ...next, returned } : next
+  return keys !== undefined ? { ...kept, keys } : kept
 }
 
 // The window a new reading ends: kept as the one before, for the usual rate and

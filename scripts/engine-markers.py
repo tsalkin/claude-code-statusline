@@ -34,6 +34,8 @@ def count(mm, text):
 
 def row_in_types(binary):
     """1 when the mod API's RenderComponent names 'AgentRow', else 0."""
+    # No __pycache__ next to the scripts: this is a check, not a build.
+    sys.dont_write_bytecode = True
     here = os.path.dirname(os.path.abspath(__file__))
     spec = importlib.util.spec_from_file_location("mod_api_diff", os.path.join(here, "mod-api-diff.py"))
     try:
