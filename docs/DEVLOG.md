@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-08 — Claude Code 2.1.339: check-engine read the new binary as empty
+
+2.1.339 (no 2.1.338) ships binaries compiled ahead of time. `strings` refuses them («malformed object»), and part of their text is UTF-16. `check-engine.sh` counted markers through `strings`, got zero for all, and said FAIL for statusLine and subagentStatusLine: a false red from the tool, not the engine. New `scripts/engine-markers.py` scans the file itself, each marker in UTF-8 and UTF-16LE; the quoted `"AgentRow"` is gone from 2.1.339's code, so the row marker also reads the mod API's `RenderComponent` (the zstd frame `mod-api-diff.py` reads). Now ok on 2.1.335, 2.1.337 and 2.1.339; a file with none of the markers: two FAIL, exit 1. Reading the binary by hand: `strings | grep -F` no longer works on 2.1.339, a Python `mmap.find` over both encodings does.
+
+**Mod API diff 2.1.337 → 2.1.339** (31 lines): `$.model.complete` and `.stream` take messages, tools and `from` (continue a conversation from its cached prefix); `HookBudget.catchMs` is `1_000 | 15_000`. A mod's code now runs without a JIT («heavy computation takes longer»); the types give a hook 40 s and a `.catch` 15 s in such a build (10 s and 1 s otherwise). pace-band uses no `$.model`. Rate-limit kinds unchanged (`five_hour`, `seven_day`, `spend_limit`).
+
+**Changelog lines for this project.** The first message after a pause or a resume was at times sent twice and counted twice toward usage: weeks measured on 2.1.337 and older can carry such steps, not the mod's fault. Newly installed plugins load in open sessions by themselves (the README never asked for `/reload-plugins`). Edits to a plugin from a local marketplace folder ask first: this Mac loads the mods by `CLAUDE_CODE_PLUGIN_DIRS`, not a marketplace. `remoteControlAtStartup` at user scope still turns Remote Control on (the binary: «repo-scoped settings cannot enable Remote Control; set it at user scope»).
+
+**Not done yet:** the gate (`version-gate.sh 2.1.339 2.1.337`) and a timing of pace-band without a JIT: a meeting and a recording were on (`CptHost`, `obs-ffmpeg-mux`), and `meeting-busy.sh` refuses the gate then.
+
 ## 2026-12-07 — pace-band 0.23.6: Russian tokens with a comma and in their form (owner 2162 А)
 
 `fmtTokens` takes the words' decimal mark, as `fmtPct`, `fmtRate` and `fmtUsd` already did: the context line and its legend, the agent row, the fleet's cold cache and a number effort read `45,3k`, `1,2M` in Russian. The agent row's «N токенов» takes the form of N (`ruForm` in `words.ts`): 1 токен, 2 токена, 5 токенов, 21 токен; a count in k or M reads as many. `k` and `M` stay, as `/context` writes them. The editors passed the strings unchanged (letter `tokens-ru`). A trap on the way: `[…].map(fmtTokens)` in a test passed the index as the new second argument — the call is `n => fmtTokens(n)` now. Red first: three new tests failed on 0.23.5. Gate green on 2.1.337/2.1.335 (line 106/106, pace-band 393/393, validate --strict, tsc), 48.6 s under `nice -n 20`, after the meeting (the gate refused during it, `meeting-busy.sh`). The README's four «and later» are «or later» as the editors returned them (letter `readme-or-later`); words-check runs with no known finding.

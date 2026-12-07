@@ -5,7 +5,8 @@
 # stay green when Claude Code stops calling them. That happened: 2.1.323 and
 # 2.1.325 ran no subagentStatusLine command, and two version checks said
 # "nothing to change" (DEVLOG 18.11). Run this on every new version, next to the
-# tests. It reads the binary's strings; no network, no session.
+# tests. It reads the binary's text (scripts/engine-markers.py); no network,
+# no session.
 #
 #   scripts/check-engine.sh                      the newest installed version
 #   scripts/check-engine.sh 2.1.327              a version under ~/.local/share/claude/versions
@@ -28,13 +29,14 @@ if [ ! -f "$bin" ]; then
     exit 2
 fi
 
-# One pass over the strings; each marker counted.
-counts=$(strings -n 8 "$bin" | awk '
-    index($0, "Skipping statusLine") || index($0, "statusLine command") { s++ }
-    index($0, "Skipping subagentStatusLine execution") { sub_ok++ }
-    index($0, "subagentStatusLine is deprecated") { dep++ }
-    index($0, "\"AgentRow\"") { row++ }
-    END { printf "%d %d %d %d", s, sub_ok, dep, row }')
+# Each marker counted in the file itself, UTF-8 and UTF-16LE: `strings` cannot
+# read the binaries from 2.1.339 on ("malformed object", compiled ahead of
+# time) and printed zero for all, a false FAIL.
+here=$(cd "$(dirname "$0")" && pwd)
+if ! counts=$(python3 "$here/engine-markers.py" "$bin"); then
+    echo "check-engine: could not read $bin" >&2
+    exit 2
+fi
 read -r n_status n_sub n_dep n_row <<< "$counts"
 
 echo "binary: $bin"
