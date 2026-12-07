@@ -132,7 +132,11 @@ describe('history', () => {
 
 describe('formatting', () => {
   test('tokens as /context writes them', () => {
-    expect([3400, 12_000, 186_000, 1_000_000, 950].map(fmtTokens)).toEqual(['3.4k', '12k', '186k', '1M', '950'])
+    expect([3400, 12_000, 186_000, 1_000_000, 950].map(n => fmtTokens(n))).toEqual(['3.4k', '12k', '186k', '1M', '950'])
+  })
+
+  test('tokens in Russian: a decimal comma, as the percents and the dollars (owner 2162 А)', () => {
+    expect([3400, 45_300, 1_200_000, 186_000, 950].map(n => fmtTokens(n, WORDS.ru))).toEqual(['3,4k', '45,3k', '1,2M', '186k', '950'])
   })
 
   test('spans', () => {
@@ -170,6 +174,15 @@ describe('words', () => {
       }
       expect(w.days).toHaveLength(7)
     }
+  })
+
+  test('Russian tokens take the form of their number; a k or M count reads as many (owner 2162 А)', () => {
+    const forms = ['1', '2', '4', '5', '11', '12', '21', '22', '25', '101', '111', '850', '3,4k', '1,2M', '1M']
+    expect(forms.map(n => WORDS.ru.tokens(n))).toEqual([
+      '1 токен', '2 токена', '4 токена', '5 токенов', '11 токенов', '12 токенов', '21 токен', '22 токена', '25 токенов',
+      '101 токен', '111 токенов', '850 токенов', '3,4k токенов', '1,2M токенов', '1M токенов',
+    ])
+    expect(WORDS.en.tokens('1.2k')).toBe('1.2k tok')
   })
 
   test('Claude Code\u2019s language: any name or code of Russian, English otherwise', () => {

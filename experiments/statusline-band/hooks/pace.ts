@@ -487,10 +487,15 @@ export function hourChart(w: LimitWindow, now: number, hours: number, allowance:
 
 // --- Formatting -------------------------------------------------------------
 
-export function fmtTokens(n: number) {
-  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`
-  if (n >= 1_000) return `${+(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}k`
-  return `${n}`
+// Russian writes a decimal comma here too (owner 2162 А): 1,2M, 45,3k.
+export function fmtTokens(n: number, w: Pick<Words, 'decimal'> = WORDS.en) {
+  const s =
+    n >= 1_000_000
+      ? `${+(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`
+      : n >= 1_000
+        ? `${+(n / 1_000).toFixed(n >= 100_000 ? 0 : 1)}k`
+        : `${n}`
+  return s.replace('.', w.decimal)
 }
 
 // Russian writes a decimal comma.

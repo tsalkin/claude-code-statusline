@@ -399,6 +399,16 @@ describe("the agents' share of the turn, in tokens", () => {
     expect(await texts(ui)).toContain('ispolnitel · opus · done · 1.2k tok')
   })
 
+  test('in /pace in Russian: the tokens with a comma and in their form (owner 2162 А)', { options: { language: 'ru' } }, async ($, on) => {
+    const { roster } = engine(on, USER_DEFS)
+    await start($)
+    await $.turn.start({ text: 'go', turnId: 't1' })
+    await spawn($, roster, 'ispolnitel', { description: 'build the parser' })
+    await $.turn.complete(ended(30, used(2), 'a-1'))
+    const ui = await $.ui.mount({ plugin: 'pace-band', surface: 'terminal', component: 'Pane', requestId: 'pace', props: PANE_PROPS })
+    expect(await texts(ui)).toContain('ispolnitel · opus · готов · 1,2k токенов')
+  })
+
   test('in Russian with the language set so', { options: { language: 'ru' } }, async ($, on) => {
     const { lines, roster } = engine(on, USER_DEFS)
     await start($)

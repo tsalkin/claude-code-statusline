@@ -1385,7 +1385,7 @@ export const register: Register = (on, options) => {
         : [
             <Box key="ctx-head">
               <Text weight="semibold">{`${w.context}  `}</Text>
-              <Text>{w.contextOf(fmtTokens(ctx.total), fmtTokens(ctx.max), `${ctx.percent}`)}</Text>
+              <Text>{w.contextOf(fmtTokens(ctx.total, w), fmtTokens(ctx.max, w), `${ctx.percent}`)}</Text>
             </Box>,
             <Box key="ctx-bar">
               {layoutBar(ctx.slices, ctx.max, width - 2).map((s, i) =>
@@ -1406,7 +1406,7 @@ export const register: Register = (on, options) => {
                   <Box key={item.name}>
                     {item.color === undefined ? <Text dimColor>■ </Text> : <Text color={item.color}>■ </Text>}
                     <Text>{`${item.name} `}</Text>
-                    <Text weight="semibold">{fmtTokens(item.tokens)}</Text>
+                    <Text weight="semibold">{fmtTokens(item.tokens, w)}</Text>
                     <Text dimColor>{` ${fmtPct((item.tokens / ctx.max) * 100, w)}%   `}</Text>
                   </Box>
                 ))}
@@ -1462,9 +1462,9 @@ export const register: Register = (on, options) => {
         a.type,
         model === undefined
           ? undefined
-          : `${familyOf(model) ?? model}${effort === undefined ? '' : ` ⚡${typeof effort === 'number' ? fmtTokens(effort) : effort}`}`,
+          : `${familyOf(model) ?? model}${effort === undefined ? '' : ` ⚡${typeof effort === 'number' ? fmtTokens(effort, w) : effort}`}`,
         status === undefined ? undefined : (w.agentStatus[status] ?? status),
-        usd !== undefined ? fmtUsd(usd, w) : a.tokens === undefined ? undefined : w.tokens(fmtTokens(a.tokens)),
+        usd !== undefined ? fmtUsd(usd, w) : a.tokens === undefined ? undefined : w.tokens(fmtTokens(a.tokens, w)),
       ]
         .filter(p => p !== undefined)
         .join(' · ')

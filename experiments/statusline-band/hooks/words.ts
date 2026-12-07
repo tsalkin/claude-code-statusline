@@ -11,6 +11,16 @@ export function langFrom(language: unknown): Lang {
   return typeof language === 'string' && /^(ru|rus|russian|русский)([-_].*)?$/iu.test(language.trim()) ? 'ru' : 'en'
 }
 
+// The Russian form of a noun after a whole count: 1 токен, 2 токена, 5 токенов,
+// 21 токен. A count in k or M (3,4k, 1,2M) is read as many: токенов.
+function ruForm(count: string, one: string, few: string, many: string) {
+  if (!/^\d+$/.test(count)) return many
+  const n = Number(count) % 100
+  if (n >= 11 && n <= 14) return many
+  const last = n % 10
+  return last === 1 ? one : last >= 2 && last <= 4 ? few : many
+}
+
 export type Words = {
   // Units of a span, and the weekdays from Sunday.
   d: string
@@ -293,7 +303,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     agentBelow: (agent, is, want) => `агент ${agent} запущен на ${is}, а в определении — ${want}`,
     agentsShare: pct => `агенты ${pct} % токенов`,
     inherit: 'насл',
-    tokens: n => `${n} токенов`,
+    tokens: n => `${n} ${ruForm(n, 'токен', 'токена', 'токенов')}`,
     hintOut: (window, at) => `${window} кончится ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
     ctx: 'контекст',

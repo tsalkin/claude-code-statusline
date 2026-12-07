@@ -38,12 +38,6 @@ PLUGINS = [ROOT / '.claude-plugin/plugin.json', ROOT / 'experiments/statusline-b
 
 # (check, file name, text the finding quotes) → why it is known.
 KNOWN = {
-    ('plural', 'words.ts', '{n} токенов'): 'вопрос 2162: форма при числе и запятая в токенах панели',
-    # README text goes out through the editors: these wait for the next letter on the README.
-    ('dict', 'README.md', '2.1.293 and later'): 'в следующее письмо редакции о README',
-    ('dict', 'README.md', '2.1.316 and later'): 'в следующее письмо редакции о README',
-    ('dict', 'README.md', '2.1.317 and later'): 'в следующее письмо редакции о README',
-    ('dict', 'README.md', '2.1.80 and later'): 'в следующее письмо редакции о README',
 }
 
 

@@ -190,7 +190,7 @@ export function fleetText(f: Fleet, t: number, w: Words): { head: string; rows: 
         ? ''
         : r.cache.state === 'warm'
           ? `   ${w.cacheWarm(r.cache.until === undefined ? undefined : fmtClock(r.cache.until, t, w))}`
-          : `   ${w.cacheCold(r.cache.tokens === undefined ? undefined : fmtTokens(r.cache.tokens))}`
+          : `   ${w.cacheCold(r.cache.tokens === undefined ? undefined : fmtTokens(r.cache.tokens, w))}`
     // A session waiting on the person says so before its cache: the reason to look.
     const wait = r.wait === undefined ? '' : `   ${(r.wait.for === 'permission' ? w.waitsPermission : w.waitsAnswer)(fmtSpan(t - r.wait.since, w))}`
     return {
