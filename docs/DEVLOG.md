@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-07 — pace-band 0.23.6: Russian tokens with a comma and in their form (owner 2162 А)
+
+`fmtTokens` takes the words' decimal mark, as `fmtPct`, `fmtRate` and `fmtUsd` already did: the context line and its legend, the agent row, the fleet's cold cache and a number effort read `45,3k`, `1,2M` in Russian. The agent row's «N токенов» takes the form of N (`ruForm` in `words.ts`): 1 токен, 2 токена, 5 токенов, 21 токен; a count in k or M reads as many. `k` and `M` stay, as `/context` writes them. The editors passed the strings unchanged (letter `tokens-ru`). A trap on the way: `[…].map(fmtTokens)` in a test passed the index as the new second argument — the call is `n => fmtTokens(n)` now. Red first: three new tests failed on 0.23.5. Gate green on 2.1.337/2.1.335 (line 106/106, pace-band 393/393, validate --strict, tsc), 48.6 s under `nice -n 20`, after the meeting (the gate refused during it, `meeting-busy.sh`). The README's four «and later» are «or later» as the editors returned them (letter `readme-or-later`); words-check runs with no known finding.
+
 ## 2026-12-07 — words-check: the texts people read, checked before a letter to the editors (owner «2158 В»)
 
 The editors marked up 1129 corrections over 173 letters (study Ре-В); this project had 89 in 12 letters, K03 28, K02 13, K09 12. The owner chose that each project checks its texts before the letter. `tests/words-check.py`, a step of `tests/run.sh`: one thing one word by `tests/words-dict.tsv` (8 pairs, all from this project's K02/K05 corrections), no snake_case or dotted key on the screen (`words.ts`, the line's word tables), and the Russian form after a count. It reads the sources as written, so a word changed in `words.ts` is checked without a render. Findings from before the check are listed as known with where they go; a new one is red. Reverse: «кэш», `last_turn`, «ещё N проектов», `cache.ttl` — each red.
