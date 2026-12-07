@@ -14,7 +14,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Tests.** 13 new: 12 in `reset-key.test.ts` (the journal, the hold, its end, a rise under ten, carried by kept readings, a second key, no session known, a new window, no key, the cap), 1 plus a check in `refresh.test.ts` (the session id through `session.measure`). Red first on 0.23.6 (9 + 2), then green. Reverse (`reverse-check.sh`, six mutations: no hold, a held entry moving the hold, a plain slice, no session passed, the journal dropped on an ordinary reading, a key not written down): each red. Gate green on 2.1.339/2.1.337 (line 106/106, pace-band 406/406, report-check 11/11, validate --strict, tsc), 40.3 s under `nice -n 20`, during the meeting under the owner's earlier word for the gate.
 
-**Not proven.** That a stale-high fresh answer ever comes (the window is narrow, see the entry below); the journal will say. Sessions load the mod at their start: before key № 2 every session wants a restart after `ecdde98` (to the hub).
+**Not proven.** That a stale-high fresh answer ever comes (the window is narrow, see the entry below); the journal will say. Sessions load the mod at their start, and a session on 0.23.6 or older rebuilds the window without `keys` on any write, wiping the journal: before key № 2 every session wants a restart after `ecdde98` (08.12 06:48). Letter `exchange/2026-12-08__claude-code-statusline__to__hub__pace-0-23-7-perezapusk.md`.
 
 **To read after key № 2:** `pace:seven_day.keys` in `~/.claude/plugins/store/pace-band_inline-*.json` — one entry per real key, `returned` their sum; a `held` entry is observation 2 caught; a key entry whose `by` is a session resumed just before it, with no turn of its own, is observation 1.
 
