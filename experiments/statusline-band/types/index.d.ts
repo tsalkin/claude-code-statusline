@@ -21,6 +21,20 @@ export type LimitWindow = {
   // history is shifted down by them, so it runs on without a break and starts
   // the window at -returned; absent while no key was pressed.
   returned?: number
+  // The key journal (owner 2279 В, 08.12): each key the window took and each
+  // fresh answer held after one, its last entries; absent while no key was pressed.
+  keys?: KeyMark[]
+}
+
+// One entry of the key journal: when, the store's figure and the answer's, the
+// session the answer came to (absent where it was not known), and `held` for an
+// answer far above the store soon after a key, taken for one formed before it.
+export type KeyMark = {
+  t: number
+  from: number
+  to: number
+  by?: string
+  held?: true
 }
 
 // One row of the context breakdown, as /context draws it.

@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import type { LimitWindow } from '../types'
-import { budgetOf, forecastOf, paceViewOf, usedAt, usualRate, weekChart, withReading } from './pace'
+import { KEY_HOLD, KEYS_KEEP, budgetOf, forecastOf, paceViewOf, usedAt, usualRate, weekChart, withReading } from './pace'
 import { weekLineOf } from './register'
 
 // A reset key gives the weekly limit back inside the window and leaves its reset
 // time where it was (owner 1780 А, 03.12; the hub's intensiv-2026-12.md).
 
+const SEC_ = 1000
 const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
@@ -108,6 +109,89 @@ describe('a reset key inside the window', () => {
   test("the line's week file carries what the key returned as a fourth field", () => {
     expect(weekLineOf(afterKey())).toBe(`${Math.floor(KEY_AT / 1000)}|1|${Math.round(RESET / 1000)}|74\n`)
     expect(weekLineOf(week())).toBe(`${Math.floor((START + 5 * DAY) / 1000)}|75|${Math.round(RESET / 1000)}\n`)
+  })
+})
+
+// The key journal (owner 2279 В, 08.12): each key the window took, and each
+// fresh answer held after one, with the session that sent it. R-Sl1 observation 2:
+// a response formed before the key can come after the first answer past it and
+// bring the old figure back; the next answer would then read as a second key.
+describe('the key journal', () => {
+  const A = 'session-a'
+  const B = 'session-b'
+  const keyed = () => withReading(week(), 'seven_day', 1, RESET, KEY_AT, true, A)
+
+  test('a key is written down: when, from what, to what, by which session', () => {
+    expect(keyed().keys).toEqual([{ t: KEY_AT, from: 75, to: 1, by: A }])
+  })
+
+  test('soon after a key, a fresh answer with the old figure is held and written down', () => {
+    const w = withReading(keyed(), 'seven_day', 75, RESET, KEY_AT + 2 * MIN, true, B)
+    expect(w.used).toBe(1)
+    expect(w.returned).toBe(74)
+    expect(w.points).toEqual(keyed().points)
+    expect(w.keys).toEqual([
+      { t: KEY_AT, from: 75, to: 1, by: A },
+      { t: KEY_AT + 2 * MIN, from: 1, to: 75, by: B, held: true },
+    ])
+  })
+
+  test('so the next answer after a held one is no second key', () => {
+    const held = withReading(keyed(), 'seven_day', 75, RESET, KEY_AT + 2 * MIN, true, B)
+    const w = withReading(held, 'seven_day', 2, RESET, KEY_AT + 3 * MIN, true, A)
+    expect(w.used).toBe(2)
+    expect(w.returned).toBe(74)
+    expect(w.keys!.filter(k => !k.held)).toHaveLength(1)
+  })
+
+  test('a held answer does not move the hold: it runs from the key', () => {
+    const held = withReading(keyed(), 'seven_day', 75, RESET, KEY_AT + KEY_HOLD - MIN, true, B)
+    const w = withReading(held, 'seven_day', 12, RESET, KEY_AT + KEY_HOLD, true, A)
+    expect(w.used).toBe(12)
+  })
+
+  test('once the hold is over, a fresh answer far above is use, taken as before', () => {
+    const w = withReading(keyed(), 'seven_day', 12, RESET, KEY_AT + KEY_HOLD, true, A)
+    expect(w.used).toBe(12)
+    expect(w.keys).toEqual([{ t: KEY_AT, from: 75, to: 1, by: A }])
+  })
+
+  test('a rise under ten points in the hold is use, taken', () => {
+    const w = withReading(keyed(), 'seven_day', 5, RESET, KEY_AT + MIN, true, A)
+    expect(w.used).toBe(5)
+    expect(w.keys).toHaveLength(1)
+  })
+
+  test('the journal rides along with every reading of the window, kept ones too', () => {
+    const w = withReading(withReading(keyed(), 'seven_day', 3, RESET, KEY_AT + HOUR, true, A), 'seven_day', 3, RESET, KEY_AT + 2 * HOUR)
+    expect(w.keys).toEqual([{ t: KEY_AT, from: 75, to: 1, by: A }])
+  })
+
+  test('a second key is a second entry', () => {
+    const w = withReading(withReading(keyed(), 'seven_day', 90, RESET, KEY_AT + DAY, true, A), 'seven_day', 2, RESET, KEY_AT + DAY + HOUR, true, B)
+    expect(w.keys).toEqual([
+      { t: KEY_AT, from: 75, to: 1, by: A },
+      { t: KEY_AT + DAY + HOUR, from: 90, to: 2, by: B },
+    ])
+  })
+
+  test('a key with no session known is written without one', () => {
+    expect(withReading(week(), 'seven_day', 1, RESET, KEY_AT, true).keys).toEqual([{ t: KEY_AT, from: 75, to: 1 }])
+  })
+
+  test('the next window starts with no journal', () => {
+    expect(withReading(keyed(), 'seven_day', 3, RESET + 7 * DAY, RESET + HOUR, true, A).keys).toBeUndefined()
+  })
+
+  test('no journal while no key was pressed', () => {
+    expect(withReading(week(), 'seven_day', 76, RESET, KEY_AT, true, A).keys).toBeUndefined()
+  })
+
+  test('the journal keeps its last entries only', () => {
+    let w = keyed()
+    for (let i = 1; i <= KEYS_KEEP + 5; i++) w = withReading(w, 'seven_day', 75, RESET, KEY_AT + i * SEC_, true, B)
+    expect(w.keys).toHaveLength(KEYS_KEEP)
+    expect(w.keys![KEYS_KEEP - 1]!.t).toBe(KEY_AT + (KEYS_KEEP + 5) * SEC_)
   })
 })
 

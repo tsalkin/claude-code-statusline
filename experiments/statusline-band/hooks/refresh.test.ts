@@ -291,9 +291,25 @@ describe('a reset key', () => {
     store.set('pace:seven_day', shared)
     await start($)
     await $.session.measure({ context: { window: 1_000_000, percent: 10 }, rateLimits: [reading], changed: ['rateLimits'] })
-    const w = store.get('pace:seven_day') as { used: number; returned?: number }
+    const w = store.get('pace:seven_day') as { used: number; returned?: number; keys?: unknown[] }
     expect(w.used).toBe(1)
     expect(w.returned).toBe(74)
+    // The key journal names the session the answer came to (owner 2279 В).
+    expect(w.keys).toEqual([{ t: NOW, from: 75, to: 1, by: 'a1b2c3d4-0000-4000-8000-000000000001' }])
+  })
+
+  test('soon after the key, a fresh answer with the old figure is held, with the session in the journal', async ($, on) => {
+    const { store, clock } = engine(on)
+    store.set('pace:seven_day', shared)
+    await start($)
+    await $.session.measure({ context: { window: 1_000_000, percent: 10 }, rateLimits: [reading], changed: ['rateLimits'] })
+    await clock.advance(2 * MIN)
+    const old = { ...reading, percentUsed: 75 }
+    await $.session.measure({ context: { window: 1_000_000, percent: 10 }, rateLimits: [old], changed: ['rateLimits'] })
+    const w = store.get('pace:seven_day') as { used: number; returned?: number; keys?: { held?: boolean; by?: string }[] }
+    expect(w.used).toBe(1)
+    expect(w.returned).toBe(74)
+    expect(w.keys?.[1]).toEqual({ t: NOW + 2 * MIN, from: 1, to: 75, by: 'a1b2c3d4-0000-4000-8000-000000000001', held: true })
   })
 
   test('a session starting with an answer far below leaves the shared week', async ($, on) => {

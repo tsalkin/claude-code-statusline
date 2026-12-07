@@ -117,6 +117,15 @@ export function forecastOf(w: LimitWindow, now: number, usual?: Usual): Forecast
 // between two sessions' answers (those differ by a fraction of a point).
 export const RESET_DROP = 10
 
+// After a key, a fresh answer RESET_DROP or more above the store is held for
+// this long (owner 2279 В): a response formed before the key, pushed after the
+// first answer past it (R-Sl1 observation 2). Ten points in half an hour is
+// some 270 dollars of work at the week's K, which the fleet does not spend.
+export const KEY_HOLD = 30 * MINUTE
+
+// The key journal keeps its last entries.
+export const KEYS_KEEP = 20
+
 // Points a reset key gave back in the window (see LimitWindow.returned).
 export function returnedOf(w: LimitWindow): number {
   return w.returned !== undefined && w.returned > 0 ? w.returned : 0
@@ -131,7 +140,7 @@ export function returnedOf(w: LimitWindow): number {
 // key (owner 1780 А, 03.12): the limit is back to full, the reset time stays.
 // The history is shifted down by the fall, so the rates run on through it;
 // after it, a kept reading far above is the session's answer from before.
-export function withReading(saved: LimitWindow | undefined, kind: string, used: number, resetsAt: number, now: number, fresh = false): LimitWindow {
+export function withReading(saved: LimitWindow | undefined, kind: string, used: number, resetsAt: number, now: number, fresh = false, by?: string): LimitWindow {
   const same = saved !== undefined && Math.abs(saved.resetsAt - resetsAt) < MINUTE
   const returned = same ? returnedOf(saved) : 0
   if (same && used < saved.used) {
