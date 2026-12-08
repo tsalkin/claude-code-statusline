@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-09 — Claude Code 2.1.340: nothing to change by reading; the gate waits for the meeting to end
+
+**Read.** `scripts/mod-api-diff.py 2.1.339 2.1.340`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.340`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 3, 2.1.339 — 12, 2.1.340 — 1 (`scripts/fleet-versions.sh`).
+
+**For this project.** Nothing in the changelog touches the mod API or the payload. Worth knowing: `claude -p` now warns when it cannot save its transcript (changelog line 7) — our probes from a session lost the transcript silently before; Code Mode no longer holds messages back while a background agent works (line 17). The 2.1.339 regression «some plugins turned off by an update» (line 30) did not reach us: the 14 plugins off in `~/.claude/settings.json` are off since `e68a386` (27.09), and pace-band and report-check load through `CLAUDE_CODE_PLUGIN_DIRS`.
+
+**Not done.** The gate (`scripts/version-gate.sh 2.1.340 2.1.339`): a Zoom meeting was on (`meeting-busy.sh`: CptHost). Run it after the meeting.
+
+**Fleet.** Letter to the hub `exchange/2026-12-09__claude-code-statusline__to__hub__cc-2-1-340-flot.md` (pool `91c19a4a`, knocked): a killed `grep`/`diff` read as «No matches found» on 2.1.339 and older (line 27); auto mode no longer refuses calls a hook changed (line 20), the reason `knock-guard.py` dropped `updatedInput` on 02–03.12. Nothing urgent: the restart before key № 2 lands on 2.1.340 anyway.
+
 ## 2026-12-08 — pace-band 0.23.7: the key journal, and a fresh old figure held after a key (owner 2279 В)
 
 **Why.** R-Sl1 observation 2 did not happen at key № 1 (07.12), but the code allows it, and key № 2 is planned inside the week 09.12–16.12. The owner chose the hold plus a journal, so that observations 1 and 2 become facts to read rather than a conclusion from one sum.
