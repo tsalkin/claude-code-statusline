@@ -1,7 +1,8 @@
 # RESUME — where to pick up
 
 **Now (09.12, Claude Code 2.1.340).** Mod API unchanged, check-engine ok, gate green on 2.1.340/2.1.339 (30.6 s): nothing to change (DEVLOG 09.12). Fleet notes to the hub: `exchange/2026-12-09__claude-code-statusline__to__hub__cc-2-1-340-flot.md` (pool `91c19a4a`, knocked).
-- **Next:** the push of 0.23.7 is still the owner's. After key № 2: read `pace:seven_day.keys`.
+- **Pushed by the owner 09.12:** `origin/main` = `c44c2ff` by `git ls-remote` — 0.23.7 is in the catalog. Later docs-only commits: hold the push until the next code change.
+- **Next:** After key № 2: read `pace:seven_day.keys`.
 
 **Now (08.12, pace-band 0.23.7 in `main` = `ecdde98`, not pushed; owner «2279 В»).** The key journal (`pace:seven_day.keys`) and a 30-minute hold of a fresh old figure after a key (DEVLOG 08.12). Gate green on 2.1.339/2.1.337 (pace-band 406/406), six reverse mutations caught. Live for new sessions; open ones after a restart.
 - **Next:** the owner's push (0.23.7 is code: a catalog version). Before key № 2 (week 09.12–16.12) every session restarted after `ecdde98` — told to the hub. After key № 2: read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»).
