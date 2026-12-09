@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-10 — Claude Code 2.1.341: nothing to change; gate after the meeting
+
+**Read.** `scripts/mod-api-diff.py 2.1.340 2.1.341`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.341`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.340 — 13, 2.1.341 — 3 (`scripts/fleet-versions.sh`).
+
+**For this project.** Nothing in the changelog touches the mod API or the payload. Checked against the code: key hints in dialogs are now lower case (line 59 from the `## 2.1.341` heading) — no script of ours or of the fleet looks for them (`fleet-grep.sh` «Enter to confirm», «Esc to cancel»: only old `docs/drafts/*.pty.log`); sandboxed commands no longer read saved logins (line 49) — no `sandbox` key in `~/.claude/settings.json`, and the line's `gh` call is not a sandboxed command; `"defaultMode": "default"` at the top level no longer starts auto mode (line 3) — ours is `permissions.defaultMode: auto`. Compaction now writes its summary without a draft (line 42): the line's compaction point is where it starts, not how, so nothing to change.
+
+**Gate.** Not run yet: a meeting (`meeting-busy.sh`: CptHost) and swap 12.6 of 14 GB at 05:50. Run `scripts/version-gate.sh 2.1.341 2.1.340` after it.
+
+**Fleet.** Letter to the hub `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md`: background sessions and demo mode now ask for folder trust (line 52); fixes for background sessions repeating their first prompt after a restart (9), scheduled tasks run twice (8), another program's edit to `settings.json` undone (24).
+
 ## 2026-12-09 — Claude Code 2.1.340: nothing to change; gate green
 
 **Read.** `scripts/mod-api-diff.py 2.1.339 2.1.340`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.340`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 3, 2.1.339 — 12, 2.1.340 — 1 (`scripts/fleet-versions.sh`).
