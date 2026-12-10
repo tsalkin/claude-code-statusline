@@ -1,7 +1,8 @@
 # RESUME — where to pick up
 
 **Now (10.12, Claude Code 2.1.341).** Mod API unchanged, check-engine ok, gate green on 2.1.341/2.1.340 (45 s): nothing to change (DEVLOG 10.12). Fleet notes to the hub: `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md` — closed by the hub (pool `242014ae`).
-- **Next:** after key № 2: read `pace:seven_day.keys`. Push: docs only — hold until the next code change.
+- **Next:** after key № 2 (*not started*; check: the key's time in `/pace`): read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»). Push: `git log --oneline @{u}..` — docs and a test (`608cc2d`, no mod code): hold until the next code change.
+- **Waits on the hub:** CANI letter `exchange/2026-12-10__claude-code-statusline__to__hub__cani-10-12.md` (two ledger lines; pool `a049fae0`, knocked). The 2.1.341 letter is closed (pool `242014ae`).
 
 **Now (09.12, Claude Code 2.1.340).** Mod API unchanged, check-engine ok, gate green on 2.1.340/2.1.339 (30.6 s): nothing to change (DEVLOG 09.12). Fleet notes to the hub: `exchange/2026-12-09__claude-code-statusline__to__hub__cc-2-1-340-flot.md` (pool `91c19a4a`, knocked).
 - **Pushed by the owner 09.12:** `origin/main` = `c44c2ff` by `git ls-remote` — 0.23.7 is in the catalog. Later docs-only commits: hold the push until the next code change.

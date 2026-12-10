@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-10 — CANI: a script without the execute bit, now a test
+
+`scripts/fleet-versions.sh` went in on 25.11 as 100644; run by its path on 10.12 it failed «permission denied» (worked around with `bash`). The second time the execute bit bit this kit (CANI 28.09: a test fake without it). Raised from words to a gate: `tests/run.sh` case `scripts-executable` — every `scripts/*` with `#!` must be 100755 in git's index (a clone gets the index, not the working copy). Red on the real defect before the fix (106/107), green after `chmod +x` (107/107), `608cc2d`. Two other refusals this session were fleet guards doing their job: a background wait `while … sleep` without a step limit (`~/.claude/hooks/bash-wait-loop-guard.py`; rewritten with `seq 1 36` and a check of why it ended), and a pool letter `asks: action` without «Посылка задания» (pool `pre-commit`). Lines for the ledger: `exchange/2026-12-10__claude-code-statusline__to__hub__cani-10-12.md` (pool `a049fae0`, knocked).
+
 ## 2026-12-10 — Claude Code 2.1.341: nothing to change; gate green
 
 **Read.** `scripts/mod-api-diff.py 2.1.340 2.1.341`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.341`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.340 — 13, 2.1.341 — 3 (`scripts/fleet-versions.sh`).
