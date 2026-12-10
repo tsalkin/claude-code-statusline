@@ -845,6 +845,25 @@ if [ -d "$HOME/.local/share/claude/versions" ] && command -v strings >/dev/null 
     fi
 fi
 
+# Every script with a shebang is executable as committed. scripts/fleet-versions.sh
+# went in as 100644 on 25.11 and failed «permission denied» when run by its path on
+# 10.12 (the second time the execute bit bit this kit: CANI 28.09). The index mode,
+# not the working copy's: a clone gets what git holds.
+noexec=""
+for f in "$REPO"/scripts/*; do
+    [ -f "$f" ] && [ "$(head -c 2 "$f")" = '#!' ] || continue
+    rel=${f#"$REPO"/}
+    mode=$(git -C "$REPO" ls-files -s -- "$rel" 2>/dev/null | cut -d' ' -f1)
+    if [ -n "$mode" ]; then [ "$mode" = 100755 ] || noexec="$noexec $rel"
+    else [ -x "$f" ] || noexec="$noexec $rel"; fi
+done
+if [ -z "$noexec" ]; then
+    [ "$UPDATE" = "1" ] || echo "ok       scripts-executable"; pass=$((pass + 1))
+else
+    echo "FAIL     scripts-executable: not executable in git:$noexec"
+    fail=$((fail + 1))
+fi
+
 # 10. jq missing: one explanatory line, exit 0
 new_case no-jq
 out=$(TEST_PATH=/nonexistent render full.json; echo "exit=$?")
