@@ -1,7 +1,7 @@
 # RESUME — where to pick up
 
-**Now (10.12, Claude Code 2.1.341).** Mod API unchanged, check-engine ok: nothing to change (DEVLOG 10.12). Fleet notes to the hub: `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md`.
-- **Next:** the gate `scripts/version-gate.sh 2.1.341 2.1.340` after the meeting and with swap freed (05:50: CptHost, swap 12.6/14 GB). After key № 2: read `pace:seven_day.keys`. Push: docs only — hold until the next code change.
+**Now (10.12, Claude Code 2.1.341).** Mod API unchanged, check-engine ok, gate green on 2.1.341/2.1.340 (45 s): nothing to change (DEVLOG 10.12). Fleet notes to the hub: `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md` — closed by the hub (pool `242014ae`).
+- **Next:** after key № 2: read `pace:seven_day.keys`. Push: docs only — hold until the next code change.
 
 **Now (09.12, Claude Code 2.1.340).** Mod API unchanged, check-engine ok, gate green on 2.1.340/2.1.339 (30.6 s): nothing to change (DEVLOG 09.12). Fleet notes to the hub: `exchange/2026-12-09__claude-code-statusline__to__hub__cc-2-1-340-flot.md` (pool `91c19a4a`, knocked).
 - **Pushed by the owner 09.12:** `origin/main` = `c44c2ff` by `git ls-remote` — 0.23.7 is in the catalog. Later docs-only commits: hold the push until the next code change.

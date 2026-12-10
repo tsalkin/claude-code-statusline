@@ -2,13 +2,15 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
-## 2026-12-10 — Claude Code 2.1.341: nothing to change; gate after the meeting
+## 2026-12-10 — Claude Code 2.1.341: nothing to change; gate green
 
 **Read.** `scripts/mod-api-diff.py 2.1.340 2.1.341`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.341`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.340 — 13, 2.1.341 — 3 (`scripts/fleet-versions.sh`).
 
 **For this project.** Nothing in the changelog touches the mod API or the payload. Checked against the code: key hints in dialogs are now lower case (line 59 from the `## 2.1.341` heading) — no script of ours or of the fleet looks for them (`fleet-grep.sh` «Enter to confirm», «Esc to cancel»: only old `docs/drafts/*.pty.log`); sandboxed commands no longer read saved logins (line 49) — no `sandbox` key in `~/.claude/settings.json`, and the line's `gh` call is not a sandboxed command; `"defaultMode": "default"` at the top level no longer starts auto mode (line 3) — ours is `permissions.defaultMode: auto`. Compaction now writes its summary without a draft (line 42): the line's compaction point is where it starts, not how, so nothing to change.
 
-**Gate.** Not run yet: a meeting (`meeting-busy.sh`: CptHost) and swap 12.6 of 14 GB at 05:50. Run `scripts/version-gate.sh 2.1.341 2.1.340` after it.
+**Gate.** `scripts/version-gate.sh 2.1.341 2.1.340` green at 08:15 during a meeting, by the owner's word («запусти проверку сейчас», `MEETING_BUSY_OFF=1`): line 106/106, pace-band 406/406 on both, report-check 11/11 on both, validate --strict and tsc clean on 2.1.341; 45.0 s under `nice -n 20` (load 12, swap 11.0 of 12.3 GB).
+
+**Hub.** The letter closed (pool `242014ae`): the fleet has no background sessions, line 52 does not touch it; the hub set `--mark 2.1.341`.
 
 **Fleet.** Letter to the hub `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md`: background sessions and demo mode now ask for folder trust (line 52); fixes for background sessions repeating their first prompt after a restart (9), scheduled tasks run twice (8), another program's edit to `settings.json` undone (24).
 
