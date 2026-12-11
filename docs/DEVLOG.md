@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-11 — restart: handoff archived, CANI 11.12
+
+- `docs/RESUME.md` had grown to 302 lines of dated blocks back to 01.10, each session writing over the last. The blocks, the decisions table and the old loose ends moved verbatim to `docs/RESUME-archive.md`; the handoff is the current state, the version routine, the mod and the working notes (32 lines). Open items now live in `docs/BACKLOG.md`, so the table had nothing left to carry.
+- The handoff's check for key № 2 was first written as «two entries or one»; read against the store, `pace:seven_day` has no `keys` field at all (key № 1 of 07.12 came before 0.23.7 wrote the journal). The check now reads «field present or absent».
+- CANI 11.12 (two guard refusals, one Stop-hook correction): both «сработало», the guards are the carriers; the shell memory gained the pipe exit-code trap. Ledger lines in by the hub (pool `0d34f6cd`).
+
 ## 2026-12-11 — the backlog as a file, carried into the dashboard by a script (hub «2516 А»)
 
 The owner asked the hub for a table of every project's open items, with urgency and dependencies. This project had no backlog: open items lived in RESUME's «Next», «Idea, not asked», «Live check» lines and in DEVLOG. Said so to the hub before editing (the letter's right to differ); the hub said «да»: a backlog file and a script. `docs/BACKLOG.md`: two tables, Open and Closed, `BL-N`, the urgency rule in the header (P0 holds a release or people, P1 the handoff's next step, P2 in work, P3 no movement). `scripts/backlog-slice.py` parses it, checks every row (id, horizon, P0–P3, dates, own dependencies, who started it), swaps the slice's `пункт` records for the backlog's and writes through the pool's `slice-save.py`; an owner-started item carries its source as `initiated_ref` (the pool's `slice-check.py` flags one without). Gate: `tests/run.sh` case `backlog-rows`, red on a bad urgency (reverse step: BL-3 set to P9 → 107/108, restored → 108/108).
