@@ -1,5 +1,8 @@
 # RESUME — where to pick up
 
+**Now (11.12, Claude Code 2.1.345).** Mod API: 9 lines added, nothing removed; check-engine ok, gate green on 2.1.345/2.1.341 (27 s): nothing to change (DEVLOG 11.12). Fleet notes to the hub: `exchange/2026-12-11__claude-code-statusline__to__hub__cc-2-1-345-flot.md` (knocked; waiting for the hub's answer).
+- **Next:** after key № 2 (*not started*): read `pace:seven_day.keys` (DEVLOG 08.12). Push: docs and a test only since `c44c2ff` — hold until the next code change. Held ideas: `/pace` tail out of the way in shell mode (`PromptHint.isShellMode`).
+
 **Now (10.12, Claude Code 2.1.341).** Mod API unchanged, check-engine ok, gate green on 2.1.341/2.1.340 (45 s): nothing to change (DEVLOG 10.12). Fleet notes to the hub: `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md` — closed by the hub (pool `242014ae`).
 - **Next:** after key № 2 (*not started*; check: the key's time in `/pace`): read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»). Push: `git log --oneline @{u}..` — docs and a test (`608cc2d`, no mod code): hold until the next code change.
 - **Closed by the hub:** CANI letter `exchange/2026-12-10__claude-code-statusline__to__hub__cani-10-12.md` — both ledger lines in, the fleet execute-bit check is the hub's H-208 (pool `1608ac27`). The 2.1.341 letter is closed (pool `242014ae`). Nothing waits on the hub.

@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-11 — Claude Code 2.1.345: nothing to change; gate green
+
+**Read.** `scripts/mod-api-diff.py 2.1.341 2.1.345`: 9 declaration lines, all added (limit kinds still `five_hour seven_day spend_limit`): hook events get `model` and `context_window.context_window_size`; the terminal says `cellPixels`, and the footer cell takes an `Image`; `PromptHint` gets `isShellMode?: true`; the logo's `model` is empty at start-up until known. `scripts/check-engine.sh 2.1.345`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.340 — 1, 2.1.341 — 11, 2.1.345 — 3 (`scripts/fleet-versions.sh`). No 2.1.342–2.1.344 in the changelog.
+
+**For this project.** Nothing breaks: the mod reads neither the logo nor hook events; `statusline.sh` already gets `model` and `context_window_size` from the statusLine payload. The line numbers below count from the `## 2.1.345` heading. Plugins are no longer uninstalled after a rename when the marketplace can't be read, nor stop loading after a bad `marketplace.json` (16): safer for the catalog, nothing to do. Subagent status lines behind an `ANTHROPIC_BASE_URL` proxy cost fewer tokens (58): no proxy here. Two ideas, held: (1) `PromptHint.isShellMode` — the `/pace` tail could step aside while the prompt is in shell mode (`!`), where the line is about the command; (2) `cellPixels` + `Image` in the footer cell — a drawn pace chart; no need seen yet.
+
+**Gate.** `scripts/version-gate.sh 2.1.345 2.1.341` green: line 107/107, pace-band 406/406 on both, report-check 11/11 on both, validate --strict and tsc clean on 2.1.345; 27.1 s under `nice -n 20` (no Zoom, memory free 47 %, swap 14.9 of 16 GB).
+
+**Fleet.** Letter to the hub `exchange/2026-12-11__claude-code-statusline__to__hub__cc-2-1-345-flot.md`: auto memory acts again on a remembered go-ahead without asking (61) — yadro's memory has «Деплой сразу после каждой фичи», `deploy-gate.py` still stops the command; Opus 5.5 switches to Opus 5 on messages flagged as cryptanalysis (5); tool and Stop hooks now get `model`, the subagent's own in a subagent (9) — a way to check agent models.
+
 ## 2026-12-10 — CANI: a script without the execute bit, now a test
 
 `scripts/fleet-versions.sh` went in on 25.11 as 100644; run by its path on 10.12 it failed «permission denied» (worked around with `bash`). The second time the execute bit bit this kit (CANI 28.09: a test fake without it). Raised from words to a gate: `tests/run.sh` case `scripts-executable` — every `scripts/*` with `#!` must be 100755 in git's index (a clone gets the index, not the working copy). Red on the real defect before the fix (106/107), green after `chmod +x` (107/107), `608cc2d`. Two other refusals this session were fleet guards doing their job: a background wait `while … sleep` without a step limit (`~/.claude/hooks/bash-wait-loop-guard.py`; rewritten with `seq 1 36` and a check of why it ended), and a pool letter `asks: action` without «Посылка задания» (pool `pre-commit`). Lines for the ledger: `exchange/2026-12-10__claude-code-statusline__to__hub__cani-10-12.md` (pool `a049fae0`, knocked).
