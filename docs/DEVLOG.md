@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-11 — the backlog as a file, carried into the dashboard by a script (hub «2516 А»)
+
+The owner asked the hub for a table of every project's open items, with urgency and dependencies. This project had no backlog: open items lived in RESUME's «Next», «Idea, not asked», «Live check» lines and in DEVLOG. Said so to the hub before editing (the letter's right to differ); the hub said «да»: a backlog file and a script. `docs/BACKLOG.md`: two tables, Open and Closed, `BL-N`, the urgency rule in the header (P0 holds a release or people, P1 the handoff's next step, P2 in work, P3 no movement). `scripts/backlog-slice.py` parses it, checks every row (id, horizon, P0–P3, dates, own dependencies, who started it), swaps the slice's `пункт` records for the backlog's and writes through the pool's `slice-save.py`; an owner-started item carries its source as `initiated_ref` (the pool's `slice-check.py` flags one without). Gate: `tests/run.sh` case `backlog-rows`, red on a bad urgency (reverse step: BL-3 set to P9 → 107/108, restored → 108/108).
+
+Triage, one session as the hub asked: 9 closed with a reason (a live check closed by code in 0.23.5; three checks and four ideas whose reason was lost; one seen live 18.10; one the owner declined 17.10), 14 open: BL-1 (key № 2, P1, due 16.12), the owner's webhook BL-2, live check BL-3, Linux/Windows run BL-4, branch `r-sl1` BL-5, nine ideas P3. No owner-ordered item was closed, so no list went to him. The slice's old `P1`/`P2` are now `BL-2`/`BL-3`.
+
 ## 2026-12-11 — Claude Code 2.1.345: nothing to change; gate green
 
 **Read.** `scripts/mod-api-diff.py 2.1.341 2.1.345`: 9 declaration lines, all added (limit kinds still `five_hour seven_day spend_limit`): hook events get `model` and `context_window.context_window_size`; the terminal says `cellPixels`, and the footer cell takes an `Image`; `PromptHint` gets `isShellMode?: true`; the logo's `model` is empty at start-up until known. `scripts/check-engine.sh 2.1.345`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.340 — 1, 2.1.341 — 11, 2.1.345 — 3 (`scripts/fleet-versions.sh`). No 2.1.342–2.1.344 in the changelog.
