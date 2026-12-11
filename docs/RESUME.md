@@ -1,6 +1,6 @@
 # RESUME — where to pick up
 
-**Now (11.12, Claude Code 2.1.345).** Mod API: 9 lines added, nothing removed; check-engine ok, gate green on 2.1.345/2.1.341 (27 s): nothing to change (DEVLOG 11.12). Fleet notes to the hub: `exchange/2026-12-11__claude-code-statusline__to__hub__cc-2-1-345-flot.md` (knocked; waiting for the hub's answer).
+**Now (11.12, Claude Code 2.1.345).** Mod API: 9 lines added, nothing removed; check-engine ok, gate green on 2.1.345/2.1.341 (27 s): nothing to change (DEVLOG 11.12). Fleet notes to the hub: `exchange/2026-12-11__claude-code-statusline__to__hub__cc-2-1-345-flot.md` — closed by the hub (pool `617b4a89`): `--mark 2.1.345` set, yadro got a letter about its memory line, «hooks see `model`» is the hub's H-211. Nothing waits on the hub.
 - **Next:** after key № 2 (*not started*): read `pace:seven_day.keys` (DEVLOG 08.12). Push: docs and a test only since `c44c2ff` — hold until the next code change. Held ideas: `/pace` tail out of the way in shell mode (`PromptHint.isShellMode`).
 
 **Now (10.12, Claude Code 2.1.341).** Mod API unchanged, check-engine ok, gate green on 2.1.341/2.1.340 (45 s): nothing to change (DEVLOG 10.12). Fleet notes to the hub: `exchange/2026-12-10__claude-code-statusline__to__hub__cc-2-1-341-flot.md` — closed by the hub (pool `242014ae`).
