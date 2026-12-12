@@ -1,6 +1,6 @@
 # RESUME — where to pick up
 
-**Now (12.12, Claude Code 2.1.346 read).** Nothing in progress. Gate green on 2.1.346 (`version-gate.sh 2.1.346 2.1.345`, DEVLOG 12.12). Letter on 2.1.346 to the hub open: `exchange/2026-12-12__claude-code-statusline__to__hub__cc-2-1-346-flot.md` — close when the hub answers.
+**Now (12.12, Claude Code 2.1.346 read).** Nothing in progress. Gate green on 2.1.346 (`version-gate.sh 2.1.346 2.1.345`, DEVLOG 12.12). Letter on 2.1.346 closed by the hub (pool `e7e96d3d`, `--mark 2.1.346` set by the hub).
 - **Next (the session's, *not started*):** BL-1 — after key № 2 (week 09.12–16.12, due 16.12) read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»). Check whether the key came: the field `keys` inside `pace:seven_day` of `~/.claude/plugins/store/pace-band_inline-*.json` — absent on 11.12 12:50 and on 12.12 12:45 (key № 1 of 07.12 came before 0.23.7 wrote the journal); if key № 2 came, `keys` exists with at least one entry; if it is still absent, no key yet.
 - **Push:** `origin/main` = `c44c2ff` (0.23.7 in the catalog). Everything after it is docs, a test and `scripts/backlog-slice.py` — no mod or line code: hold the push until the next code change (each push is a catalog version). List: `git log --oneline @{u}..`.
 - **Backlog:** `docs/BACKLOG.md` is the one list of open items (14 open: P1 BL-1, the rest P3). After any change: `python3 scripts/backlog-slice.py`, then commit the slice in the pool by name (Working notes).
