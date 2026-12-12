@@ -954,6 +954,7 @@ function startRefresh($: EngineInterface, seconds: number, interactive: boolean)
 // What changes while nobody types: the readings other sessions stored, the
 // fleet in an open /pace, and the time every forecast is measured against.
 async function refreshNow($: EngineInterface) {
+  await keepPane($)
   await loadLimits($)
   await freshFleet($)
   await measureK($)
@@ -991,6 +992,13 @@ function paceArgs(arg: string): { lang?: Lang | 'auto'; seconds?: number } | und
   return parsed
 }
 
+// Whether the person has /pace open, and at what width: kept by the module, not
+// in $.state. A /clear starts the session's state over (`paneOpen` and every
+// figure with it) under a new id, while the pane stays on screen: it read «no
+// data yet» until /pace was typed twice (owner 12.12).
+let paneShown = false
+let paneColumns = 100
+
 async function openPane($: EngineInterface, columns: number) {
   await loadLimits($)
   await loadContext($, columns)
@@ -998,6 +1006,15 @@ async function openPane($: EngineInterface, columns: number) {
   await loadProjects($)
   await $.ui.open({ id: PANE, title: 'pace' })
   await update($, paneOpen, () => true)
+  paneShown = true
+  paneColumns = columns
+}
+
+// The pane on screen, the session's state empty of it: a /clear came between.
+// Opened again, which loads its figures into the state as it is now. Called at
+// the swap itself, and at each tick and turn after it, whichever comes first.
+async function keepPane($: EngineInterface) {
+  if (paneShown && !(await read($, paneOpen))) await openPane($, paneColumns)
 }
 
 type StatusLineProps = { text: string | null; isManaged: boolean; isWorking: boolean; maxRows: number; columns: number }
@@ -1114,6 +1131,20 @@ export const register: Register = (on, options) => {
   // the event. A session ending clears its wait.
   on('session.*', async ($, e, next) => {
     const event = (next as { event?: unknown }).event
+    // A /clear, a resume, a branch: the conversation swapped, its state new.
+    // The timer starts again on it, and an open /pace gets its figures back.
+    if (event === 'session.load') {
+      const result = await next(e)
+      if (typeof (result as { id?: unknown }).id === 'string') {
+        try {
+          startRefresh($, refreshSecondsOf(options.refresh), interactive)
+          await keepPane($)
+        } catch {
+          // The tick or the turn after it fills the pane.
+        }
+      }
+      return result
+    }
     if (event === 'session.state') await recordWait($, interactive, e as { status?: unknown; waitingFor?: unknown })
     else if (event === 'session.end' && waitingNow !== undefined) await recordWait($, interactive, { status: 'idle' })
     return next(e)
@@ -1176,6 +1207,7 @@ export const register: Register = (on, options) => {
     // is spent from its own start, not over the lull (R-Sl1, 05.12).
     await recordFleet($, interactive)
     startRefresh($, refreshSecondsOf(options.refresh), interactive)
+    await keepPane($)
     return next(e)
   })
 
@@ -1289,6 +1321,7 @@ export const register: Register = (on, options) => {
       return { text: texts.join(' · ') }
     }
     if (await read($, paneOpen)) {
+      paneShown = false
       await $.ui.close({ id: PANE })
       await update($, paneOpen, () => false)
       return {}
@@ -1306,7 +1339,10 @@ export const register: Register = (on, options) => {
 
   // Closed by the person (Esc, ctrl+x x): the next /pace opens it again.
   on('ui.close', async ($, e, next) => {
-    if (e.id === PANE) await update($, paneOpen, () => false)
+    if (e.id === PANE) {
+      paneShown = false
+      await update($, paneOpen, () => false)
+    }
     return next(e)
   })
 
