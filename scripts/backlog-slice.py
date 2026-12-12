@@ -4,6 +4,9 @@
 The backlog is the source; the slice is its copy. Every open row becomes a record with
 `horizon`, `urgency`, and `due`, `blocked_by`, `depends_on`, `parent` when given; every closed
 row becomes a record with `finished` and `result` (the dashboard shows closed ones for 30 days).
+A row made by the owner's decision names it in the column «Решение» («2563 А», several
+comma-separated): it goes into the record as `decisions` (hub «2564 А», 12.12), which the hub
+checks against the question registry.
 Other records of the slice (directions, lines, decisions) are kept as they are. The pool's
 `slice-save.py` writes the file in its own layout and checks its shape.
 
@@ -28,14 +31,15 @@ POOL = os.path.expanduser("~/.claude/shared")
 SLICE = os.path.join(POOL, "dashboard", "slices", PROJECT + ".json")
 SAVE = os.path.join(POOL, "bin", "slice-save.py")
 
-OPEN_COLS = ["№", "Пункт", "Горизонт", "Срочность", "Срок", "Ждёт", "Зависит от", "Родитель", "Начал", "Начато", "Источник"]
-CLOSED_COLS = ["№", "Пункт", "Горизонт", "Закрыто", "Довод"]
+OPEN_COLS = ["№", "Пункт", "Горизонт", "Срочность", "Срок", "Ждёт", "Зависит от", "Родитель", "Начал", "Начато", "Источник", "Решение"]
+CLOSED_COLS = ["№", "Пункт", "Горизонт", "Закрыто", "Довод", "Решение"]
 URGENCY = {"P0", "P1", "P2", "P3"}
 OPEN_HORIZON = {"сейчас", "дальше", "потом"}
 CLOSED_HORIZON = {"сделано", "отменено", "заморожено"}
 WAITS = {"владелец", "снаружи"}
 ID = re.compile(r"^BL-\d+$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DECISION = re.compile(r"^\d+ [А-Я]$")  # the registry's number and the chosen letter: «2563 А»
 NONE = "—"
 
 
@@ -119,6 +123,12 @@ def parse(text):
                 rec["finished"] = r["Закрыто"]
                 rec["result"] = r["Довод"]
             rec["source"] = rec.get("source", "docs/BACKLOG.md")
+            if r["Решение"] != NONE:
+                decisions = [d.strip() for d in r["Решение"].split(",") if d.strip()]
+                for d in decisions:
+                    if not DECISION.match(d):
+                        errors.append(f"{rid}: decision «{d}» is not «<number> <letter>», e.g. «2563 А»")
+                rec["decisions"] = decisions
             records.append(rec)
     own = {r["id"] for r in records}
     for r in records:
