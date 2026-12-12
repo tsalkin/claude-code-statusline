@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-12 — pace-band 0.23.9: /pace keeps its figures across a /clear
+
+**Owner's report.** «/clear сбрасывает панель /pace и её надо перезапускать снова».
+
+**Why.** The pane outlasts a `/clear` (types of 2.1.346, `UiOpenArgs.wait`: «The pane outlasts `/clear`»), the session's `$.state` does not: a `/clear` starts it over under a new id with no `session.start` (0.8.2). `paneOpen`, the limits, the context and the fleet were all in the state, so the pane on screen read «limits: no data yet … context: no data yet — reopen /pace after a reply» (seen in the test before the fix), and the mod took the pane for closed: the next `/pace` opened it again.
+
+**The fix.** The module keeps `paneShown` and `paneColumns` (like `interactive`). `keepPane($)`: the pane shown but `paneOpen` absent from the state → `openPane` again, which loads the figures into the state as it is now. Called at `session.load` once `next(e)` gave an `{ id }` (through the `session.*` glob the mod already had: no new event named, no older engine refuses the module), there also restarting the timer; at each refresh tick; at each main-loop `turn.start`. A `/pace` close or the person's close clears `paneShown`.
+
+**Checks.** `clear.test.ts`, 6 tests: back at the next tick (once, not at every tick), back at the first turn, `/pace` closes it after, closed stays closed, a refused swap changes nothing, headless opens nothing. Reverse step (`keepPane` a no-op): 3 red, caught. Gate green on 2.1.346 and 2.1.337: line 108/108, mod 413/413, `validate --strict`, `tsc`.
+
+**Not covered.** A successful `session.load` cannot be driven in a test: `{ id }` is core's alone (the harness refuses a test hook that answers it). Whether the pane fills at the `/clear` itself or at the next tick (≤ 30 s, the `refresh` option) — the first live `/clear` with 0.23.9 tells.
+
 ## 2026-12-12 — CANI and restart: scripts/worktree-new.sh
 
 **Why.** CANI 12.12 (in `/restart`, on two refusals of `instrument-guard.py`): (1) the bare mask `experiments/*/bin` caught before running — the hub's H-147 works; (2) `B=$(git merge-base …)` refused as a list though it holds one hash — a false refusal, sent to the hub (`instrument-guard.py:251`, `ZSH_ASSIGN` takes any `$(`). Also found: the BL-6 worktree got types of `statusline-band` only — the list was typed from memory, the gate went red on `report-check`.
