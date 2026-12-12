@@ -1,11 +1,10 @@
 # RESUME — where to pick up
 
-**Now (12.12, Claude Code 2.1.346 read).** Nothing in progress. Gate green on 2.1.346 (`version-gate.sh 2.1.346 2.1.345`, DEVLOG 12.12). Letter on 2.1.346 closed by the hub (pool `e7e96d3d`, `--mark 2.1.346` set by the hub).
+**Now (12.12, Claude Code 2.1.346 read; pace-band 0.23.8 — BL-6, the hint steps aside in shell mode; BL-5 closed).** Nothing in progress. Gate green on 2.1.346 (`version-gate.sh 2.1.346 2.1.345`, DEVLOG 12.12). Letter on 2.1.346 closed by the hub (pool `e7e96d3d`, `--mark 2.1.346` set by the hub).
 - **Next (the session's, *not started*):** BL-1 — after key № 2 (week 09.12–16.12, due 16.12) read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»). Check whether the key came: the field `keys` inside `pace:seven_day` of `~/.claude/plugins/store/pace-band_inline-*.json` — absent on 11.12 12:50 and on 12.12 12:45 (key № 1 of 07.12 came before 0.23.7 wrote the journal); if key № 2 came, `keys` exists with at least one entry; if it is still absent, no key yet.
-- **Push:** `origin/main` = `c44c2ff` (0.23.7 in the catalog). Everything after it is docs, a test and `scripts/backlog-slice.py` — no mod or line code: hold the push until the next code change (each push is a catalog version). List: `git log --oneline @{u}..`.
-- **Backlog:** `docs/BACKLOG.md` is the one list of open items (13 open: P1 BL-1, the rest P3). After any change: `python3 scripts/backlog-slice.py`, then commit the slice in the pool by name (Working notes).
+- **Push:** `origin/main` = `c44c2ff` (0.23.7 in the catalog). `fe0bb7b` (pace-band 0.23.8) is mod code: the push is due, the owner's move. List: `git log --oneline @{u}..`.
+- **Backlog:** `docs/BACKLOG.md` is the one list of open items (12 open: P1 BL-1, the rest P3). After any change: `python3 scripts/backlog-slice.py`, then commit the slice in the pool by name (Working notes).
 - **Nothing waits on the hub.** Closed today: 2.1.345 fleet notes (pool `617b4a89`, H-211), the backlog letter «2516 А» (pool `486e52b4`), CANI 11.12 (pool `0d34f6cd`, both lines in the ledger).
-- **Held idea from 2.1.345:** `/pace` tail out of the way in shell mode (`PromptHint.isShellMode`) — BL-6.
 - Older handoff blocks (01.10–10.12, the decisions table, old loose ends): `docs/RESUME-archive.md`.
 
 **Each new Claude Code version.** `bash scripts/version-gate.sh <new> <old>` runs the whole gate (`tests/run.sh`, `plugin test` of both mods on both binaries, `validate --strict`, `tsc`); it refuses during a meeting. Mod API diff: `python3 -I scripts/mod-api-diff.py <old> <new>`; `scripts/check-engine.sh <new>`. Then read the notes for the status line, `AgentRow` and mods. Fleet notes to the hub by letter; `cc-watch.py --mark` is the hub's. Before a finding goes to the hub or the owner as a decision, read its carrier (a hook's header and exits, the mod's own code).
@@ -20,7 +19,7 @@
 - `/pace` is a pane with each limit window's forecast, the context by category, the fleet, and the turn's agents (press one to view it).
 - A notification and a quiet hint under the prompt.
 
-It speaks English or Russian (`hooks/words.ts`), switched for the mod and the line by `/pace en|ru|auto`. 406 tests (11.12). Every new session of the owner loads it (`env.CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`; remove the variable to unload), so a broken edit in `experiments/statusline-band/` reaches all of them. Work in a worktree, and fast-forward `main` only on a green gate. If the owner installs `pace-band@tsalkin` as well, the mod loads twice; keep one of the two.
+It speaks English or Russian (`hooks/words.ts`), switched for the mod and the line by `/pace en|ru|auto`. 407 tests (12.12). Every new session of the owner loads it (`env.CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`; remove the variable to unload), so a broken edit in `experiments/statusline-band/` reaches all of them. Work in a worktree, and fast-forward `main` only on a green gate. If the owner installs `pace-band@tsalkin` as well, the mod loads twice; keep one of the two.
 
 **Working notes.**
 - **Backlog → slice:** a new, changed or closed item goes into `docs/BACKLOG.md` and then `python3 scripts/backlog-slice.py` (writes the slice through the pool's `slice-save.py`), commit the slice in the pool by name; at every `/restart`, step 2, run it too.

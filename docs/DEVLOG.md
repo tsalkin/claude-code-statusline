@@ -2,6 +2,14 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-12 — pace-band 0.23.8: the hint's word steps aside in shell mode (BL-6); BL-5 closed
+
+**What.** The `PromptHint` hook returns the engine's line untouched when `e.props.isShellMode === true` (Claude Code 2.1.345+, the prompt after `!`): the line is about the command then, and a forecast with `/pace` at its end is noise there. Another mod's tail is left as it was. Older engines never set the flag, so nothing changes on them. Session's own idea from the 2.1.345 reading, not asked by the owner.
+
+**Checks.** New test in `pane.test.ts` (a window running out, shell mode: the line is the engine's alone; with another mod's tail: that tail alone). `scripts/test-one.sh` green with validate --strict; `scripts/reverse-check.sh` with the guard line removed: 58/59, the new test red. `scripts/version-gate.sh 2.1.346 2.1.345` green in the worktree: line 108/108, pace-band 407/407 on both, report-check 11/11 on both, validate --strict and tsc clean; 27.7 s. First run went red on a missing `experiments/report-check/.claude-plugin/types` in the fresh worktree — the gate's own message; copied from the main working copy, then green.
+
+**BL-5.** Branch `r-sl1` was local only; against its merge base it changed one file, `pace-view.test.ts`, identical to `38ea2f4` in `main`. Deleted (`5724793`).
+
 ## 2026-12-12 — Claude Code 2.1.346: nothing to change; gate green
 
 **Read.** `scripts/mod-api-diff.py 2.1.345 2.1.346`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.346`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.341 — 4, 2.1.345 — 11, 2.1.346 — 1 (`scripts/fleet-versions.sh`).
