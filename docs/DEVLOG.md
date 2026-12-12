@@ -6,6 +6,8 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Why.** CANI 12.12 (in `/restart`, on two refusals of `instrument-guard.py`): (1) the bare mask `experiments/*/bin` caught before running — the hub's H-147 works; (2) `B=$(git merge-base …)` refused as a list though it holds one hash — a false refusal, sent to the hub (`instrument-guard.py:251`, `ZSH_ASSIGN` takes any `$(`). Also found: the BL-6 worktree got types of `statusline-band` only — the list was typed from memory, the gate went red on `report-check`.
 
+**Second CANI (owner's second `/restart`).** `clear_advice.py` returned the turn twice in the session (a «`/cani` not needed» with two guard refusals; a repeated `/clear` advice with no word on `/restart`): the form was written from memory of the rule. Template in memory `clear-advice-two-lines.md`; letter `exchange/2026-12-12__claude-code-statusline__to__hub__cani-12-12-clear.md` (pool `7ca39cd9`).
+
 **What.** `scripts/worktree-new.sh <dir> <branch>`: a worktree from `main`, every `experiments/*/.claude-plugin/types` found with `find` and copied; red if one is missing; refuses inside the repository. Reverse step: copy removed → red. Memory points at it. Letter `exchange/2026-12-12__claude-code-statusline__to__hub__cani-12-12.md` (pool `530e91bb`): three ledger lines, a note to the two zsh records.
 
 : the hint's word steps aside in shell mode (BL-6); BL-5 closed
