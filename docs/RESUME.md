@@ -3,7 +3,7 @@
 **Now (12.12, Claude Code 2.1.346 read).** Nothing in progress. Gate green on 2.1.346 (`version-gate.sh 2.1.346 2.1.345`, DEVLOG 12.12). Letter on 2.1.346 closed by the hub (pool `e7e96d3d`, `--mark 2.1.346` set by the hub).
 - **Next (the session's, *not started*):** BL-1 — after key № 2 (week 09.12–16.12, due 16.12) read `pace:seven_day.keys` (DEVLOG 08.12, «To read after key № 2»). Check whether the key came: the field `keys` inside `pace:seven_day` of `~/.claude/plugins/store/pace-band_inline-*.json` — absent on 11.12 12:50 and on 12.12 12:45 (key № 1 of 07.12 came before 0.23.7 wrote the journal); if key № 2 came, `keys` exists with at least one entry; if it is still absent, no key yet.
 - **Push:** `origin/main` = `c44c2ff` (0.23.7 in the catalog). Everything after it is docs, a test and `scripts/backlog-slice.py` — no mod or line code: hold the push until the next code change (each push is a catalog version). List: `git log --oneline @{u}..`.
-- **Backlog:** `docs/BACKLOG.md` is the one list of open items (14 open: P1 BL-1, the rest P3). After any change: `python3 scripts/backlog-slice.py`, then commit the slice in the pool by name (Working notes).
+- **Backlog:** `docs/BACKLOG.md` is the one list of open items (13 open: P1 BL-1, the rest P3). After any change: `python3 scripts/backlog-slice.py`, then commit the slice in the pool by name (Working notes).
 - **Nothing waits on the hub.** Closed today: 2.1.345 fleet notes (pool `617b4a89`, H-211), the backlog letter «2516 А» (pool `486e52b4`), CANI 11.12 (pool `0d34f6cd`, both lines in the ledger).
 - **Held idea from 2.1.345:** `/pace` tail out of the way in shell mode (`PromptHint.isShellMode`) — BL-6.
 - Older handoff blocks (01.10–10.12, the decisions table, old loose ends): `docs/RESUME-archive.md`.
@@ -12,7 +12,7 @@
 
 **Loose ends.**
 - Left untracked on purpose (hidden by `.git/info/exclude`): `docs/posts/` — the 08.11 LinkedIn/Slack post draft; the owner decides whether it goes into the repo.
-- Linux and Windows runs (BL-4), the push webhook (BL-2), branch `r-sl1` (BL-5): in the backlog.
+- Linux and Windows runs (BL-4), the push webhook (BL-2): in the backlog. Branch `r-sl1` deleted 12.12 (BL-5 closed).
 
 **Mods: the pace-band plugin.** `experiments/statusline-band/` is the plugin `pace-band@tsalkin`, a second entry in the marketplace, separate from pace-statusline. What it does:
 - The last turn's cost goes into `$TMPDIR/pace-band-turn-<session>.txt` (interactive sessions only), and the line prints it dim at the end of its second line, with the agents' share in tokens.
