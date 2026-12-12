@@ -1528,8 +1528,11 @@ export const register: Register = (on, options) => {
 
   // The quiet layer: dim at the end of the hint line (`? for shortcuts`), drawn
   // by the terminal only. The band stays for what needs action; this one says
-  // what the line's ⇡ says, with the forecast, and where to look.
+  // what the line's ⇡ says, with the forecast, and where to look. In shell mode
+  // (after `!`, Claude Code 2.1.345+) the line is about the command being typed,
+  // so the word steps aside; older engines never set the flag.
   on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
+    if (e.props.isShellMode === true) return next(e)
     const t = await $.clock.now()
     const w = await wordsFor($, options.language)
     const parts = forecasts(await read($, limits), t, await read($, previous))

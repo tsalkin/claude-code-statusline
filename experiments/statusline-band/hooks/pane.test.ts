@@ -498,6 +498,15 @@ describe('pace hint line', () => {
     expect(await line($, { ...HINT, tail: 'notes 3' })).toBe(`? for shortcuts notes 3 · 5h out ${fmtClock(OUT, NOW)} · /pace`)
   })
 
+  test('in shell mode the word steps aside, even when a window runs out', async ($, on) => {
+    hinted(on)
+    await $.session.measure(reading(52, 30))
+    const shell = { ...HINT, isDraft: true, isShellMode: true, hint: '! for bash mode' }
+    expect(await line($, shell)).toBe('! for bash mode')
+    // Another mod's tail is left as it was.
+    expect(await line($, { ...shell, tail: 'notes 3' })).toBe('! for bash mode notes 3')
+  })
+
   test('in Russian with the language set so', { options: { language: 'ru' } }, async ($, on) => {
     hinted(on)
     await $.session.measure(reading(46, 30))
