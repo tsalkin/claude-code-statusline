@@ -2,7 +2,13 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
-## 2026-12-12 — pace-band 0.23.8: the hint's word steps aside in shell mode (BL-6); BL-5 closed
+## 2026-12-12 — CANI and restart: scripts/worktree-new.sh
+
+**Why.** CANI 12.12 (in `/restart`, on two refusals of `instrument-guard.py`): (1) the bare mask `experiments/*/bin` caught before running — the hub's H-147 works; (2) `B=$(git merge-base …)` refused as a list though it holds one hash — a false refusal, sent to the hub (`instrument-guard.py:251`, `ZSH_ASSIGN` takes any `$(`). Also found: the BL-6 worktree got types of `statusline-band` only — the list was typed from memory, the gate went red on `report-check`.
+
+**What.** `scripts/worktree-new.sh <dir> <branch>`: a worktree from `main`, every `experiments/*/.claude-plugin/types` found with `find` and copied; red if one is missing; refuses inside the repository. Reverse step: copy removed → red. Memory points at it. Letter `exchange/2026-12-12__claude-code-statusline__to__hub__cani-12-12.md` (pool `530e91bb`): three ledger lines, a note to the two zsh records.
+
+: the hint's word steps aside in shell mode (BL-6); BL-5 closed
 
 **What.** The `PromptHint` hook returns the engine's line untouched when `e.props.isShellMode === true` (Claude Code 2.1.345+, the prompt after `!`): the line is about the command then, and a forecast with `/pace` at its end is noise there. Another mod's tail is left as it was. Older engines never set the flag, so nothing changes on them. Session's own idea from the 2.1.345 reading, not asked by the owner.
 
