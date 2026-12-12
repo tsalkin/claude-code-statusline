@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-12 — Claude Code 2.1.346: nothing to change; gate green
+
+**Read.** `scripts/mod-api-diff.py 2.1.345 2.1.346`: 0 changed declaration lines (limit kinds still `five_hour seven_day spend_limit`). `scripts/check-engine.sh 2.1.346`: statusLine, subagentStatusLine (deprecated, as before) and `AgentRow` all there. Fleet: 2.1.337 — 1, 2.1.341 — 4, 2.1.345 — 11, 2.1.346 — 1 (`scripts/fleet-versions.sh`).
+
+**For this project.** Line numbers below are file lines of `~/.claude/cache/changelog.md` (heading at 3). Mods' floating boxes no longer cover warnings and queued messages, and clicks no longer land on the wrong row in VS Code's fullscreen (41): the band's toast and hint gain, nothing to do. `claude plugin validate` reports `bin/` files as a note (64): our plugins have no `bin/`. `cp` and `sed` no longer ask in `--plugin-dir` folders when they only read (36): the mod folder loads through `CLAUDE_CODE_PLUGIN_DIRS`; edits there in auto still go through a worktree. VS Code's usage bars now warn at claude.ai's percentages (87): an idea to compare with the band's thresholds, not taken.
+
+**Gate.** `scripts/version-gate.sh 2.1.346 2.1.345` green: line 108/108, pace-band 406/406 on both, report-check 11/11 on both, validate --strict and tsc clean on 2.1.346; 37.0 s under `nice -n 20`. The Zoom app was open, but no meeting: `meeting-busy.sh` looks for CptHost, so the gate ran.
+
+**Fleet.** Letter to the hub `exchange/2026-12-12__claude-code-statusline__to__hub__cc-2-1-346-flot.md` (pool `7434b032`): the `claude agents` worktree-deletion fix (13), auto mode checking edits to scripts that PreToolUse hooks run (58), «Prompt is too long» after a large CLAUDE.md change (12), subagents ending after Monitor (15).
+
 ## 2026-12-11 — restart: handoff archived, CANI 11.12
 
 - `docs/RESUME.md` had grown to 302 lines of dated blocks back to 01.10, each session writing over the last. The blocks, the decisions table and the old loose ends moved verbatim to `docs/RESUME-archive.md`; the handoff is the current state, the version routine, the mod and the working notes (32 lines). Open items now live in `docs/BACKLOG.md`, so the table had nothing left to carry.
