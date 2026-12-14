@@ -2,6 +2,21 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-15 — pace-band 0.24: the week's forecast by Sl-I3 (owner 2863 Б, 2864 Б, 2886 А, 2895 А)
+
+**What led here.** WantMore 14.12 (pool `research/wantmore/claude-code-statusline/2026-12-14_v6.md`): four studies in stages, the owner's stress on strong models. «2864 Б»: first the spend archive, then Sl-I1 on it.
+
+- **BL-26** — `scripts/spend-archive.py`: every priced response (numbers only, no text) from the transcripts into `~/.claude/pace-band/spend/`, 151 094 responses from 1583 files, agents and workflow agents included; a second run adds nothing; self-test in `tests/run.sh`, three breaks red. Claude Code deletes transcripts after 30 days: run it at every `/restart`.
+- **Sl-I1** (ispolnitel · Opus · high) — `docs/research/2026-12-14_sl-i1_forecast-accuracy.md`: the 72-hour forecast, fitted 27.11 at 9.5 points, was 41.1 off on weeks it was not fitted on (12.0 and 70.2); its «± 11/8/6» held the fact in 51 % of hours. Rerun by the main loop: same numbers.
+- **Sl-I3** (eskalator · Fable · xhigh, no external models by «2886 А») — `docs/research/2026-12-15_week-forecast-method_SYNTHESIS.md`: G1 (72 h and last week's shape in equal parts) 37.7 against 41.1; range by rolling origins 5–95 % held 70–99 % against 8–53 %; signal in two levels. No fitted parameter carried over from week to week; the intensive week 09.12 nobody foresaw (54–84 points off). Rerun: same numbers.
+- **0.24.0** (`da83c2f`) — the weekly forecast is G1; the range shows once two whole weeks are kept; «runs out» certain by the range's low edge, «may run out» / «the forecast runs out» by the forecast alone; no weekly forecast in the first day; the store keeps eight past weeks (`pace:seven_day:weeks`, BL-27), written at the reset with the window before and the one that ended. **0.24.1** (`23e3ab8`) — no range after a certain «runs out»; the 5-hour window keeps its old words (`g1` marks the week's figure).
+- Tests: `week-forecast.test.ts` (12), a store test for the weeks at the reset, a pane test through the session's start; 428/428; reverse on a copy: shape, two weeks, sure, first day, the weeks' write, the range's tail, the 5-hour words — each red alone. Gate green on 2.1.346 and 2.1.345 (line 109/109).
+- Live on the owner's store, 15.12 ~02:30: used 32 after keys (returned 99), usual 1.27 %/h, G1 at the reset ~69 % (the 72-hour one alone ~75); no range yet — one week kept.
+
+**Merged to `main` before the editors' answer.** The weeks must be kept before the reset of 16.12 12:00, or the week of 09.12 drops out of `:prev` for good. Only the owner's sessions see the draft words; the catalog push waits for the editors (letter `exchange/2026-12-15__claude-code-statusline__to__Redaktsiya-tsgs__prognoz-nedeli-0-24.md`). Sessions started before `da83c2f` still run 0.23.9: if one of them meets the reset first, `:weeks` is not written that time — check after 16.12 12:00; the week of 09.12 is also in `docs/research/sl-i1/points-snapshot.json`.
+
+**Not covered.** The range on whole percents (the studies counted in dollars); G1 out of sample beyond the control week; how people read a range and two levels. The four measures fixed in advance (SYNTHESIS, section 8) are checked on the weeks of 16.12, 23.12 and 30.12; G1 failing them returns the 72-hour forecast.
+
 ## 2026-12-14 — CANI in /restart_ex
 
 **Signs.** Two refusals of `instrument-guard.py` (`--include=*.md` unquoted; a mask `types/claude-code/*.d.ts` with no match), one turn returned by `clear_advice.py` (`/clear` as the subject of the owner's bug, no advice), one failed `sed` on an empty number from `grep`. **Worked:** `worktree-new.sh` (gate green the first time), `test-one.sh` with `validate --strict` caught two stubs written from memory (`$.ui.close` absent on the test engine, the shape of `session.load`'s answer), `reverse-check.sh` after a commit. **Done:** memory `clear-advice-two-lines.md` and `zsh-glob-no-match-aborts.md` extended; letter `exchange/2026-12-14__claude-code-statusline__to__hub__cani-14-12.md` (pool `1910ecb2`): two ledger rows, step −1 marks to seven open entries; the guards' part is the hub's (H-219, `updatedInput`). BL-25 — the live check of 0.23.9.
