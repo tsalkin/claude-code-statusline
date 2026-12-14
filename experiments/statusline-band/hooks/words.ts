@@ -45,11 +45,17 @@ export type Words = {
   rateRecent: (span: string) => string
   rateWindow: string
   runsOut: (rate: string, from: string, at: string, before: string) => string
+  // The week's forecast says the limit runs out, its range's low edge does not
+  // (pace-band 0.24, Sl-I3): likely, not certain.
+  runsOutMaybe: (rate: string, from: string, at: string, before: string) => string
   lasts: (rate: string, from: string, at: string, pct: string) => string
-  // The usual rate's source, the 72 hours (docs/PACE-SPEED-DESIGN.md), and how
-  // far the forecast at reset can be off.
+  // The usual rate's source, the 72 hours (docs/PACE-SPEED-DESIGN.md), and where
+  // use at the reset most likely falls: between two figures, or from one to the limit.
   rateUsual: string
-  spread: (pct: string) => string
+  range: (lo: string, hi: string) => string
+  rangeToLimit: (lo: string) => string
+  // The week's first day: when the forecast comes.
+  forecastSoon: (span: string) => string
   // Pace now, in /pace: the run's speed against the allowance; before K is
   // known, its dollars an hour; no run.
   speedNow: (rate: string, ratio: string, allowance: string, since: string) => string
@@ -122,9 +128,11 @@ export type Words = {
   tokens: (n: string) => string
   // The quiet word at the end of the hint line under the prompt.
   hintOut: (window: string, at: string) => string
+  hintOutMaybe: (window: string, at: string) => string
   hintAhead: (window: string, pct: string, atReset?: string) => string
   ctx: string
   out: string
+  outMaybe: string
   compact: string
   command: string
   commandHint: string
@@ -158,9 +166,12 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     rateRecent: span => `last ${span}`,
     rateWindow: 'average',
     runsOut: (rate, from, at, before) => `at ${rate}%/h (${from}) runs out ${at}, ${before} before reset`,
-    lasts: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, ~${pct}% used by then`,
+    runsOutMaybe: (rate, from, at, before) => `at ${rate}%/h (${from}) the forecast runs out ${at}, ${before} before reset`,
+    lasts: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, forecast ~${pct}% used by then`,
     rateUsual: 'last 3 days',
-    spread: pct => ` ±${pct}`,
+    range: (lo, hi) => ` · likely ${lo}–${hi}%`,
+    rangeToLimit: lo => ` · likely ${lo}% up to the limit`,
+    forecastSoon: span => `forecast in ${span}: the week's first day is too early to tell`,
     speedNow: (rate, ratio, allowance, since) => `now ${rate}%/h (${ratio}× the ${allowance}%/h allowance), working since ${since}`,
     speedUsd: (usd, since) => `now $${usd}/h (working since ${since}); switches to %/h once weekly usage rises by two points`,
     idle: allowance => `idle · allowance ${allowance}%/h`,
@@ -211,9 +222,11 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     inherit: 'inh',
     tokens: n => `${n} tok`,
     hintOut: (window, at) => `${window} out ${at}`,
+    hintOutMaybe: (window, at) => `${window} may run out ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · ~${atReset}% at reset`),
     ctx: 'ctx',
     out: 'out',
+    outMaybe: 'may run out',
     compact: 'compact',
     command: 'Limits forecast and context by category (toggles a pane); en, ru or auto sets the language; a number of seconds, the refresh; both at once in either order',
     commandHint: '[en|ru|auto] [seconds]',
@@ -243,9 +256,12 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     rateRecent: span => `за ${span}`,
     rateWindow: 'среднее',
     runsOut: (rate, from, at, before) => `при ${rate} %/ч (${from}) кончится ${at}, на ${before} раньше сброса`,
-    lasts: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, будет ~${pct} %`,
+    runsOutMaybe: (rate, from, at, before) => `при ${rate} %/ч (${from}) по прогнозу кончится ${at}, на ${before} раньше сброса`,
+    lasts: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, по прогнозу будет ~${pct} %`,
     rateUsual: 'за 3 суток',
-    spread: pct => ` ±${pct}`,
+    range: (lo, hi) => ` · скорее всего ${lo}–${hi} %`,
+    rangeToLimit: lo => ` · скорее всего от ${lo} % до лимита`,
+    forecastSoon: span => `прогноз появится через ${span}: в первые сутки недели рано судить`,
     speedNow: (rate, ratio, allowance, since) => `сейчас ${rate} %/ч, ×${ratio} от допустимых ${allowance} %/ч (работа с ${since})`,
     speedUsd: (usd, since) => `сейчас ${usd} $/ч (работа с ${since}); проценты появятся, когда неделя сдвинется на 2 пункта`,
     idle: allowance => `сейчас работы нет · допустимо ${allowance} %/ч`,
@@ -305,9 +321,11 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     inherit: 'насл',
     tokens: n => `${n} ${ruForm(n, 'токен', 'токена', 'токенов')}`,
     hintOut: (window, at) => `${window} кончится ${at}`,
+    hintOutMaybe: (window, at) => `${window} может кончиться ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
     ctx: 'контекст',
     out: 'кончится',
+    outMaybe: 'может кончиться',
     compact: 'сжать',
     command: 'Прогноз лимитов и контекст по категориям (открывает и закрывает панель); en, ru или auto — язык; число секунд — обновление; оба сразу в любом порядке',
     commandHint: '[en|ru|auto] [секунды]',

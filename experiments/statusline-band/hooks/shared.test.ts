@@ -249,4 +249,17 @@ describe('the week in the shared store', () => {
     expect(s.value('pace:seven_day:prev')).toEqual(held)
     expect(s.value('pace:seven_day')).toEqual(fresh)
   })
+
+  test('at the reset the weeks kept get both the week before and the one that ended (BL-27)', async ($, on) => {
+    // Until 0.24 the store kept one week before: at the reset `:prev` moved on
+    // and the week before it was gone. Now both go into `:weeks`.
+    const older: LimitWindow = { kind: 'seven_day', used: 80, resetsAt: RESET - 168 * HOUR, points: [{ t: RESET - 300 * HOUR, used: 1 }, { t: RESET - 169 * HOUR, used: 80 }] }
+    const last = week([[NOW - 100 * HOUR, 10], [NOW - 2 * HOUR, 97]])
+    const s = session(on, '2.1.333', { entries: { 'pace:seven_day': last, 'pace:seven_day:prev': older } })
+    await $.session.measure(reading(97))
+    const held = s.value('pace:seven_day') as LimitWindow
+    await $.session.measure({ ...reading(1), rateLimits: [{ kind: 'seven_day', percentUsed: 1, resetsAt: new Date(RESET + 168 * HOUR).toISOString() }] })
+    expect(s.value('pace:seven_day:prev')).toEqual(held)
+    expect(s.value('pace:seven_day:weeks')).toEqual([older, held])
+  })
 })

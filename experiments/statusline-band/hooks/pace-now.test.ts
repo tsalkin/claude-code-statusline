@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import type { LimitWindow } from '../types'
-import { budgetOf, endedBy, forecastOf, kOf, paceNow, runOf, speedOf, spendsOf, spreadOf, usedAt, usualRate } from './pace'
+import { budgetOf, endedBy, forecastOf, kOf, paceNow, runOf, speedOf, spendsOf, usedAt, usualRate } from './pace'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -222,9 +222,4 @@ describe('the window before, and the spread', () => {
     expect(endedBy(undefined, W27.resetsAt)).toBeUndefined()
   })
 
-  test('the forecast’s spread narrows toward the reset', () => {
-    expect(spreadOf(30)).toBe(11)
-    expect(spreadOf(65)).toBe(8)
-    expect(spreadOf(90)).toBe(6)
-  })
 })

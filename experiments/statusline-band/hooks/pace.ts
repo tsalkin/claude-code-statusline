@@ -37,8 +37,15 @@ export type Forecast = {
   runsOutAt?: number
   // Projected use at the reset, when the limit lasts that long.
   atReset?: number
-  // How far that projection can be off, in points (the usual rate's only).
-  spread?: number
+  // Where use at the reset most likely falls, low and high, in the same points
+  // as `used` (the week's only, once the past weeks are deep enough: weekRange).
+  range?: [number, number]
+  // The week's «runs out»: true when even the range's low edge runs out, false
+  // when only the forecast does (owner 2895 А: two levels). Absent elsewhere.
+  sure?: boolean
+  // The week's first day: no forecast until then (Sl-I3: a range 140 points wide
+  // held the fact in 36 % of the first day's hours).
+  soonAt?: number
   // Points a reset key gave back in the window (LimitWindow.returned).
   returned?: number
 }
@@ -82,8 +89,10 @@ function rateOf(w: LimitWindow, now: number): { perMs: number; from: 'recent' | 
 
 // `usual`: the usual rate in points an hour (usualRate), for the weekly window:
 // it stands in for the recent one, which a run of work makes several times too
-// fast for a week (27.11: 20.5 points off against 9.5).
-export function forecastOf(w: LimitWindow, now: number, usual?: Usual): Forecast | undefined {
+// fast for a week (27.11: 20.5 points off against 9.5). With it the week runs on
+// weekForecast: `past` holds the window before (`prev`) and the weeks kept
+// before it, oldest first.
+export function forecastOf(w: LimitWindow, now: number, usual?: Usual, past?: { prev?: LimitWindow; weeks?: readonly LimitWindow[] }): Forecast | undefined {
   const spec = WINDOWS[w.kind]
   if (spec === undefined) return undefined
   const left = Math.min(Math.max(w.resetsAt - now, 0), spec.ms)
@@ -101,10 +110,10 @@ export function forecastOf(w: LimitWindow, now: number, usual?: Usual): Forecast
   }
   if (returned > 0) base.returned = returned
   if (w.used >= 100) return { ...base, runsOutAt: now }
+  if (usual !== undefined) return weekForecast(base, w, now, usual, left, past?.prev, past?.weeks ?? [])
 
-  const rate = usual !== undefined ? { perMs: usual.perHour / HOUR, from: usual.from, since: undefined } : rateOf(w, now)
+  const rate = rateOf(w, now)
   if (rate === undefined) return base
-  if (usual !== undefined) base.spread = spreadOf(elapsed)
   const withRate = { ...base, ratePerHour: rate.perMs * HOUR, rateFrom: rate.from, rateSince: rate.since }
   if (rate.perMs <= 0) return { ...withRate, atReset: w.used }
 
@@ -364,11 +373,155 @@ export function usualRate(w: LimitWindow, prev: LimitWindow | undefined, now: nu
   return own >= 6 * HOUR ? { perHour: spent / (own / HOUR), from: 'window' } : undefined
 }
 
-// How far the forecast at the reset can be off, in points, by the day of the
-// window (the backtest of 27.11: 11 on days 1–4, 8 on day 5, 6 on day 6).
-export function spreadOf(elapsed: number): number {
-  const day = (elapsed / 100) * 7
-  return day < 4 ? 11 : day < 5 ? 8 : 6
+// --- The week's forecast: Sl-I3, owner 2895 А --------------------------------
+// docs/research/2026-12-15_week-forecast-method_SYNTHESIS.md. On weeks it was
+// not fitted on, the 72-hour forecast was 41 points off and its «± 11/8/6» held
+// the fact in 8–53 % of hours. Now: the forecast is the 72-hour one and last
+// week's shape in equal parts (G1); the range comes from how such forecasts
+// missed before, at every past hour with the same time left (rolling origins,
+// the 5th to 95th percentile: 70–99 % held); «runs out» has two levels.
+
+// Past windows the store keeps besides the current one (BL-27): the range reads
+// them, and they keep the weeks for checking the forecast later.
+export const WEEKS_KEEP = 8
+// No forecast in a week's first day.
+export const FIRST_DAY = 24 * HOUR
+// Last week's shape counts once it had spent this much by the same point.
+const SHAPE_MIN = 5
+// A range needs at least this many past origins, and reads these percentiles.
+export const RANGE_MIN = 24
+// …and at least this many whole weeks before the current one: with one, as the
+// store kept until 0.24, the range held the fact in 28–68 % of hours (Sl-I3).
+export const RANGE_WEEKS = 2
+const RANGE_LO = 0.05
+const RANGE_HI = 0.95
+
+// The weeks kept, oldest first, with `add` put in: one copy a window, the one
+// with more readings, the last WEEKS_KEEP.
+export function weeksWith(saved: readonly LimitWindow[] | undefined, add: readonly (LimitWindow | undefined)[]): LimitWindow[] {
+  const all = [...(Array.isArray(saved) ? saved : [])]
+  for (const w of add) {
+    if (w === undefined) continue
+    const i = all.findIndex(p => p.kind === w.kind && Math.abs(p.resetsAt - w.resetsAt) < MINUTE)
+    if (i < 0) all.push(w)
+    else if (w.points.length > all[i]!.points.length) all[i] = w
+  }
+  return all.sort((a, b) => a.resetsAt - b.resetsAt).slice(-WEEKS_KEEP)
+}
+
+// Points spent at the start of each hour, the windows back to back: each one's
+// use and what a key gave back, on top of all spent in the windows before it.
+// The chain runs back from `w` while each window ends where the next starts and
+// its readings reach its start. Index 0 is the chain's start.
+function spentHours(w: LimitWindow, earlier: readonly LimitWindow[], now: number): { spent: number[]; weeks: number } | undefined {
+  const span = WINDOWS[w.kind]?.ms
+  if (span === undefined || !startKnown(w, now)) return undefined
+  const chain = [w]
+  const kept = earlier.filter(p => p.kind === w.kind && p.resetsAt < w.resetsAt - MINUTE).sort((a, b) => b.resetsAt - a.resetsAt)
+  for (const p of kept) {
+    if (Math.abs(p.resetsAt - (chain[0]!.resetsAt - span)) >= HOUR || !startKnown(p, now)) break
+    chain.unshift(p)
+  }
+  const out: number[] = []
+  let i = 0
+  let base = 0
+  for (let t = chain[0]!.resetsAt - span; t < now; t += HOUR) {
+    while (i < chain.length - 1 && t >= chain[i]!.resetsAt) {
+      base += chain[i]!.used + returnedOf(chain[i]!)
+      i++
+    }
+    const c = chain[i]!
+    out.push(base + (usedAt(c, t, now) ?? 0) + returnedOf(c))
+  }
+  return { spent: out, weeks: chain.length - 1 }
+}
+
+// Whether a window's use is known from its start: its readings reach it, or its
+// first reading came later with next to nothing spent (nobody worked at the
+// reset). Not a mod installed in mid-week, whose first reading holds the days before.
+function startKnown(w: LimitWindow, now: number) {
+  const span = WINDOWS[w.kind]?.ms
+  if (span === undefined) return false
+  if (knownAt(w, w.resetsAt - span, now)) return true
+  const first = firstSightings(w, now)[0]!
+  return first.used + returnedOf(w) <= 2
+}
+
+// How forecasts at the usual rate missed before: at every past hour j with 72
+// hours behind it and `hours` after it known, the spend that came over the spend
+// the 72-hour rate foretold. Strictly the past: an origin counts once its
+// `hours` are over.
+function missesOf(spent: readonly number[], hours: number): number[] {
+  const out: number[] = []
+  const back = USUAL_SPAN / HOUR
+  for (let j = back; j + hours < spent.length; j++) {
+    const before = spent[j]! - spent[j - back]!
+    if (before > 0) out.push((spent[j + hours]! - spent[j]!) / ((before / back) * hours))
+  }
+  return out
+}
+
+function quantile(sorted: readonly number[], p: number) {
+  const i = p * (sorted.length - 1)
+  const lo = Math.floor(i)
+  return sorted[lo]! + (sorted[Math.min(lo + 1, sorted.length - 1)]! - sorted[lo]!) * (i - lo)
+}
+
+// One computation an hour: the chain and its misses change with the hour and
+// with a window's readings.
+let rangeCache: { key: string; misses: number[] | undefined } | undefined
+
+// The range of spend at the reset, low and high, in points spent (a key's
+// return included): the 72-hour increment scaled by the 5th and 95th percentile
+// of past misses with the same hours left. Undefined while too few are known.
+export function weekRange(w: LimitWindow, earlier: readonly LimitWindow[], now: number, perHour: number): [number, number] | undefined {
+  const hours = Math.max(1, Math.round((w.resetsAt - now) / HOUR))
+  const key = [Math.floor(now / HOUR), hours, w.resetsAt, w.points.length, w.used, ...earlier.map(p => `${p.resetsAt}:${p.points.length}`)].join('|')
+  if (rangeCache?.key !== key) {
+    const chain = spentHours(w, earlier, now)
+    rangeCache = { key, misses: chain === undefined || chain.weeks < RANGE_WEEKS ? undefined : missesOf(chain.spent, hours).sort((a, b) => a - b) }
+  }
+  const misses = rangeCache.misses
+  if (misses === undefined || misses.length < RANGE_MIN) return undefined
+  const spent = w.used + returnedOf(w)
+  const inc = perHour * ((w.resetsAt - now) / HOUR)
+  return [spent + inc * quantile(misses, RANGE_LO), spent + inc * quantile(misses, RANGE_HI)]
+}
+
+// Last week's shape: spent now times last week's total over what it had spent
+// by the same point of its window. None without that week, or before it had
+// spent SHAPE_MIN by then (the ratio would run wild).
+function shapeOf(w: LimitWindow, prev: LimitWindow | undefined, now: number): number | undefined {
+  const span = WINDOWS[w.kind]?.ms
+  if (prev === undefined || span === undefined || Math.abs(prev.resetsAt - (w.resetsAt - span)) >= HOUR) return undefined
+  const at = now - span
+  if (!knownAt(prev, at, now) && !startKnown(prev, now)) return undefined
+  const then = usedAt(prev, at, now)! + returnedOf(prev)
+  if (then < SHAPE_MIN) return undefined
+  return ((w.used + returnedOf(w)) * (prev.used + returnedOf(prev))) / then
+}
+
+function weekForecast(base: Forecast, w: LimitWindow, now: number, usual: Usual, left: number, prev: LimitWindow | undefined, weeks: readonly LimitWindow[]): Forecast {
+  const span = WINDOWS[w.kind]!.ms
+  const withRate: Forecast = { ...base, ratePerHour: usual.perHour, rateFrom: usual.from }
+  const start = w.resetsAt - span
+  if (now - start < FIRST_DAY) return { ...withRate, soonAt: start + FIRST_DAY }
+  const returned = returnedOf(w)
+  const spent = w.used + returned
+  const limit = 100 + returned
+  const byRate = spent + usual.perHour * (left / HOUR)
+  const byShape = shapeOf(w, prev, now)
+  const g1 = byShape === undefined ? byRate : (byRate + byShape) / 2
+  const earlier = weeksWith(weeks, [prev])
+  const spentRange = weekRange(w, earlier, now, usual.perHour)
+  const out: Forecast = spentRange === undefined ? withRate : { ...withRate, range: [spentRange[0] - returned, spentRange[1] - returned] }
+  const sure = spentRange !== undefined && spentRange[0] >= limit
+  if (g1 < limit && !sure) return { ...out, atReset: g1 - returned }
+  // Runs out: when, at the pace the forecast (or the range's low edge) implies.
+  const top = Math.max(g1, sure ? spentRange[0] : 0)
+  const perMs = left > 0 ? (top - spent) / left : 0
+  const runsOutAt = perMs > 0 ? Math.min(now + (limit - spent) / perMs, w.resetsAt) : w.resetsAt
+  return { ...out, runsOutAt, sure }
 }
 
 export type PaceNow = {
@@ -434,13 +587,15 @@ export function paceViewOf(
   // The extended mode's hours, [hour start, dollars]: where they reach 72 hours
   // back, the usual rate is theirs, in dollars to the cent.
   ledger?: readonly [number, number][],
+  // The weeks kept before `prev` (WEEKS_KEEP): the forecast's range reads them.
+  weeks?: readonly LimitWindow[],
 ): PaceView | undefined {
   const since = ledger === undefined ? undefined : ledgerSince(ledger)
   const usual: Usual | undefined =
     ledger !== undefined && since !== undefined && since <= now - USUAL_SPAN && k !== undefined && k > 0
       ? { perHour: spentBetween(ledger, now - USUAL_SPAN, now) / k / (USUAL_SPAN / HOUR), from: 'usual' }
       : usualRate(w, prev, now)
-  const forecast = forecastOf(w, now, usual)
+  const forecast = forecastOf(w, now, usual, { prev, weeks })
   if (forecast === undefined) return undefined
   const view: PaceView = { forecast }
   if (usual !== undefined) view.usual = usual.perHour

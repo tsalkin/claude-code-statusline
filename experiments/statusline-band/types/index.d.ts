@@ -101,6 +101,8 @@ declare module 'claude-code' {
       isHidden: boolean
       limits: LimitWindow[]
       previous: LimitWindow[]
+      // The weeks kept before `previous`, oldest first (pace-band 0.24, BL-27).
+      weeksKept: LimitWindow[]
       paceK: number | null
       ledgerHours: [number, number][] | null
       context: ContextView | null

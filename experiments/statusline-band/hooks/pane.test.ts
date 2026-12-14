@@ -114,14 +114,15 @@ describe('pace pane', () => {
       })
       await $.session.measure(reading(30, 30))
       const shown = await texts(await pane($))
-      expect(shown).toContain(`at 0.36%/h (average) lasts to reset ${fmtClock(NOW + 84 * HOUR, NOW)}, ~60% used by then ±11`)
+      expect(shown).toContain(`at 0.36%/h (average) lasts to reset ${fmtClock(NOW + 84 * HOUR, NOW)}, forecast ~60% used by then`)
+      expect(shown).not.toContain('±')
       expect(shown).not.toContain('at 20%/h')
     })
 
     test(`${surface}: in reserve but running out at the usual rate is amber, not red`, async ($, on) => {
       engine(on, weekInReserve)
       await $.session.measure(reading(40, 48))
-      expect(await colorOf(await pane($), /\(last 3 days\) runs out/)).toBe(PACE_COLORS.caution)
+      expect(await colorOf(await pane($), /\(last 3 days\) the forecast runs out/)).toBe(PACE_COLORS.caution)
     })
 
     test(`${surface}: the weekly limit behind pace lasts to its reset`, async ($, on) => {
@@ -130,7 +131,7 @@ describe('pace pane', () => {
       const shown = await texts(await pane($))
       expect(shown).toContain('7d ')
       expect(shown).toContain('20% under schedule')
-      expect(shown).toContain(`at 0.36%/h (average) lasts to reset ${fmtClock(NOW + 84 * HOUR, NOW)}, ~60% used by then`)
+      expect(shown).toContain(`at 0.36%/h (average) lasts to reset ${fmtClock(NOW + 84 * HOUR, NOW)}, forecast ~60% used by then`)
       expect(shown).not.toContain('at this pace')
     })
 
@@ -166,7 +167,7 @@ describe('pace pane', () => {
       await $.session.measure(reading(40, 48))
       const ui = await band($)
       const shown = await texts(ui)
-      expect(shown).toContain(`7d 2% under schedule → out ${fmtClock(OUT_WEEK, NOW)}`)
+      expect(shown).toContain(`7d 2% under schedule → may run out ${fmtClock(OUT_WEEK, NOW)}`)
       expect(shown).not.toContain('⇡')
       expect(shown).not.toContain('5h')
       expect(await colorOf(ui, /^7d /)).toBe('yellow')
@@ -175,7 +176,7 @@ describe('pace pane', () => {
     test(`${surface}: the same in Russian`, { options: { language: 'ru' } }, async ($, on) => {
       engine(on, weekInReserve)
       await $.session.measure(reading(40, 48))
-      expect(await texts(await band($))).toContain(`7д ниже графика на 2 % → кончится ${fmtClock(OUT_WEEK, NOW, WORDS.ru)}`)
+      expect(await texts(await band($))).toContain(`7д ниже графика на 2 % → может кончиться ${fmtClock(OUT_WEEK, NOW, WORDS.ru)}`)
     })
 
     test(`${surface}: a narrow pane: the bar gives way, no row wider than the pane`, { options: { language: 'ru' } }, async ($, on) => {
@@ -202,7 +203,7 @@ describe('pace pane', () => {
       // The Redaktsiya, 27.11 (Я-85): a percent after a no-break space.
       expect(shown).toContain(`при 22\u00a0%/ч (за 1ч) кончится ${fmtClock(OUT, NOW, WORDS.ru)}, на 49м раньше сброса`)
       expect(shown).toContain('ниже графика на 20 %')
-      expect(shown).toContain(`при 0,36\u00a0%/ч (среднее) хватит до сброса ${fmtClock(NOW + 84 * HOUR, NOW, WORDS.ru)}, будет ~60\u00a0%`)
+      expect(shown).toContain(`при 0,36\u00a0%/ч (среднее) хватит до сброса ${fmtClock(NOW + 84 * HOUR, NOW, WORDS.ru)}, по прогнозу будет ~60\u00a0%`)
       for (const english of ['used', 'elapsed', 'runs out', 'lasts', 'average', 'over schedule', 'under schedule']) expect(shown).not.toContain(english)
       expect(await texts(await band($))).toContain(`5ч ⇡+12 → кончится ${fmtClock(OUT, NOW, WORDS.ru)}`)
     })

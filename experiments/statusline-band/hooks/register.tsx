@@ -4,7 +4,7 @@ import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } fr
 import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent, WeekProjects } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
 import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, waitOf, withSample, withWait } from './fleet'
-import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
+import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, weeksWith, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
 import type { ChartCell, Forecast, PaceView } from './pace'
 import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts } from './rows'
 import type { AgentDef } from './rows'
@@ -45,6 +45,8 @@ const limits = atom({ plugin: 'pace-band', key: 'limits' } as const, [])
 // The windows that ended before the stored ones, by kind: the usual rate and
 // last week's figure read them. And K, dollars a point of the weekly window.
 const previous = atom({ plugin: 'pace-band', key: 'previous' } as const, [])
+// The weekly windows kept before (WEEKS_KEEP): the forecast's range reads them.
+const weeksKept = atom({ plugin: 'pace-band', key: 'weeksKept' } as const, [])
 const paceK = atom({ plugin: 'pace-band', key: 'paceK' } as const, null)
 // The extended mode's hours, every session's, [hour start, dollars]: null while off.
 const ledgerHours = atom({ plugin: 'pace-band', key: 'ledgerHours' } as const, null)
@@ -204,10 +206,23 @@ async function recordLimits($: EngineInterface, readings: readonly SessionRateLi
     const ended = endedBy(res.saved, next.resetsAt) ?? endedBy(mine, next.resetsAt)
     if (ended !== undefined) {
       let kept = ended
+      let before: LimitWindow | undefined
       try {
-        kept = (await updateShared<LimitWindow>($, `${key}:prev`, p => prevOf(p, ended), cas)).next ?? ended
+        const up = await updateShared<LimitWindow>($, `${key}:prev`, p => prevOf(p, ended), cas)
+        before = up.saved
+        kept = up.next ?? ended
       } catch {
         // Refused: this session still holds the ended window for its forecasts.
+      }
+      // The weeks kept (BL-27): the window that was the one before, and the one
+      // that just ended, so neither is lost when `:prev` moves on.
+      if (r.kind === 'seven_day') {
+        try {
+          const up = await updateShared<LimitWindow[]>($, `${key}:weeks`, saved => weeksWith(saved, [before, ended]), cas)
+          if (up.next !== undefined) await update($, weeksKept, () => up.next!)
+        } catch {
+          // Refused: the next reset adds them again; the range waits for them.
+        }
       }
       await update($, previous, (all: LimitWindow[]) => [...all.filter(w => w.kind !== r.kind), kept])
     }
@@ -228,6 +243,8 @@ async function loadLimits($: EngineInterface) {
     if (saved !== undefined) ended.push(saved)
   }
   await update($, previous, () => ended)
+  const weeks = await $.store.get('pace:seven_day:weeks')
+  await update($, weeksKept, () => weeksWith(weeks as LimitWindow[] | undefined, []))
   // A K kept before 0.21.2 was measured over records cut to five hours (30.11:
   // $5.81 a point for about $29): not read.
   const k = (await $.store.get('pace:k')) as { k?: unknown; v?: unknown } | undefined
@@ -347,7 +364,8 @@ async function weekView($: EngineInterface, t: number): Promise<PaceView | undef
   const view = await read($, fleet)
   const k = await read($, paceK)
   const hours = await read($, ledgerHours)
-  return paceViewOf(week, prev, spendsOf(view?.records ?? []), k ?? undefined, t, dayStartOf(t), hours ?? undefined)
+  const weeks = await read($, weeksKept)
+  return paceViewOf(week, prev, spendsOf(view?.records ?? []), k ?? undefined, t, dayStartOf(t), hours ?? undefined, weeks)
 }
 
 // --- The ledger, the extended mode (ledger.ts) ------------------------------
@@ -455,14 +473,16 @@ function paceWords(f: Forecast, w: Words) {
 
 function forecastWords(f: Forecast, t: number, w: Words) {
   if (f.runsOutAt !== undefined && f.runsOutAt <= t) return w.limitReached
+  if (f.soonAt !== undefined) return w.forecastSoon(fmtSpan(Math.max(f.soonAt - t, 0), w))
   if (f.ratePerHour === undefined) return w.noForecast
   const from = f.rateFrom === 'recent' ? w.rateRecent(fmtSpan(t - (f.rateSince ?? t), w)) : f.rateFrom === 'usual' ? w.rateUsual : w.rateWindow
   const rate = fmtRate(f.ratePerHour, w)
+  const range = f.range === undefined ? '' : f.range[1] >= 100 ? w.rangeToLimit(fmtPct(f.range[0], w)) : w.range(fmtPct(f.range[0], w), fmtPct(f.range[1], w))
   if (f.runsOutAt !== undefined) {
-    return w.runsOut(rate, from, fmtClock(f.runsOutAt, t, w), fmtSpan(f.resetsAt - f.runsOutAt, w))
+    const out = f.sure === false ? w.runsOutMaybe : w.runsOut
+    return `${out(rate, from, fmtClock(f.runsOutAt, t, w), fmtSpan(f.resetsAt - f.runsOutAt, w))}${range}`
   }
-  const spread = f.spread === undefined ? '' : w.spread(fmtPct(f.spread, w))
-  return `${w.lasts(rate, from, fmtClock(f.resetsAt, t, w), fmtPct(f.atReset ?? f.used, w))}${spread}`
+  return `${w.lasts(rate, from, fmtClock(f.resetsAt, t, w), fmtPct(f.atReset ?? f.used, w))}${range}`
 }
 
 function labelOf(f: Forecast, w: Words) {
@@ -489,7 +509,7 @@ function toneOf(f: Forecast) {
 
 function warningOf(f: Forecast & { runsOutAt: number }, t: number, w: Words) {
   const standing = f.ahead >= 1 ? `⇡+${fmtPct(f.ahead, w)}` : f.ahead <= -1 ? w.toSpare(fmtPct(-f.ahead, w)) : w.onPace
-  return `${labelOf(f, w)} ${standing} → ${w.out} ${fmtClock(f.runsOutAt, t, w)}`
+  return `${labelOf(f, w)} ${standing} → ${f.sure === false ? w.outMaybe : w.out} ${fmtClock(f.runsOutAt, t, w)}`
 }
 
 // The last turn's cost goes to the pace-statusline line, which prints it at the
@@ -875,7 +895,7 @@ async function runOwnLine($: EngineInterface) {
 async function notifyEarly($: EngineInterface, option: unknown, interactive: boolean) {
   if (!interactive) return
   const t = await $.clock.now()
-  const early = forecasts(await read($, limits), t, await read($, previous)).filter(runsOutEarly)
+  const early = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept)).filter(runsOutEarly)
   if (early.length === 0) return
   const w = await wordsFor($, option)
   const cas = await engineAtLeast($, STORE_CAS_SINCE)
@@ -1024,7 +1044,7 @@ type StatusLineEvent = { props: StatusLineProps }
 // before its reset; how far ahead and how much is used by the reset, for one
 // spent ahead of its time that still lasts; nothing for the rest.
 function hintOf(f: Forecast, t: number, w: Words) {
-  if (runsOutEarly(f)) return w.hintOut(labelOf(f, w), fmtClock(f.runsOutAt, t, w))
+  if (runsOutEarly(f)) return (f.sure === false ? w.hintOutMaybe : w.hintOut)(labelOf(f, w), fmtClock(f.runsOutAt, t, w))
   if (f.ahead >= 1) return w.hintAhead(labelOf(f, w), fmtPct(f.ahead, w), f.atReset === undefined ? undefined : fmtPct(f.atReset, w))
   return undefined
 }
@@ -1035,11 +1055,14 @@ function hintOf(f: Forecast, t: number, w: Words) {
 // reset comes back with the next reading.
 // The weekly window runs on its usual rate, over 72 hours (27.11: the recent
 // one made a run of work read as the whole week's pace).
-function forecasts(windows: readonly LimitWindow[], t: number, ended: readonly LimitWindow[] = []) {
+function forecasts(windows: readonly LimitWindow[], t: number, ended: readonly LimitWindow[] = [], weeks: readonly LimitWindow[] = []) {
   return Object.keys(WINDOWS)
     .map(kind => windows.find(w => w.kind === kind))
     .filter((w): w is LimitWindow => w !== undefined && w.resetsAt > t)
-    .map(w => forecastOf(w, t, w.kind === 'seven_day' ? usualRate(w, ended.find(p => p.kind === w.kind), t) : undefined))
+    .map(w => {
+      const prev = ended.find(p => p.kind === w.kind)
+      return w.kind === 'seven_day' ? forecastOf(w, t, usualRate(w, prev, t), { prev, weeks }) : forecastOf(w, t)
+    })
     .filter((f): f is Forecast => f !== undefined)
 }
 
@@ -1351,7 +1374,7 @@ export const register: Register = (on, options) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const t = await $.clock.now()
     const width = Math.max(30, e.props.bodyColumns)
-    const fs = forecasts(await read($, limits), t, await read($, previous))
+    const fs = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept))
     const weekly = await weekView($, t)
     const ledger = await read($, ledgerHours)
     const kNow = await read($, paceK)
@@ -1571,7 +1594,7 @@ export const register: Register = (on, options) => {
     if (e.props.isShellMode === true) return next(e)
     const t = await $.clock.now()
     const w = await wordsFor($, options.language)
-    const parts = forecasts(await read($, limits), t, await read($, previous))
+    const parts = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept))
       .map(f => hintOf(f, t, w))
       .filter((p): p is string => p !== undefined)
     if (parts.length === 0) return next(e)
@@ -1606,7 +1629,7 @@ export const register: Register = (on, options) => {
     const current = await read($, now)
     const needsCompact = (current?.ctx ?? 0) >= COMPACT_AT && !e.props.isWorking
     const t = await $.clock.now()
-    const warnings = forecasts(await read($, limits), t, await read($, previous)).filter(runsOutEarly)
+    const warnings = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept)).filter(runsOutEarly)
     // While a run is on: today's budget spent, or spent within 3 hours of such work.
     const pace = (await weekView($, t))?.run?.pace
     const budgetNear = pace?.toBudget !== undefined && pace.toBudget < 3 ? pace.toBudget : undefined
