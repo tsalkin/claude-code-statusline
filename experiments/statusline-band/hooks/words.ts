@@ -48,6 +48,8 @@ export type Words = {
   // The week's forecast says the limit runs out, its range's low edge does not
   // (pace-band 0.24, Sl-I3): likely, not certain.
   runsOutMaybe: (rate: string, from: string, at: string, before: string) => string
+  // The week's certain one: the rate a label, not a condition (editors, 15.12).
+  runsOutWeek: (rate: string, from: string, at: string, before: string) => string
   lasts: (rate: string, from: string, at: string, pct: string) => string
   // The week's: its figure is the forecast's (pace-band 0.24), not rate times time.
   lastsForecast: (rate: string, from: string, at: string, pct: string) => string
@@ -168,13 +170,14 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     rateRecent: span => `last ${span}`,
     rateWindow: 'average',
     runsOut: (rate, from, at, before) => `at ${rate}%/h (${from}) runs out ${at}, ${before} before reset`,
-    runsOutMaybe: (rate, from, at, before) => `at ${rate}%/h (${from}) the forecast runs out ${at}, ${before} before reset`,
+    runsOutMaybe: (rate, from, at, before) => `${rate}%/h (${from}): may run out ${at}, ${before} before reset`,
+    runsOutWeek: (rate, from, at, before) => `${rate}%/h (${from}): runs out ${at}, ${before} before reset`,
     lasts: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, ~${pct}% used by then`,
-    lastsForecast: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, forecast ~${pct}% used by then`,
+    lastsForecast: (rate, from, at, pct) => `${rate}%/h (${from}): lasts until reset ${at}, forecast ~${pct}% used by then`,
     rateUsual: 'last 3 days',
     range: (lo, hi) => ` · likely ${lo}–${hi}%`,
-    rangeToLimit: lo => ` · likely ${lo}% up to the limit`,
-    forecastSoon: span => `forecast in ${span}: the week's first day is too early to tell`,
+    rangeToLimit: lo => ` · likely ${lo}% to the limit`,
+    forecastSoon: span => `forecast in ${span}: too early to tell on the week's first day`,
     speedNow: (rate, ratio, allowance, since) => `now ${rate}%/h (${ratio}× the ${allowance}%/h allowance), working since ${since}`,
     speedUsd: (usd, since) => `now $${usd}/h (working since ${since}); switches to %/h once weekly usage rises by two points`,
     idle: allowance => `idle · allowance ${allowance}%/h`,
@@ -259,13 +262,14 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     rateRecent: span => `за ${span}`,
     rateWindow: 'среднее',
     runsOut: (rate, from, at, before) => `при ${rate} %/ч (${from}) кончится ${at}, на ${before} раньше сброса`,
-    runsOutMaybe: (rate, from, at, before) => `при ${rate} %/ч (${from}) по прогнозу кончится ${at}, на ${before} раньше сброса`,
+    runsOutMaybe: (rate, from, at, before) => `${rate} %/ч (${from}): может кончиться ${at}, на ${before} раньше сброса`,
+    runsOutWeek: (rate, from, at, before) => `${rate} %/ч (${from}): кончится ${at}, на ${before} раньше сброса`,
     lasts: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, будет ~${pct} %`,
-    lastsForecast: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, по прогнозу будет ~${pct} %`,
-    rateUsual: 'за 3 суток',
+    lastsForecast: (rate, from, at, pct) => `${rate} %/ч (${from}): хватит до сброса ${at}, по прогнозу будет ~${pct} %`,
+    rateUsual: 'за трое суток',
     range: (lo, hi) => ` · скорее всего ${lo}–${hi} %`,
     rangeToLimit: lo => ` · скорее всего от ${lo} % до лимита`,
-    forecastSoon: span => `прогноз появится через ${span}: в первые сутки недели рано судить`,
+    forecastSoon: span => `прогноз появится через ${span}: в первые сутки недели судить рано`,
     speedNow: (rate, ratio, allowance, since) => `сейчас ${rate} %/ч, ×${ratio} от допустимых ${allowance} %/ч (работа с ${since})`,
     speedUsd: (usd, since) => `сейчас ${usd} $/ч (работа с ${since}); проценты появятся, когда неделя сдвинется на 2 пункта`,
     idle: allowance => `сейчас работы нет · допустимо ${allowance} %/ч`,

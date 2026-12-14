@@ -480,7 +480,7 @@ function forecastWords(f: Forecast, t: number, w: Words) {
   // No range once even its low edge is past the limit: «runs out» says it all.
   const range = f.range === undefined || f.range[0] >= 100 ? '' : f.range[1] >= 100 ? w.rangeToLimit(fmtPct(f.range[0], w)) : w.range(fmtPct(f.range[0], w), fmtPct(f.range[1], w))
   if (f.runsOutAt !== undefined) {
-    const out = f.sure === false ? w.runsOutMaybe : w.runsOut
+    const out = f.g1 !== true ? w.runsOut : f.sure === false ? w.runsOutMaybe : w.runsOutWeek
     return `${out(rate, from, fmtClock(f.runsOutAt, t, w), fmtSpan(f.resetsAt - f.runsOutAt, w))}${range}`
   }
   const lasts = f.g1 === true ? w.lastsForecast : w.lasts
