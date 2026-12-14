@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-14 — CANI in /restart_ex
+
+**Signs.** Two refusals of `instrument-guard.py` (`--include=*.md` unquoted; a mask `types/claude-code/*.d.ts` with no match), one turn returned by `clear_advice.py` (`/clear` as the subject of the owner's bug, no advice), one failed `sed` on an empty number from `grep`. **Worked:** `worktree-new.sh` (gate green the first time), `test-one.sh` with `validate --strict` caught two stubs written from memory (`$.ui.close` absent on the test engine, the shape of `session.load`'s answer), `reverse-check.sh` after a commit. **Done:** memory `clear-advice-two-lines.md` and `zsh-glob-no-match-aborts.md` extended; letter `exchange/2026-12-14__claude-code-statusline__to__hub__cani-14-12.md` (pool `1910ecb2`): two ledger rows, step −1 marks to seven open entries; the guards' part is the hub's (H-219, `updatedInput`). BL-25 — the live check of 0.23.9.
+
 ## 2026-12-12 — pace-band 0.23.9: /pace keeps its figures across a /clear
 
 **Owner's report.** «/clear сбрасывает панель /pace и её надо перезапускать снова».
