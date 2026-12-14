@@ -49,6 +49,8 @@ export type Words = {
   // (pace-band 0.24, Sl-I3): likely, not certain.
   runsOutMaybe: (rate: string, from: string, at: string, before: string) => string
   lasts: (rate: string, from: string, at: string, pct: string) => string
+  // The week's: its figure is the forecast's (pace-band 0.24), not rate times time.
+  lastsForecast: (rate: string, from: string, at: string, pct: string) => string
   // The usual rate's source, the 72 hours (docs/PACE-SPEED-DESIGN.md), and where
   // use at the reset most likely falls: between two figures, or from one to the limit.
   rateUsual: string
@@ -167,7 +169,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     rateWindow: 'average',
     runsOut: (rate, from, at, before) => `at ${rate}%/h (${from}) runs out ${at}, ${before} before reset`,
     runsOutMaybe: (rate, from, at, before) => `at ${rate}%/h (${from}) the forecast runs out ${at}, ${before} before reset`,
-    lasts: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, forecast ~${pct}% used by then`,
+    lasts: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, ~${pct}% used by then`,
+    lastsForecast: (rate, from, at, pct) => `at ${rate}%/h (${from}) lasts to reset ${at}, forecast ~${pct}% used by then`,
     rateUsual: 'last 3 days',
     range: (lo, hi) => ` · likely ${lo}–${hi}%`,
     rangeToLimit: lo => ` · likely ${lo}% up to the limit`,
@@ -257,7 +260,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     rateWindow: 'среднее',
     runsOut: (rate, from, at, before) => `при ${rate} %/ч (${from}) кончится ${at}, на ${before} раньше сброса`,
     runsOutMaybe: (rate, from, at, before) => `при ${rate} %/ч (${from}) по прогнозу кончится ${at}, на ${before} раньше сброса`,
-    lasts: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, по прогнозу будет ~${pct} %`,
+    lasts: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, будет ~${pct} %`,
+    lastsForecast: (rate, from, at, pct) => `при ${rate} %/ч (${from}) хватит до сброса ${at}, по прогнозу будет ~${pct} %`,
     rateUsual: 'за 3 суток',
     range: (lo, hi) => ` · скорее всего ${lo}–${hi} %`,
     rangeToLimit: lo => ` · скорее всего от ${lo} % до лимита`,

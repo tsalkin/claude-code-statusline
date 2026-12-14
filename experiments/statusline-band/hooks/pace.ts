@@ -46,6 +46,8 @@ export type Forecast = {
   // The week's first day: no forecast until then (Sl-I3: a range 140 points wide
   // held the fact in 36 % of the first day's hours).
   soonAt?: number
+  // The week's forecast (weekForecast), not the rate times the time left.
+  g1?: true
   // Points a reset key gave back in the window (LimitWindow.returned).
   returned?: number
 }
@@ -503,7 +505,7 @@ function shapeOf(w: LimitWindow, prev: LimitWindow | undefined, now: number): nu
 
 function weekForecast(base: Forecast, w: LimitWindow, now: number, usual: Usual, left: number, prev: LimitWindow | undefined, weeks: readonly LimitWindow[]): Forecast {
   const span = WINDOWS[w.kind]!.ms
-  const withRate: Forecast = { ...base, ratePerHour: usual.perHour, rateFrom: usual.from }
+  const withRate: Forecast = { ...base, ratePerHour: usual.perHour, rateFrom: usual.from, g1: true }
   const start = w.resetsAt - span
   if (now - start < FIRST_DAY) return { ...withRate, soonAt: start + FIRST_DAY }
   const returned = returnedOf(w)

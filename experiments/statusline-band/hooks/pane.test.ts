@@ -17,6 +17,20 @@ const SURFACES = ['terminal', 'desktop'] as const
 // The weekly window half gone at 48, 2 points in reserve; 1 point in its first
 // 12 hours, so 47 in the last 72: 0.65 an hour, the 52 left run out in 79.7 h,
 // before the reset in 84.
+// A weekly window read every hour from its start to `upTo` at `rate` points an
+// hour (pace-band 0.24: the weeks kept give the forecast its range).
+const WEEK_MS = 168 * HOUR
+function steadyWeek(resetsAt: number, rate: number, upTo = resetsAt) {
+  const points = []
+  for (let t = resetsAt - WEEK_MS; t <= upTo; t += HOUR) points.push({ t, used: Math.round(((t - resetsAt + WEEK_MS) / HOUR) * rate * 1000) / 1000 })
+  return { kind: 'seven_day', used: points[points.length - 1]!.used, resetsAt, points }
+}
+// Two steady weeks before, this one spending faster: even the range's low edge runs out.
+const weekSurelyOut = {
+  'pace:seven_day': steadyWeek(NOW + 84 * HOUR, 60 / 84, NOW - HOUR),
+  'pace:seven_day:prev': steadyWeek(NOW + 84 * HOUR - WEEK_MS, 0.5),
+  'pace:seven_day:weeks': [steadyWeek(NOW + 84 * HOUR - 2 * WEEK_MS, 0.5)],
+}
 const weekInReserve = { 'pace:seven_day': { kind: 'seven_day', used: 46, resetsAt: NOW + 84 * HOUR, points: [{ t: NOW - 84 * HOUR, used: 0 }, { t: NOW - 72 * HOUR, used: 1 }, { t: NOW - HOUR, used: 46 }] } }
 const OUT_WEEK = NOW + (52 / (47 / 72)) * HOUR
 
@@ -123,6 +137,22 @@ describe('pace pane', () => {
       engine(on, weekInReserve)
       await $.session.measure(reading(40, 48))
       expect(await colorOf(await pane($), /\(last 3 days\) the forecast runs out/)).toBe(PACE_COLORS.caution)
+    })
+
+    test(`${surface}: the week runs out even at its range's low edge: «runs out», no range after it`, async ($, on) => {
+      engine(on, weekSurelyOut)
+      on('session.start', () => ({ cwd: '/work' }))
+      on('ui.status', () => ({ value: undefined }))
+      on('command.register', (_$, e) => ({ value: { command: e.name } }))
+      on('session.usage', () => ({ value: { context: { window: 1_000_000, percent: 20 }, rateLimits: [], startedAt: NOW - HOUR } }))
+      await $.session.start({ cwd: '/work', surface: null, isInteractive: true })
+      await $.session.measure(reading(40, 60))
+      const shown = await texts(await pane($))
+      expect(shown).toContain('(last 3 days) runs out')
+      expect(shown).not.toContain('the forecast runs out')
+      expect(shown).not.toContain('likely')
+      // The 5-hour window keeps its words: its figure is still rate times time.
+      expect(shown).toMatch(/\(last 1h\) lasts to reset [^|]*, ~\d+% used by then/)
     })
 
     test(`${surface}: the weekly limit behind pace lasts to its reset`, async ($, on) => {

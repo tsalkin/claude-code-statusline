@@ -477,12 +477,14 @@ function forecastWords(f: Forecast, t: number, w: Words) {
   if (f.ratePerHour === undefined) return w.noForecast
   const from = f.rateFrom === 'recent' ? w.rateRecent(fmtSpan(t - (f.rateSince ?? t), w)) : f.rateFrom === 'usual' ? w.rateUsual : w.rateWindow
   const rate = fmtRate(f.ratePerHour, w)
-  const range = f.range === undefined ? '' : f.range[1] >= 100 ? w.rangeToLimit(fmtPct(f.range[0], w)) : w.range(fmtPct(f.range[0], w), fmtPct(f.range[1], w))
+  // No range once even its low edge is past the limit: «runs out» says it all.
+  const range = f.range === undefined || f.range[0] >= 100 ? '' : f.range[1] >= 100 ? w.rangeToLimit(fmtPct(f.range[0], w)) : w.range(fmtPct(f.range[0], w), fmtPct(f.range[1], w))
   if (f.runsOutAt !== undefined) {
     const out = f.sure === false ? w.runsOutMaybe : w.runsOut
     return `${out(rate, from, fmtClock(f.runsOutAt, t, w), fmtSpan(f.resetsAt - f.runsOutAt, w))}${range}`
   }
-  return `${w.lasts(rate, from, fmtClock(f.resetsAt, t, w), fmtPct(f.atReset ?? f.used, w))}${range}`
+  const lasts = f.g1 === true ? w.lastsForecast : w.lasts
+  return `${lasts(rate, from, fmtClock(f.resetsAt, t, w), fmtPct(f.atReset ?? f.used, w))}${range}`
 }
 
 function labelOf(f: Forecast, w: Words) {
