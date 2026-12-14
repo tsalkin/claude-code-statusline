@@ -31,7 +31,7 @@ Analysis scripts and data: the session scratchpad `pace/` (`extract.py`, `analyz
 
 ## Prior-art (27.11)
 
-- [ccburn](https://github.com/mscharley/ccburn): burn rate by linear regression over the `rate_limits` readings, time until 100%, burn-up charts in the terminal. Takes: the burn-up chart against the even line. Avoids: a time to 100% only — at whole-percent readings a regression lags a run by a tick.
+- [ccburn](https://github.com/JuanjoFuchs/ccburn): burn rate by linear regression over the `rate_limits` readings, time until 100%, burn-up charts in the terminal. Takes: the burn-up chart against the even line. Avoids: a time to 100% only — at whole-percent readings a regression lags a run by a tick.
 - [claude-pace](https://github.com/Astro-Han/claude-pace), `headroom` (least squares over 90 min; `docs/PRIOR-ART.md`): pace against the window's time; the 90-min horizon is the one the backtest above rejects for the week.
 - None found shows the time until the even line is crossed (overspend), a daily budget, or speed by work run.
 
