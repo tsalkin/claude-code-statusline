@@ -864,6 +864,15 @@ else
     fail=$((fail + 1))
 fi
 
+# The spend archive (BL-26, «2864 Б»): one row per priced response, a growing one kept at its
+# largest, agents included, no message text, a second run adds nothing.
+if out=$(python3 -I "$REPO/scripts/spend-archive.py" --self-test 2>&1); then
+    [ "$UPDATE" = "1" ] || echo "ok       spend-archive"; pass=$((pass + 1))
+else
+    echo "FAIL     spend-archive: $out"
+    fail=$((fail + 1))
+fi
+
 # The backlog carries into the dashboard's slice: every row parses, every open row has
 # an urgency P0–P3 (hub letter «2516 А», 11.12). A bad row is red here, not a ⚠ on the page.
 if out=$(python3 "$REPO/scripts/backlog-slice.py" --check 2>&1); then
