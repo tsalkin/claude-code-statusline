@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-15 — Claude Code 2.1.347: gate green before the push (owner 3008 Б)
+
+The owner chose the gate on the newest build before the push of 0.24.2 («3008 Б»). `scripts/version-gate.sh 2.1.347 2.1.346` under `nice -n 20`: line 109/109, pace-band 428/428 and report-check 11/11 on both binaries, `validate --strict` and `tsc` clean; 35 s wall. `mod-api-diff.py 2.1.346 2.1.347`: 0 changed declaration lines. Notes that touch us: `/cost` and the status line no longer report a false cache miss after the advisor; mods: messages a compaction hook removed no longer come back on resume; `SessionStart` messages show after `/clear` again. Nothing to change in the line or the mods.
+
 ## 2026-12-15 — pace-band 0.24: the week's forecast by Sl-I3 (owner 2863 Б, 2864 Б, 2886 А, 2895 А)
 
 **What led here.** WantMore 14.12 (pool `research/wantmore/claude-code-statusline/2026-12-14_v6.md`): four studies in stages, the owner's stress on strong models. «2864 Б»: first the spend archive, then Sl-I1 on it.
