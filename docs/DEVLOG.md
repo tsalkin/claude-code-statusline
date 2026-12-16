@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-16 — Claude Code 2.1.348: gate green; the new install path broke the census
+
+`scripts/version-gate.sh 2.1.348 2.1.347` under `nice -n 20`: line 109/109, pace-band 428/428 and report-check 11/11 on both binaries, `validate --strict` clean. `check-engine.sh 2.1.348`: statusLine, subagentStatusLine, AgentRow all ok. `mod-api-diff.py 2.1.347 2.1.348`: 19 changed declaration lines — `isFocused?` on the band (`AbovePrompt`) and its rows (true while the band holds the keyboard), `ui.offer` gains `kind: 'suggestion'` and `place: 'prompt'` (it now fires before a prompt suggestion; the mod hooks no `ui.offer`, so nothing changes for us), `attachments` on `UserPromptSubmit`, MCP tool inputs drop cancelling arguments. Notes that touch the line: stopping a status line on macOS no longer can kill an unrelated process that reused its PID.
+
+**What bit us.** From 2.1.347 the installer puts the binary in `versions/bundles/<v>@<hash>/claude.app/Contents/MacOS/claude`, and `versions/<v>` is only a symlink to it. A running session holds the bundle path open, so `scripts/fleet-versions.sh` (grep `versions/[0-9]…`) found no session at all and went red on its own one. Fixed: `versions/(bundles/)?<v>`; the census now reads 15 sessions — 10 on 2.1.347, 5 on 2.1.348. The gate, `check-engine.sh` and `mod-api-diff.py` call `versions/<v>`, which the symlink still serves. The same pattern sits in the hub's `~/.claude/hooks/version-gate.py` (`versions/(\d+\.\d+\.\d+)` against `lsof` and `realpath(~/.local/bin/claude)`): both now miss, so it has been silent for every session since 2.1.347 landed (15.12 03:56), the floor check included — checked by running it with `VG_RUNNING=2.1.347`: no output. The hook is the hub's; told it by letter.
+
 ## 2026-12-15 — Claude Code 2.1.347: gate green before the push (owner 3008 Б)
 
 The owner chose the gate on the newest build before the push of 0.24.2 («3008 Б»). `scripts/version-gate.sh 2.1.347 2.1.346` under `nice -n 20`: line 109/109, pace-band 428/428 and report-check 11/11 on both binaries, `validate --strict` and `tsc` clean; 35 s wall. `mod-api-diff.py 2.1.346 2.1.347`: 0 changed declaration lines. Notes that touch us: `/cost` and the status line no longer report a false cache miss after the advisor; mods: messages a compaction hook removed no longer come back on resume; `SessionStart` messages show after `/clear` again. Nothing to change in the line or the mods.

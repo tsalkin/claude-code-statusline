@@ -21,7 +21,9 @@ done
 total=0
 lines=""
 for pid in $(ps -axo pid=,comm= | awk '{n=$2; sub(/.*\//,"",n)} n=="claude" || n ~ /^2\.1\.[0-9]+$/ {print $1}'); do
-    v=$(lsof -p "$pid" -Fn 2>/dev/null | grep -m1 -o 'versions/[0-9][0-9.]*' | cut -d/ -f2)
+    # 2.1.346 and older: versions/<v>; from 2.1.347 the binary runs from
+    # versions/bundles/<v>@<hash>/claude.app/... (versions/<v> is a symlink).
+    v=$(lsof -p "$pid" -Fn 2>/dev/null | grep -m1 -o -E 'versions/(bundles/)?[0-9][0-9.]*' | sed -E 's#^versions/(bundles/)?##')
     [ -n "$v" ] || continue
     total=$((total + 1))
     lines="$lines$v"$'\n'
