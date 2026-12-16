@@ -2,6 +2,14 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-17 — after the 16.12 reset: the weeks kept, key № 2 read (BL-1, BL-27)
+
+**Weeks kept (BL-27, live).** `pace:seven_day:weeks` in the store holds two windows: 09.12 12:00 (473 points, 02.12 12:07 … 09.12 11:41, `returned` 99) and 16.12 12:00 (500 points, 09.12 12:01 … 16.12 11:58, `returned` 99, `keys` with one entry). The current window starts 16.12 12:00, 15 % by 17.12 03:39. So the sessions on 0.24.x wrote both at the reset; nothing to restore from `docs/research/sl-i1/points-snapshot.json`.
+
+**Key № 2 (BL-1, closed).** One journal entry: 14.12 11:56:51 GMT+8, `from 99 → to 0`, `by` session `ed729f87…` (fabrika-kontenta). `returned` is 99, not about 198, and no `held` entry: observation 2 did not happen. That session's transcript runs from 13.12 16:38 UTC with hundreds of entries in the half-hour around the key, so it was not a session just resumed with no turn of its own: observation 1 did not happen. Both stay possible by the code (DEVLOG 08.12); two real keys gave two single falls. The history before the key reads below 0 (down to −99) — that is the shift by `returned`, by design (`pace.ts:103`).
+
+**Spend archive** run after the reset: 24 092 new responses (14.12 16:55 … 16.12 19:40 UTC) from 1816 transcripts.
+
 ## 2026-12-16 — Claude Code 2.1.348: gate green; the new install path broke the census
 
 `scripts/version-gate.sh 2.1.348 2.1.347` under `nice -n 20`: line 109/109, pace-band 428/428 and report-check 11/11 on both binaries, `validate --strict` clean. `check-engine.sh 2.1.348`: statusLine, subagentStatusLine, AgentRow all ok. `mod-api-diff.py 2.1.347 2.1.348`: 19 changed declaration lines — `isFocused?` on the band (`AbovePrompt`) and its rows (true while the band holds the keyboard), `ui.offer` gains `kind: 'suggestion'` and `place: 'prompt'` (it now fires before a prompt suggestion; the mod hooks no `ui.offer`, so nothing changes for us), `attachments` on `UserPromptSubmit`, MCP tool inputs drop cancelling arguments. Notes that touch the line: stopping a status line on macOS no longer can kill an unrelated process that reused its PID.
