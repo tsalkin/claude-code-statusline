@@ -2,6 +2,14 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-17 — Claude Code 2.1.349: notes read, gate waits for memory
+
+`mod-api-diff.py 2.1.348 2.1.349`: 0 changed declaration lines. `check-engine.sh 2.1.349`: statusLine, subagentStatusLine, AgentRow ok. The full gate is not run: about 220 MB free, swap 18 053 of 19 456 MB.
+
+Notes that touch us (`~/.claude/cache/changelog.md`, lines): 35 — `claude plugin test` lost the end of a long report (our gate reads the exit code and `tail -3`; the 428/428 totals were visible before); 36 — `plugin validate` warns on a marketplace `hooks` path or array (our three entries have no `hooks`); 62 — project `enabledPlugins` no longer load uninstalled plugins (the owner loads pace-band by `CLAUDE_CODE_PLUGIN_DIRS`); 14 — written `\uXXXX` escapes were turned into characters: the history since 15.10 has no edit where an escape vanished for its character, and no raw control bytes are tracked; 50 — a MacBook with its lid closed resent a long request at each wake and ate the limit overnight (the owner's Mac is Mac16,8): may have shaped past weeks' night points — BL-33.
+
+To the hub by letter (`exchange/2026-12-17__claude-code-statusline__to__hub__cc-2-1-349-flot.md`, pool `42649650`): the lid bug with 14 of 15 sessions below 2.1.349, the subagent cap 20 → 64 with swap at 93 %, `PostToolUse` and backgrounded `sleep` against `hidden-error-empty-hint.py`, the `\u` escapes for a fleet sweep, the reliability fixes. `--mark` is the hub's.
+
 ## 2026-12-17 — after the 16.12 reset: the weeks kept, key № 2 read (BL-1, BL-27)
 
 **Weeks kept (BL-27, live).** `pace:seven_day:weeks` in the store holds two windows: 09.12 12:00 (473 points, 02.12 12:07 … 09.12 11:41, `returned` 99) and 16.12 12:00 (500 points, 09.12 12:01 … 16.12 11:58, `returned` 99, `keys` with one entry). The current window starts 16.12 12:00, 15 % by 17.12 03:39. So the sessions on 0.24.x wrote both at the reset; nothing to restore from `docs/research/sl-i1/points-snapshot.json`.
