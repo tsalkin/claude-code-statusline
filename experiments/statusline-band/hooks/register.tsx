@@ -11,6 +11,8 @@ import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
 import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
+import { CREDITS_KEY, creditsText, creditsView, expandPath, parseCreditArgs, parseJournal, parseReading } from './credits'
+import type { CreditReading, SpendRow } from './credits'
 import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
 import type { SharedUpdate } from './shared'
 import { WORDS, langFrom } from './words'
@@ -58,6 +60,9 @@ const claudeLang = atom({ plugin: 'pace-band', key: 'claudeLang' } as const, nul
 const fleet = atom({ plugin: 'pace-band', key: 'fleet' } as const, null)
 // The week by project as /pace last read it from $.store (projects.ts).
 const weekProjects = atom({ plugin: 'pace-band', key: 'weekProjects' } as const, null)
+// API credits as /pace last read them (credits.ts): the reading from $.store,
+// and the journals' rows, or none when no journal is named.
+const creditsNow = atom({ plugin: 'pace-band', key: 'credits' } as const, null)
 // This session's cost when last counted, and the project it counts for: the
 // root at its first reading, so a later worktree move keeps the project's name.
 // In the session's state, not the module: a reload of the code keeps it, and
@@ -608,6 +613,100 @@ async function loadProjects($: EngineInterface) {
   }
 }
 
+// --- API credits (credits.ts) ------------------------------------------------
+
+// The journals the option `creditJournals` names: files of JSON lines, or
+// folders whose *.jsonl files are read. Set by register.
+let creditPaths: readonly string[] = []
+const CREDITS_EVERY = 5 * 60_000
+let creditsAt = -Infinity
+
+function creditPathsOf(option: unknown): readonly string[] {
+  if (Array.isArray(option)) return option.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+  return typeof option === 'string' && option.trim() !== '' ? [option] : []
+}
+
+// Every row of the named journals; a path that is missing or refuses a read is
+// left out alone. Undefined when none is named.
+async function readJournals($: EngineInterface): Promise<SpendRow[] | undefined> {
+  if (creditPaths.length === 0) return undefined
+  const home = (await $.env.get('HOME')) ?? undefined
+  const rows: SpendRow[] = []
+  for (const given of creditPaths) {
+    const path = expandPath(given, home)
+    if (path === undefined) continue
+    try {
+      const kind = (await $.fs.stat(path)).kind
+      const files =
+        kind === 'dir'
+          ? (await $.fs.list(path)).filter(e => e.kind === 'file' && e.name.endsWith('.jsonl')).map(e => `${path.replace(/[\\/]+$/, '')}/${e.name}`)
+          : kind === 'file'
+            ? [path]
+            : []
+      for (const file of files) {
+        try {
+          rows.push(...parseJournal(await $.fs.read(file)))
+        } catch {
+          // Over 4 MiB or unreadable: this file is left out.
+        }
+      }
+    } catch {
+      // No such path.
+    }
+  }
+  return rows
+}
+
+// The reading, at every call (one $.store read); the journals at most every
+// 5 minutes, or when forced (/pace opening, a new reading).
+async function loadCredits($: EngineInterface, force = false) {
+  try {
+    const reading = parseReading(await $.store.get(CREDITS_KEY))
+    if (reading === undefined) {
+      if ((await read($, creditsNow)) !== null) await update($, creditsNow, () => null)
+      return
+    }
+    const t = await $.clock.now()
+    const kept = await read($, creditsNow)
+    let rows = kept?.rows
+    if (force || kept === null || t - creditsAt >= CREDITS_EVERY) {
+      creditsAt = t
+      rows = await readJournals($)
+    }
+    await update($, creditsNow, () => (rows === undefined ? { reading } : { reading, rows }))
+  } catch {
+    // A store that refuses: /pace goes without the section.
+  }
+}
+
+// /pace credits …: record, remove or show the reading. Its answer as text.
+async function creditsCommand($: EngineInterface, words: readonly string[], w: Words): Promise<string> {
+  const t = await $.clock.now()
+  const args = parseCreditArgs(words, t)
+  if (args === undefined) return w.creditsUsage
+  try {
+    if ('off' in args) {
+      await $.store.delete(CREDITS_KEY)
+      await update($, creditsNow, () => null)
+      return w.creditsOff
+    }
+    if ('usd' in args) {
+      const reading: CreditReading = args.expires === undefined ? { v: 1, usd: args.usd, at: t } : { v: 1, usd: args.usd, at: t, expires: args.expires }
+      await $.store.set(CREDITS_KEY, reading)
+      await loadCredits($, true)
+      const e = args.expires === undefined ? undefined : new Date(args.expires)
+      return w.creditsSet(fmtUsd(args.usd, w), e === undefined ? undefined : w.date(e.getUTCDate(), e.getUTCMonth() + 1))
+    }
+    await loadCredits($, true)
+    const kept = await read($, creditsNow)
+    if (kept === null) return w.creditsNone
+    const text = creditsText(creditsView(kept.reading, kept.rows, t), t, w, n => fmtUsd(n, w), ms => fmtSpan(ms, w))
+    return [text.head.replace(/\s{2,}/, ': '), ...text.rows].join(' · ')
+  } catch (err) {
+    return w.creditsRefused(err instanceof Error ? err.message : String(err))
+  }
+}
+
 // --- The fleet: this session's record, and every session's for /pace. -------
 
 // This session's record as last written; kept by the module, like `interactive`.
@@ -979,6 +1078,7 @@ async function refreshNow($: EngineInterface) {
   await keepPane($)
   await loadLimits($)
   await freshFleet($)
+  if (await read($, paneOpen)) await loadCredits($)
   await measureK($)
   await writeSpeed($)
   await writeWeek($)
@@ -1026,6 +1126,7 @@ async function openPane($: EngineInterface, columns: number) {
   await loadContext($, columns)
   await loadFleet($)
   await loadProjects($)
+  await loadCredits($, true)
   await $.ui.open({ id: PANE, title: 'pace' })
   await update($, paneOpen, () => true)
   paneShown = true
@@ -1140,6 +1241,7 @@ async function noteModel($: EngineInterface, id: string, model: string, announce
 }
 
 export const register: Register = (on, options) => {
+  creditPaths = creditPathsOf(options.creditJournals)
   // A headless run (claude -p, a scripted session) shows no line, so it writes
   // no file for one. Kept by the module, not in $.state: a /clear starts the
   // session's state over under a new id and raises no session.start, while the
@@ -1304,7 +1406,10 @@ export const register: Register = (on, options) => {
       await recordProjects($)
     }
     // Other sessions' spend too, while /pace is open.
-    if (await read($, paneOpen)) await loadProjects($)
+    if (await read($, paneOpen)) {
+      await loadProjects($)
+      await loadCredits($)
+    }
     await loadLedger($, ledgerOn(options.ledger))
     await freshFleet($)
     if (e.changed.includes('rateLimits')) await measureK($)
@@ -1317,6 +1422,13 @@ export const register: Register = (on, options) => {
   on('command.run', { command: 'pace' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
     const columns = e.presentation.columns ?? 100
+    // /pace credits …: the API credits, a command of its own (credits.ts).
+    const words = arg.split(/\s+/)
+    if (words[0] === 'credits') {
+      const text = await creditsCommand($, words.slice(1), await wordsFor($, options.language))
+      if (!(await read($, paneOpen))) await openPane($, columns)
+      return { text }
+    }
     if (arg !== '') {
       const parsed = paceArgs(arg)
       if (parsed === undefined) return { text: (await wordsFor($, options.language)).languageUsage }
@@ -1575,12 +1687,32 @@ export const register: Register = (on, options) => {
             <Text key="projects-gap"> </Text>,
           ]
 
+    // API credits (owner «3154 Г»): only once a reading was typed.
+    const credits = await read($, creditsNow)
+    const creditLines =
+      credits === null ? undefined : creditsText(creditsView(credits.reading, credits.rows, t), t, w, n => fmtUsd(n, w), ms => fmtSpan(ms, w))
+    const creditRows =
+      creditLines === undefined
+        ? []
+        : [
+            <Text key="credits-head" weight="semibold" wrap="truncate-end">
+              {creditLines.head}
+            </Text>,
+            ...creditLines.rows.map((r, i) => (
+              <Text key={`credits-${i}`} dimColor wrap="truncate-end">
+                {`   ${r}`}
+              </Text>
+            )),
+            <Text key="credits-gap"> </Text>,
+          ]
+
     return (
       <Box flexDirection="column">
         {limitRows.length > 0 ? limitRows : [<Text key="no-limits" dimColor>{w.noLimits}</Text>]}
         <Text key="gap"> </Text>
         {fleetRows}
         {projectRows}
+        {creditRows}
         {agentRows}
         {contextRows}
       </Box>

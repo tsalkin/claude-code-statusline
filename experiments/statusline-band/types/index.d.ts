@@ -87,6 +87,14 @@ export type TurnAgent = { id: string; type: string; description: string; name?: 
 // counted from `since`.
 export type WeekProjects = { v: 1; resetsAt: number; since: number; usd: Record<string, number> }
 
+// API credits as /pace last read them (hooks/credits.ts): the reading typed
+// with /pace credits, in $.store under `pace:credits`, and the rows of the
+// journals the option `creditJournals` names (none when it names none).
+export type CreditsNow = {
+  reading: { v: 1; usd: number; at: number; expires?: number }
+  rows?: { at: number; usd: number }[]
+}
+
 // This session's cost when it last counted for the week by project, and the
 // project it counts for (hooks/projects.ts, `spendOf`).
 export type Counted = { id: string; last: number; project: string }
@@ -110,6 +118,7 @@ declare module 'claude-code' {
       claudeLang: 'en' | 'ru' | null
       fleet: FleetView | null
       weekProjects: WeekProjects | null
+      credits: CreditsNow | null
       counted: Counted | null
       turnAgents: TurnAgent[]
       turnText: string | null

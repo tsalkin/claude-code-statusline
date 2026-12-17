@@ -148,9 +148,30 @@ export type Words = {
   refreshSet: (seconds: string) => string
   refreshOff: string
   refreshRefused: (reason: string) => string
-  // How to use /pace: the pane, the language, the refresh.
+  // How to use /pace: the pane, the language, the refresh, the credits.
   languageUsage: string
+  // API credits in /pace (credits.ts, owner «3154 Г»): what is left, the
+  // reading it comes from and its age, the spend after it by the journals, the
+  // expiry, and the daily spend that uses them all by then.
+  creditsHead: (usd: string) => string
+  creditsReading: (usd: string, ago: string) => string
+  creditsSpent: (usd: string) => string
+  creditsNoJournals: string
+  creditsExpires: (date: string, left: string) => string
+  creditsPerDay: (usd: string) => string
+  creditsExpired: string
+  // What /pace credits answers: set, removed, none yet, refused, how to use it.
+  creditsSet: (usd: string, date?: string) => string
+  creditsOff: string
+  creditsNone: string
+  creditsRefused: (reason: string) => string
+  creditsUsage: string
+  // A day of a month (1–12), as the pane writes a date.
+  date: (day: number, month: number) => string
 }
+
+const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const RU_MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 
 export const WORDS: Readonly<Record<Lang, Words>> = {
   en: {
@@ -243,7 +264,21 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     refreshOff: 'The band and /pace refresh only on Claude Code\'s events',
     refreshRefused: reason => `Refresh not changed: ${reason}`,
     languageUsage:
-      '/pace opens or closes the pane; /pace en, /pace ru or /pace auto sets the language of the status line and /pace; /pace 5 to /pace 3600 refreshes the band and /pace every so many seconds while the session is idle, /pace 0 turns that off; both at once in either order, as /pace en 20',
+      '/pace opens or closes the pane; /pace en, /pace ru or /pace auto sets the language of the status line and /pace; /pace 5 to /pace 3600 refreshes the band and /pace every so many seconds while the session is idle, /pace 0 turns that off; both at once in either order, as /pace en 20; /pace credits <dollars> [DD.MM] records your API credit balance from Claude Console',
+    creditsHead: usd => `API credits  ≈ ${usd} left`,
+    creditsReading: (usd, ago) => `Console showed ${usd} ${ago}`,
+    creditsSpent: usd => `${usd} spent since, by the journals`,
+    creditsNoJournals: 'no spend journals set: shown as entered',
+    creditsExpires: (date, left) => `expire ${date}, in ${left}`,
+    creditsPerDay: usd => `to use them all ≈ ${usd} a day`,
+    creditsExpired: 'API credits: the reading is from the last cycle, enter a new one: /pace credits <dollars> [DD.MM]',
+    creditsSet: (usd, date) => `API credits: ${usd} as Console shows them${date === undefined ? '' : `, expire ${date}`}`,
+    creditsOff: 'API credits removed from /pace',
+    creditsNone: 'No API credits in /pace yet: /pace credits <dollars> [DD.MM] records the balance from Claude Console (Billing) and the day they expire',
+    creditsRefused: reason => `API credits not recorded: ${reason}`,
+    creditsUsage:
+      '/pace credits <dollars> [DD.MM] records the API credit balance Claude Console shows (Billing) and the day the credits expire; /pace credits shows it; /pace credits off removes it. The spend after the reading is counted from the journals named in the option creditJournals',
+    date: (day, month) => `${EN_MONTHS[month - 1]} ${day}`,
   },
   ru: {
     d: 'д',
@@ -344,6 +379,20 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     refreshOff: 'Полоса и /pace обновляются только по событиям Claude Code',
     refreshRefused: reason => `Обновление не изменено: ${reason}`,
     languageUsage:
-      '/pace открывает и закрывает панель; /pace en, /pace ru или /pace auto задаёт язык строки статуса и /pace; /pace 5…3600 — обновлять полосу и /pace каждые столько секунд, пока сессия простаивает, /pace 0 — не обновлять; оба сразу в любом порядке, как /pace ru 20',
+      '/pace открывает и закрывает панель; /pace en, /pace ru или /pace auto задаёт язык строки статуса и /pace; /pace 5…3600 — обновлять полосу и /pace каждые столько секунд, пока сессия простаивает, /pace 0 — не обновлять; оба сразу в любом порядке, как /pace ru 20; /pace credits <сумма> [ДД.ММ] — записать остаток кредитов API из Claude Console',
+    creditsHead: usd => `кредиты API  осталось ≈ ${usd}`,
+    creditsReading: (usd, ago) => `по Console ${usd} ${ago}`,
+    creditsSpent: usd => `потрачено после: ${usd} по журналам`,
+    creditsNoJournals: 'журналы трат не заданы — как введено',
+    creditsExpires: (date, left) => `сгорят ${date}, через ${left}`,
+    creditsPerDay: usd => `чтобы израсходовать всё — ≈ ${usd} в день`,
+    creditsExpired: 'кредиты API: показание прошлого цикла — введите новое: /pace credits <сумма> [ДД.ММ]',
+    creditsSet: (usd, date) => `Кредиты API: ${usd} по Console${date === undefined ? '' : `, сгорят ${date}`}`,
+    creditsOff: 'Кредиты API убраны из /pace',
+    creditsNone: 'Кредитов API в /pace пока нет: /pace credits <сумма> [ДД.ММ] — остаток со страницы Billing в Claude Console и день, когда они сгорят',
+    creditsRefused: reason => `Кредиты API не записаны: ${reason}`,
+    creditsUsage:
+      '/pace credits <сумма> [ДД.ММ] — записать остаток кредитов API со страницы Billing в Claude Console и день, когда они сгорят; /pace credits — показать; /pace credits off — убрать. Траты после показания считаются по журналам из настройки creditJournals',
+    date: (day, month) => `${day} ${RU_MONTHS[month - 1]}`,
   },
 }
