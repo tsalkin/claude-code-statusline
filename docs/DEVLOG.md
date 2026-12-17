@@ -2,6 +2,11 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-18 — Claude Code 2.1.352 read; letter to the hub
+
+- **Our project.** Mod API 2.1.351 → 2.1.352: 0 changed lines; `check-engine.sh 2.1.352` ok; nothing about the status line, `AgentRow` or mods. Nothing to use. The full gate is not run: swap 16 865 of 17 408 MB, 14 sessions; run it when memory frees up.
+- **For the fleet** (owner's request, letter `cc-2-1-352-flot`, pool `609ac38d`, knock sent): `claude -p` returned only the tail of the answer or nothing (33 of 39 code files in the fleet read its text output; `fable-window.py` is safe through stream-json, H-047); Workflow restarted from the beginning after a limit reset; Esc after a command started told Claude it was rejected (work done twice); a message after `/clear` was lost; sign-outs from short `claude -p` runs. Useful: deny/ask rules on one MCP parameter. `--mark` is the hub's.
+
 ## 2026-12-17 — pace-band 0.25.0: API credits in `/pace` (BL-36)
 
 - **What.** `/pace credits <dollars> [DD.MM]` keeps the owner's Console reading in `$.store` (`pace:credits`, shared by every session); `/pace` shows what is left after the spend the journals in the new option `creditJournals` record since (JSON lines with `at` and `cost_usd`, files or folders of `*.jsonl`), the reading's age, the expiry, and the daily spend that uses them all. No journals: the reading as typed, said so. Past the expiry: asks for a new reading. `/pace credits` says it in one line, `off` removes it. Code in `hooks/credits.ts`, 20 tests in `credits.test.ts`; main at `0f6db46`, gate green on 2.1.351/2.1.350 (448 tests); reverse check: counting spend from before the reading turns 4 tests red.
