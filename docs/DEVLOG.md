@@ -2,6 +2,15 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-17 — pace-band 0.25.0: API credits in `/pace` (BL-36)
+
+- **What.** `/pace credits <dollars> [DD.MM]` keeps the owner's Console reading in `$.store` (`pace:credits`, shared by every session); `/pace` shows what is left after the spend the journals in the new option `creditJournals` record since (JSON lines with `at` and `cost_usd`, files or folders of `*.jsonl`), the reading's age, the expiry, and the daily spend that uses them all. No journals: the reading as typed, said so. Past the expiry: asks for a new reading. `/pace credits` says it in one line, `off` removes it. Code in `hooks/credits.ts`, 20 tests in `credits.test.ts`; main at `0f6db46`, gate green on 2.1.351/2.1.350 (448 tests); reverse check: counting spend from before the reading turns 4 tests red.
+- **Found by the tests.** With the two words in free order, `09.01` alone recorded $9.01: `12.05` is both money and a date. The order is now fixed: dollars first, date second. Date = 00:00 UTC of the day (Console's dates; the owner's 08:00 GMT+8 on the 9th).
+- **Manifest.** `userConfig` takes `"type": "string", "multiple": true` (a probe: `validate --strict` accepts it and refuses an unknown key `multiplex`), so `creditJournals` is a list.
+- **Words.** `korrektura.py` caught Я-85 in «500,00 $ 3д назад» (read as «$ 3»): the Russian row is now «по Console 3д назад: 500,00 $». Letter to Redaktsiya `kredity-api-0-25` (pool `94b882db`), no knock: their session idle 11 h (the 3153 В rule on waking).
+- **The owner's setup** (the owner's step, not the session's): type the reading; to count spend, set `creditJournals` to `~/Tsalkin-Project/ops/sdk-runs/ledger.jsonl` and `~/.claude/shared/dashboard/api-spend`.
+- Slip: one python script edited `words.ts` and `credits.test.ts` together in the worktree (the project's guard lives in the main folder's settings, not the scratchpad's): both edits landed; the rule is `sub-all.py`.
+
 ## 2026-12-17 — limit weights for the hub; BL-36 designed; CANI 17.12-б
 
 - **Weights to the hub** (letter `vesa-limita-v-pribor`, closed, pool `1f7dc7cb`): `scripts/limit-weights.py` (`e712a01`) — a response to points of the week by three prices (non-Fable 14.1, Fable 7.6, cache read 271.7 $/point), self-test on three real responses; one price for all gives 2× / 0.27× / 0.5× of them. The hub's tool reads the first line of each response: checked, usage is the same on every line of a finished response (10 544 responses). Weights again after 23.12 and 30.12 (RESUME, Next 3).
