@@ -873,6 +873,15 @@ else
     fail=$((fail + 1))
 fi
 
+# Edits to several files are all or nothing (CANI 17.12): a missing anchor in the second file
+# leaves the first one untouched.
+if out=$(python3 -I "$REPO/scripts/sub-all.py" --self-test 2>&1); then
+    [ "$UPDATE" = "1" ] || echo "ok       sub-all"; pass=$((pass + 1))
+else
+    echo "FAIL     sub-all: $out"
+    fail=$((fail + 1))
+fi
+
 # The backlog carries into the dashboard's slice: every row parses, every open row has
 # an urgency P0–P3 (hub letter «2516 А», 11.12). A bad row is red here, not a ⚠ on the page.
 if out=$(python3 "$REPO/scripts/backlog-slice.py" --check 2>&1); then
