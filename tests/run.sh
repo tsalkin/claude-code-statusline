@@ -891,6 +891,15 @@ else
     fail=$((fail + 1))
 fi
 
+# The research digest carries into the slice's field `research` (hub letter 17.12, «2574 Б»):
+# every record fits the contract and every docs/research/*.md is named, or the page loses it.
+if out=$(python3 -I "$REPO/scripts/research-slice.py" 2>&1) && out=$(python3 -I "$REPO/scripts/research-slice.py" --self-test 2>&1); then
+    [ "$UPDATE" = "1" ] || echo "ok       research-rows"; pass=$((pass + 1))
+else
+    echo "FAIL     research-rows: $out"
+    fail=$((fail + 1))
+fi
+
 # 10. jq missing: one explanatory line, exit 0
 new_case no-jq
 out=$(TEST_PATH=/nonexistent render full.json; echo "exit=$?")

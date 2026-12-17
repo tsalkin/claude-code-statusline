@@ -7,7 +7,9 @@ row becomes a record with `finished` and `result` (the dashboard shows closed on
 A row made by the owner's decision names it in the column «Решение» («2563 А», several
 comma-separated): it goes into the record as `decisions` (hub «2564 А», 12.12), which the hub
 checks against the question registry.
-Other records of the slice (directions, lines, decisions) are kept as they are. The pool's
+Other records of the slice (directions, lines, decisions) are kept as they are. The field
+`research` is rebuilt from `docs/research/research-digest.json` at every write
+(`scripts/research-slice.py`), so a bad digest stops the write. The pool's
 `slice-save.py` writes the file in its own layout and checks its shape.
 
     scripts/backlog-slice.py            write the slice (then commit it in the pool)
@@ -138,6 +140,15 @@ def parse(text):
     return records, errors
 
 
+def research_rows():
+    """(rows, problems) of the research digest, by scripts/research-slice.py."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("research_slice", os.path.join(HERE, "research-slice.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.load()
+
+
 def main(argv):
     check = "--check" in argv
     with open(BACKLOG, encoding="utf-8") as f:
@@ -150,8 +161,14 @@ def main(argv):
     if check:
         print(f"backlog-slice: ok, {n_open} open, {len(records) - n_open} closed")
         return 0
+    research, r_errors = research_rows()
+    if r_errors:
+        for e in r_errors:
+            print(f"backlog-slice: research: {e}", file=sys.stderr)
+        return 1
     with open(SLICE, encoding="utf-8") as f:
         data = json.load(f)
+    data["research"] = research
     ids = {r["id"] for r in records}
     kept = [w for w in data.get("work", []) if w.get("kind") != "пункт" and w.get("id") not in ids]
     data["work"] = kept + records
