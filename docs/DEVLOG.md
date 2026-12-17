@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-17 — Claude Code 2.1.351: gate green, before the push (question 3120)
+
+`scripts/version-gate.sh 2.1.351 2.1.350` under `nice -n 20` at 10:55 GMT+8: line 109/109, pace-band 428/428 and report-check 11/11 on both binaries, `validate --strict` clean. `mod-api-diff.py`: 0 changed declaration lines 2.1.349 → 2.1.350 and 2.1.350 → 2.1.351; `check-engine.sh 2.1.351` ok. Census: 13 of 15 sessions on 2.1.350, 1 on 2.1.349 (this one), 1 on 2.1.347. The 2.1.350 and 2.1.351 notes are not read here (the hub's watch).
+
 ## 2026-12-17 — Claude Code 2.1.349: notes read, gate waits for memory
 
 `mod-api-diff.py 2.1.348 2.1.349`: 0 changed declaration lines. `check-engine.sh 2.1.349`: statusLine, subagentStatusLine, AgentRow ok. The full gate is not run: about 220 MB free, swap 18 053 of 19 456 MB.
