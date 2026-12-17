@@ -18,6 +18,7 @@ shared/prompt-caching.md:144 -- write 1.25x for 5 min, 2x for 1 h; read 0.05x Op
 the archive holds almost none).
 
   python3 -I prep.py OUT_DIR
+  python3 -I prep.py OUT_DIR --cutoff 2026-12-23T12:00 --snapshot OUT_DIR/points-snapshot.json
 """
 import glob
 import json
@@ -134,5 +135,27 @@ def main(out_dir):
           f"unpriced {dict(unpriced)}, by model {out['by_model_usd']}")
 
 
+def parse_cutoff(s):
+    """Milliseconds, or a GMT+8 date/time: 2026-12-23, 2026-12-23T12:00."""
+    if s.isdigit():
+        return int(s)
+    from datetime import datetime, timedelta, timezone
+    fmt = "%Y-%m-%dT%H:%M" if "T" in s else "%Y-%m-%d"
+    return int(datetime.strptime(s, fmt).replace(tzinfo=timezone(timedelta(hours=8))).timestamp() * 1000)
+
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else ".")
+    # The measures after 23.12 and 30.12 (SYNTHESIS, section 8) read later data: give a new cutoff
+    # and a new snapshot file, so the 15.12 study's numbers stay as they were.
+    import argparse
+    ap = argparse.ArgumentParser(description="Sl-I1 step 1: spend archive and weekly points")
+    ap.add_argument("out_dir", nargs="?", default=".")
+    ap.add_argument("--cutoff", type=parse_cutoff, default=CUTOFF,
+                    help="read up to this moment: ms or GMT+8 YYYY-MM-DD[THH:MM] (default: the 15.12 study)")
+    ap.add_argument("--snapshot", default=SNAPSHOT,
+                    help="store snapshot file; taken from the live store if missing (default: the 15.12 one)")
+    a = ap.parse_args()
+    if a.cutoff != CUTOFF and os.path.abspath(a.snapshot) == SNAPSHOT:
+        sys.exit("a new --cutoff needs its own --snapshot: the 15.12 snapshot ends at the old cutoff")
+    CUTOFF, SNAPSHOT = a.cutoff, os.path.abspath(a.snapshot)
+    main(a.out_dir)
