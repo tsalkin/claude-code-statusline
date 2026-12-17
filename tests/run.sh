@@ -909,6 +909,15 @@ else
     fail=$((fail + 1))
 fi
 
+# One Bash call writing two files from inline code goes through sub-all.py (CANI 17.12, second case):
+# the project's PreToolUse guard denies it, one file or sub-all passes.
+if out=$(python3 -I "$REPO/scripts/multi-write-guard.py" --self-test 2>&1); then
+    [ "$UPDATE" = "1" ] || echo "ok       multi-write-guard"; pass=$((pass + 1))
+else
+    echo "FAIL     multi-write-guard: $out"
+    fail=$((fail + 1))
+fi
+
 # 10. jq missing: one explanatory line, exit 0
 new_case no-jq
 out=$(TEST_PATH=/nonexistent render full.json; echo "exit=$?")
