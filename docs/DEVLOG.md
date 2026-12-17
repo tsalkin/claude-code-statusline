@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-17 — CANI: edits to several files, all or nothing (`scripts/sub-all.py`)
+
+A self-run CANI at `/restart_ex` (sign: one failed call with a repeat). Two classes came back. (1) zsh does not split an unquoted variable into words: `for p in "2.1.349 2.1.350" …; do mod-api-diff.py $p` gave the script one argument — the fourth zsh trap in memory; a rule for the hub's `instrument-guard.py` proposed. (2) The 2.1.349 edit script wrote BACKLOG, DEVLOG and RESUME one by one, each before the next anchor was checked — the words of CANI 12.12 did not hold. Raised to a tool: `scripts/sub-all.py <spec.json>` applies every edit in memory and writes only when all anchors are found; `--self-test` in `tests/run.sh` (110/110); `scripts/reverse-check.sh` with «write each file at once» — caught. The rule is in `CLAUDE.local.md`. Ledger rows to the hub by letter (pool `d0bc7eec`). Ten other open ledger classes had clean cases this session (listed in the letter).
+
 ## 2026-12-17 — Claude Code 2.1.351: gate green, before the push (question 3120)
 
 `scripts/version-gate.sh 2.1.351 2.1.350` under `nice -n 20` at 10:55 GMT+8: line 109/109, pace-band 428/428 and report-check 11/11 on both binaries, `validate --strict` clean. `mod-api-diff.py`: 0 changed declaration lines 2.1.349 → 2.1.350 and 2.1.350 → 2.1.351; `check-engine.sh 2.1.351` ok. Census: 13 of 15 sessions on 2.1.350, 1 on 2.1.349 (this one), 1 on 2.1.347. The 2.1.350 and 2.1.351 notes are not read here (the hub's watch).
