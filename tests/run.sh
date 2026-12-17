@@ -900,6 +900,15 @@ else
     fail=$((fail + 1))
 fi
 
+# Weights of the weekly limit for the hub's subscription-usage.py (hub letter 17.12): three real
+# responses give their worked points, and one price for all gives other numbers.
+if out=$(python3 -I "$REPO/scripts/limit-weights.py" --self-test 2>&1); then
+    [ "$UPDATE" = "1" ] || echo "ok       limit-weights"; pass=$((pass + 1))
+else
+    echo "FAIL     limit-weights: $out"
+    fail=$((fail + 1))
+fi
+
 # 10. jq missing: one explanatory line, exit 0
 new_case no-jq
 out=$(TEST_PATH=/nonexistent render full.json; echo "exit=$?")
