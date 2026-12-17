@@ -143,6 +143,7 @@ def parse(text):
 def research_rows():
     """(rows, problems) of the research digest, by scripts/research-slice.py."""
     import importlib.util
+    sys.dont_write_bytecode = True  # no scripts/__pycache__ in the tree (reverse-check wants it clean)
     spec = importlib.util.spec_from_file_location("research_slice", os.path.join(HERE, "research-slice.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
