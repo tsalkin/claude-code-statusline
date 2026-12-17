@@ -127,7 +127,7 @@ describe('credits: the row', () => {
     expect(en(creditsView(reading(), parseJournal(JOURNAL), NOW), WORDS.ru)).toEqual({
       head: 'кредиты API  осталось ≈ 462,50\u00a0$',
       rows: [
-        'по Console 500,00\u00a0$ 3д назад · потрачено после: 37,50\u00a0$ по журналам',
+        'по Console 3д назад: 500,00\u00a0$ · потрачено после: 37,50\u00a0$ по журналам',
         'сгорят 9 января, через 22д 10ч · чтобы израсходовать всё — ≈ 20,63\u00a0$ в день',
       ],
     })

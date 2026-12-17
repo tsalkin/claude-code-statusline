@@ -381,7 +381,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     languageUsage:
       '/pace открывает и закрывает панель; /pace en, /pace ru или /pace auto задаёт язык строки статуса и /pace; /pace 5…3600 — обновлять полосу и /pace каждые столько секунд, пока сессия простаивает, /pace 0 — не обновлять; оба сразу в любом порядке, как /pace ru 20; /pace credits <сумма> [ДД.ММ] — записать остаток кредитов API из Claude Console',
     creditsHead: usd => `кредиты API  осталось ≈ ${usd}`,
-    creditsReading: (usd, ago) => `по Console ${usd} ${ago}`,
+    creditsReading: (usd, ago) => `по Console ${ago}: ${usd}`,
     creditsSpent: usd => `потрачено после: ${usd} по журналам`,
     creditsNoJournals: 'журналы трат не заданы — как введено',
     creditsExpires: (date, left) => `сгорят ${date}, через ${left}`,
