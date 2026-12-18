@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-19 — other subscriptions: GPT stale, then «swapped»; pace-band 0.27.1 shows what is left (`f8057db`, `ba7bb60`)
+
+- **Stale.** The owner's GPT window said 5h 32 % left, week 87 % left; /pace showed a 14.12 reading. The hub's collector runs only after `vneshnij.py` (last 18.12 12:03), and Codex's journals see only turns on this Mac — `thread_history_1.sqlite` had nothing after 23:40 while the window kept moving. The Codex app reads live: `logs_2.sqlite` logs `account/rateLimits/read` about once a second while open. One call through `codex app-server` (initialize → initialized → `account/rateLimits/read`) gave 69 % / 13 %, the window's numbers. Owner «3255 А»: the hub's collector asks that way every 10 min by launchd plus journals (letter `gpt-zhivoj-ostatok-3255`); by 03:28 the hub's file already held a live reading.
+- **«Swapped».** The owner then read 7д 15,0 % and 5ч 81,0 % as swapped: GPT's window gives what is left (85 % and 19 %), /pace gave what is used. The windows were right (`windowDurationMins` 300 and 10080). Owner «3258 А»: the rows say «ост. 19,0 %», the bar still fills with what is used; 0.27.1, words to Redaktsiya (`ostatok-0-27-1`). Gate green 2.1.352/2.1.351; reverse step: `pct1(r.used)` in place of `pct1(100 - r.used)` → 1 red.
+- **What bit us.** `sub-all.py` run from a worktree as the main copy's script read relative paths from its own root: the edit landed in the main copy, where the live mod loads, for about two minutes before `git diff | git apply` moved it to the worktree and `git apply -R` took it back. Now a relative path goes to the working copy of the current folder (`git rev-parse --show-toplevel`), and outside one is refused; self-test covers both, reverse step (script root back) → red.
+
 ## 2026-12-18 — pace-band 0.27.0: other subscriptions in /pace (BL-38, «3204 А», `aad3b95`, `c04572c`)
 
 **Path.** Sl-I5 (sdk-run, $3.56, report `docs/research/2026-12-18_llm-limits-sources.md`; the main loop rechecked the Codex journal's plans and time, the agy refusal log, the unset statusLine, and by search the shared ChatGPT/Codex allowance and agy's statusLine fields) → letter to the hub `llm-limity-koordinator` → the hub took the file, the collector (`bin/llm-limits.py`) and the routing (`library/vneshnie-ispolniteli.md`) within the hour.
