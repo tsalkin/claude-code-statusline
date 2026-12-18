@@ -14,6 +14,8 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 - **Short rows (owner 18.12, `5facc25`):** «GPT · tm · 5ч» in place of «Codex (ChatGPT) · team» and the kind column; ↻ reset, ┊ daily share, ◷ the reading's age, the legend once in the heading; «↻ Пн 12:25 · замеров нет», «исчерпан · ↻ 15:00». The owner's own cut of Redaktsiya's words, not sent back. Gate green.
 
+- **Antigravity in (`9028c31`):** «3208 А» — the hub's `bin/agy-statusline.py`, this session set `statusLine` (with `stack_with_default`) in agy's settings; four buckets came (gemini-5h, gemini-weekly, 3p-5h, 3p-weekly — the 3p ones the Claude and GPT models agy runs). Rows apart by the key's bucket: «Gem», «Gem·3p»; «Google AI Pro» → «pro»; a week whose history began today gets the even share from the latest reading over the working hours left (gemini week 38.9 % → 20.2 % a day). Pushed 0.27.0 went out before this (`d27a944`); this goes with the next push. Gate green.
+
 **Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); `limitsFile` written into the owner's settings by «3209 А» (new sessions show the block).
 
 ## 2026-12-18 — the week by day after the owner's look (`1800f98`, `57b7d10`)
