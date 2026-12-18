@@ -1,0 +1,131 @@
+import { describe, expect, mock, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+import { otherRows, parseLimitsFile } from './others'
+
+// Other subscriptions in /pace (owner 18.12, «3204 А»): the hub's file of the
+// owner's other LLM limits. The day's start is GMT+8 by arithmetic here, so the
+// test does not hang on the machine's zone.
+
+const MIN = 60_000
+const HOUR = 60 * MIN
+const DAY = 24 * HOUR
+const ZONE = 8 * HOUR
+const at = (s: string) => Date.parse(`${s}+08:00`)
+const dayStart = (t: number) => Math.floor((t + ZONE - 4 * HOUR) / DAY) * DAY - ZONE + 4 * HOUR
+
+const NOW = at('2026-12-18T12:00')
+const READ = at('2026-12-14T07:25')
+// As the hub's collector wrote it on 18.12: Codex's week and 5 hours, read 14.12.
+const FILE = (more: object[] = [], weekPoints: [number, number][] = [[READ, 6]]) =>
+  JSON.stringify({
+    updated: NOW - 20 * MIN,
+    windows: [
+      { key: 'codex/codex/week', provider: 'codex', plan: 'team', kind: 'week', used: weekPoints[weekPoints.length - 1]![1], resetsAt: at('2026-12-21T00:27'), span: 7 * DAY, source: 'measured', at: weekPoints[weekPoints.length - 1]![0], note: null, points: weekPoints },
+      { key: 'codex/codex/5h', provider: 'codex', plan: 'team', kind: '5h', used: 6, resetsAt: at('2026-12-14T12:25'), span: 5 * HOUR, source: 'measured', at: READ, note: null, points: [[READ, 6]] },
+      ...more,
+    ],
+  })
+const close = (a: number | undefined, b: number) => expect(Math.round((a ?? NaN) * 100)).toBe(Math.round(b * 100))
+
+describe('the limits file', () => {
+  test('its windows; one without a provider, a use or a reading time left out; not JSON gives none', () => {
+    const f = parseLimitsFile(FILE([{ provider: 'x', kind: 'week' }, { kind: 'week', used: 1, at: NOW }]))
+    expect(f.updated).toBe(NOW - 20 * MIN)
+    expect(f.windows.map(w => w.key)).toEqual(['codex/codex/week', 'codex/codex/5h'])
+    expect(f.windows[0]!.points).toEqual([[READ, 6]])
+    expect(f.windows[0]!.note).toBeUndefined()
+    expect(parseLimitsFile('{').windows).toEqual([])
+    expect(parseLimitsFile('[]').windows).toEqual([])
+  })
+})
+
+describe('the rows', () => {
+  test('a window reset since its reading is stale: what it holds now is not known', () => {
+    const rows = otherRows(parseLimitsFile(FILE()).windows, NOW, dayStart)
+    expect(rows.map(r => [r.kind, r.stale])).toEqual([['week', false], ['5h', true]])
+    expect(rows[1]!.elapsed).toBeUndefined()
+  })
+
+  test('the week: time gone, and today’s even share by the working hours left', () => {
+    const [week] = otherRows(parseLimitsFile(FILE()).windows, NOW, dayStart)
+    // 14.12 00:27 to 21.12 00:27; at 18.12 12:00, 4 d 11.55 h of 7 d gone.
+    close(week!.elapsed, (100 * (NOW - (at('2026-12-21T00:27') - 7 * DAY))) / (7 * DAY))
+    // 94 left at today's 04:00, over 19 + 19 + 15.45 working hours to the reset.
+    close(week!.share, (94 * 19) / (19 + 19 + 15.45))
+    // No reading today: today's spend is not known, not zero.
+    expect(week!.today).toBeUndefined()
+  })
+
+  test('a reading today: today’s spend by the readings', () => {
+    const [week] = otherRows(parseLimitsFile(FILE([], [[READ, 6], [at('2026-12-18T10:00'), 15]])).windows, NOW, dayStart)
+    expect(week!.today).toBeDefined()
+    expect(week!.today! > 0 && week!.today! <= 9).toBe(true)
+  })
+
+  test('a limit reached, as a note window; providers together, week before 5 hours', () => {
+    const note = { key: 'antigravity/quota/note', provider: 'antigravity', kind: 'note', used: 100, resetsAt: NOW + 3 * HOUR, at: NOW - HOUR, note: 'Individual quota reached', points: [] }
+    const rows = otherRows(parseLimitsFile(FILE([note])).windows, NOW, dayStart)
+    expect(rows.map(r => r.key)).toEqual(['antigravity/quota/note', 'codex/codex/week', 'codex/codex/5h'])
+    expect(rows[0]!.stale).toBe(false)
+    expect(rows[0]!.note).toBe('Individual quota reached')
+  })
+})
+
+// The mod against the engine: the block only with the option set and its file there.
+const HOME = '/home/m'
+const PANE_PROPS = { title: 'pace', isFocused: false, bodyColumns: 120, placement: 'dock' as const, scroll: { offset: 0, bodyRows: 40 }, view: {} }
+
+function engine(on: On, files: Record<string, string>) {
+  mock.clock(on, { now: NOW })
+  mock.store(on, {})
+  mock.env(on, { HOME, TMPDIR: '/tmp/x/' })
+  on('session.id', () => ({ value: 's-oth' }))
+  on('session.root', () => ({ value: '/work/p' }))
+  on('fs.exists', (_$, e) => ({ value: e.path in files }))
+  on('fs.stat', (_$, e) => {
+    if (e.path in files) return { value: { kind: 'file' as const, size: files[e.path]!.length, mtimeMs: NOW, isLink: false } }
+    throw new Error(`ENOENT ${e.path}`)
+  })
+  on('fs.read', (_$, e) => {
+    if (!(e.path in files)) throw new Error(`ENOENT ${e.path}`)
+    return { value: files[e.path]! }
+  })
+  on('fs.list', () => ({ value: [] }))
+  on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: ['engine'] }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('session.usage', () => ({ value: { context: { window: 1_000_000, percent: 20 }, rateLimits: [], cost: { usd: 0 }, startedAt: NOW - 10 * MIN } }))
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+}
+
+const pane = async ($: Engine) => {
+  await $.command.run({ command: 'pace', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } })
+  return (await (await $.ui.mount({ plugin: 'pace-band', surface: 'terminal', component: 'Pane', requestId: 'pace', props: PANE_PROPS })).findAll({ type: 'Text' }))
+    .map(t => t.text)
+    .join('|')
+}
+
+describe('other subscriptions in /pace', () => {
+  test('the option names the file: the block with Codex’s week and its stale 5 hours', {
+    options: { limitsFile: '~/limits.json', language: 'en' },
+  }, async ($, on) => {
+    engine(on, { [`${HOME}/limits.json`]: FILE() })
+    const shown = await pane($)
+    expect(shown).toContain('other subscriptions · data 20m ago')
+    expect(shown).toContain('Codex (ChatGPT) · team')
+    expect(shown).toMatch(/6\.0% · resets [A-Z][a-z]{2} 00:27 · today's share \d+\.\d% · read 4d \d+h ago/)
+    expect(shown).toContain('no reading since')
+  })
+
+  test('no option: no block, even with the file there', { options: { language: 'en' } }, async ($, on) => {
+    engine(on, { [`${HOME}/limits.json`]: FILE() })
+    expect(await pane($)).not.toContain('other subscriptions')
+  })
+
+  test('the option set, no file yet: no block', { options: { limitsFile: '~/limits.json', language: 'en' } }, async ($, on) => {
+    engine(on, {})
+    expect(await pane($)).not.toContain('other subscriptions')
+  })
+})

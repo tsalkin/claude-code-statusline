@@ -11,6 +11,8 @@ import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
 import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
+import { OLD_READING, otherRows, parseLimitsFile } from './others'
+import type { OtherRow } from './others'
 import { CREDITS_KEY, creditsText, creditsView, expandPath, parseCreditArgs, parseJournal, parseReading } from './credits'
 import type { CreditReading, SpendRow } from './credits'
 import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
@@ -612,6 +614,30 @@ async function loadProjects($: EngineInterface) {
     // Nothing to show.
   }
 }
+
+// --- Other subscriptions (others.ts) -----------------------------------------
+
+// The file the option `limitsFile` names (owner 18.12, «3204 А»); read at most
+// once a minute while /pace is drawn. Set by register.
+let limitsPath = ''
+let limitsText: { at: number; text: string | undefined } | undefined
+const LIMITS_EVERY = 60_000
+
+async function readLimits($: EngineInterface, t: number): Promise<string | undefined> {
+  if (limitsPath === '') return undefined
+  if (limitsText !== undefined && t - limitsText.at < LIMITS_EVERY) return limitsText.text
+  let text: string | undefined
+  try {
+    const path = expandPath(limitsPath, (await $.env.get('HOME')) ?? undefined)
+    text = path === undefined ? undefined : await $.fs.read(path)
+  } catch {
+    // No file yet, or one that refuses a read: no block.
+  }
+  limitsText = { at: t, text }
+  return text
+}
+
+const PROVIDER_NAMES: Readonly<Record<string, string>> = { codex: 'Codex (ChatGPT)', antigravity: 'Antigravity (Gemini)' }
 
 // --- API credits (credits.ts) ------------------------------------------------
 
@@ -1244,6 +1270,7 @@ async function noteModel($: EngineInterface, id: string, model: string, announce
 
 export const register: Register = (on, options) => {
   creditPaths = creditPathsOf(options.creditJournals)
+  limitsPath = typeof options.limitsFile === 'string' ? options.limitsFile.trim() : ''
   // A headless run (claude -p, a scripted session) shows no line, so it writes
   // no file for one. Kept by the module, not in $.state: a /clear starts the
   // session's state over under a new id and raises no session.start, while the
@@ -1777,10 +1804,51 @@ export const register: Register = (on, options) => {
             <Text key="credits-gap"> </Text>,
           ]
 
+    // Other subscriptions (owner 18.12, «3204 А»): only with the option set
+    // and its file there.
+    const limitsRaw = await readLimits($, t)
+    const limitsFile = limitsRaw === undefined ? undefined : parseLimitsFile(limitsRaw)
+    const others = limitsFile === undefined ? [] : otherRows(limitsFile.windows, t)
+    const pct1 = (n: number) => n.toFixed(1).replace('.', w.decimal)
+    const otherNote = (r: OtherRow) => {
+      const reset = r.resetsAt === undefined ? '—' : fmtClock(r.resetsAt, t, w)
+      if (r.stale) return w.otherStale(reset)
+      if (r.kind === 'note' || r.used >= 100) return w.otherReached(reset)
+      let text = w.otherUsed(pct1(r.used), reset)
+      if (r.share !== undefined) text += w.otherShare(r.today === undefined ? undefined : pct1(r.today), pct1(r.share))
+      if (t - r.at >= OLD_READING) text += w.otherAt(w.ago(fmtSpan(t - r.at, w)))
+      return text
+    }
+    const otherBlock =
+      others.length === 0
+        ? []
+        : [
+            <Text key="others-head" weight="semibold" wrap="truncate-end">
+              {w.othersHead(limitsFile?.updated === undefined ? '' : w.ago(fmtSpan(t - limitsFile.updated, w)))}
+            </Text>,
+            ...others.map(r => {
+              const name = `${PROVIDER_NAMES[r.provider] ?? r.provider}${r.plan === undefined ? '' : ` · ${r.plan}`}`
+              const cells = r.stale ? [] : dayCells(Math.min(r.used, 100), r.elapsed, 100, 10)
+              return (
+                <Box key={`other-${r.key}`}>
+                  <Text dimColor={r.stale}>{`   ${name.padEnd(26)}${w.otherKind(r.kind).padEnd(8)}`}</Text>
+                  {cells.map((c, i) => (
+                    <Text key={`other-${r.key}-${i}`} color={CHART_TONE[c.tone]}>
+                      {c.char}
+                    </Text>
+                  ))}
+                  <Text dimColor={r.stale} wrap="truncate-end">{`${r.stale ? '' : '  '}${otherNote(r)}`}</Text>
+                </Box>
+              )
+            }),
+            <Text key="others-gap"> </Text>,
+          ]
+
     return (
       <Box flexDirection="column">
         {limitRows.length > 0 ? limitRows : [<Text key="no-limits" dimColor>{w.noLimits}</Text>]}
         <Text key="gap"> </Text>
+        {otherBlock}
         {fleetRows}
         {projectRows}
         {creditRows}
