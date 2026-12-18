@@ -64,6 +64,13 @@ describe('the rows', () => {
     expect(week!.today! > 0 && week!.today! <= 9).toBe(true)
   })
 
+  test('a week read only today: the even share of a day from what is left now (Antigravity, 18.12)', () => {
+    const agy = { key: 'antigravity/gemini-weekly/week', provider: 'antigravity', plan: 'Google AI Pro', kind: 'week', used: 38.9, resetsAt: at('2026-12-21T12:00'), at: NOW - MIN, points: [[NOW - MIN, 38.9]] }
+    const [row] = otherRows(parseLimitsFile(JSON.stringify({ windows: [agy] })).windows, NOW, dayStart)
+    // 12:00 to 04:00 today is 16 h of work, then 19 and 19, then 09:00 to 12:00 on the 21st: 57 h.
+    close(row!.share, (61.1 * 19) / (16 + 19 + 19 + 3))
+  })
+
   test('a limit reached, as a note window; providers together, week before 5 hours', () => {
     const note = { key: 'antigravity/quota/note', provider: 'antigravity', kind: 'note', used: 100, resetsAt: NOW + 3 * HOUR, at: NOW - HOUR, note: 'Individual quota reached', points: [] }
     const rows = otherRows(parseLimitsFile(FILE([note])).windows, NOW, dayStart)

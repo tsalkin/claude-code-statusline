@@ -712,7 +712,7 @@ export type DaySpend = { start: number; end: number; open: boolean; spent?: numb
 
 // Working hours between `from` and `to`: those from WORK_FROM to the next
 // DAY_HOUR of each day they cross.
-function workHours(from: number, to: number, dayStartOf: (t: number) => number): number {
+export function workHours(from: number, to: number, dayStartOf: (t: number) => number): number {
   let ms = 0
   let day = dayStartOf(from)
   while (day < to) {

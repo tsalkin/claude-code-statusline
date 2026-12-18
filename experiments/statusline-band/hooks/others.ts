@@ -9,7 +9,7 @@
 // note; `used` in percent, above 100 when a limit was overrun; times in ms.
 
 import type { LimitWindow } from '../types'
-import { daySpends, workdayStartOf } from './pace'
+import { DAY_HOUR, WORK_FROM, daySpends, workHours, workdayStartOf } from './pace'
 
 const HOUR = 3_600_000
 
@@ -113,6 +113,13 @@ export function otherRows(windows: readonly OtherWindow[], now: number, dayStart
       const lw: LimitWindow = { kind, used: w.used, resetsAt: w.resetsAt, points: w.points.map(([t, used]) => ({ t, used })) }
       const today = daySpends(lw, now, dayStartOf).find(d => d.open)
       if (today?.share !== undefined) row.share = today.share
+      // History that began today (a window read only when its tool runs: one
+      // reading of Antigravity on 18.12): the even share of a whole working day
+      // from what is left now over the working hours to the reset.
+      else {
+        const hours = workHours(now, w.resetsAt, dayStartOf)
+        if (hours > 0) row.share = (Math.max(0, 100 - w.used) * (24 - WORK_FROM + DAY_HOUR) * HOUR) / hours
+      }
       // Today's spend only once a reading falls inside today: before it the
       // last reading says nothing about today.
       if (today !== undefined && w.points.some(([t]) => t >= today.start && t <= now) && today.spent !== undefined) row.today = today.spent
@@ -121,7 +128,7 @@ export function otherRows(windows: readonly OtherWindow[], now: number, dayStart
   }
   // Providers together, the week before the 5 hours, notes last.
   const order = (k: string) => ({ week: 0, '5h': 1, day: 2 })[k] ?? 3
-  return rows.sort((a, b) => a.provider.localeCompare(b.provider) || order(a.kind) - order(b.kind))
+  return rows.sort((a, b) => a.provider.localeCompare(b.provider) || order(a.kind) - order(b.kind) || a.key.localeCompare(b.key))
 }
 
 // A reading older than this is said with its age in the row.

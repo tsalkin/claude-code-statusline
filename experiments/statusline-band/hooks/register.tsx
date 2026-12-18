@@ -639,7 +639,13 @@ async function readLimits($: EngineInterface, t: number): Promise<string | undef
 
 // Short names (owner 18.12: «GPT · tm · 5ч»): the provider, its plan, the window.
 const PROVIDER_NAMES: Readonly<Record<string, string>> = { codex: 'GPT', antigravity: 'Gem' }
-const PLAN_NAMES: Readonly<Record<string, string>> = { team: 'tm', plus: 'pl', pro: 'pro', business: 'biz', enterprise: 'ent', free: 'free', go: 'go' }
+const PLAN_NAMES: Readonly<Record<string, string>> = { team: 'tm', plus: 'pl', pro: 'pro', business: 'biz', enterprise: 'ent', free: 'free', go: 'go', 'google ai pro': 'pro', 'google ai ultra': 'ultra', 'google ai plus': 'plus' }
+// A provider's buckets apart: Antigravity's Gemini quota and its quota for the
+// other models it runs (Claude, GPT: bucket `3p-…`), by the key's middle part.
+const providerName = (provider: string, key: string) => {
+  const base = PROVIDER_NAMES[provider] ?? provider
+  return provider === 'antigravity' && (key.split('/')[1] ?? '').startsWith('3p') ? `${base}·3p` : base
+}
 
 // --- API credits (credits.ts) ------------------------------------------------
 
@@ -1830,7 +1836,7 @@ export const register: Register = (on, options) => {
             </Text>,
             ...others.map(r => {
               const plan = r.plan === undefined ? undefined : (PLAN_NAMES[r.plan.toLowerCase()] ?? r.plan.toLowerCase())
-              const name = [PROVIDER_NAMES[r.provider] ?? r.provider, plan, w.otherKind(r.kind)].filter(x => x !== undefined && x !== '').join(' · ')
+              const name = [providerName(r.provider, r.key), plan, w.otherKind(r.kind)].filter(x => x !== undefined && x !== '').join(' · ')
               const cells = r.stale ? [] : dayCells(Math.min(r.used, 100), r.elapsed, 100, 10)
               return (
                 <Box key={`other-${r.key}`}>
