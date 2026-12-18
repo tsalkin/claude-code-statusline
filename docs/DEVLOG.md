@@ -2,6 +2,15 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-18 — the week by day after the owner's look (`1800f98`, `57b7d10`)
+
+**Owner's words (chat).** The share: «если за ср и чт расход был 35.3, а до сброса осталось 5 дней полных + 3 часа среды — из этого рассчитать среднее», one decimal; a blank row after «+11 к прошлой неделе…» and after the 24-hour chart; today's row without «пока» and «на сегодня», told by colour; then «сожми пустое место в строках» (screenshot).
+
+- The share was already that: 64.7 / (5 + 3/19) = 12.5; the pane printed «13 %» — `fmtPct` rounds above 10. The block now writes one decimal everywhere.
+- Blank rows; today's row in the weekly hue, semibold label; `dayNow` gone, `dayLeft` «осталось N %» / «N% left». The words are the owner's own cut of Redaktsiya's, not sent back to them.
+- The empty field: the bar's scale took last week's busiest day too (53 on 14.12), so this week's 15–20 filled a third of 24 cells; now this week only, 6 to 14 cells by the longest row's words, each tone's run one Text. Today's row, the longest, had wrapped into a blank line below it.
+- Gate green on 2.1.352/2.1.351 after each step.
+
 ## 2026-12-18 — Redaktsiya's words in: 0.25.0 credits and 0.26.0 week by day (`6af43bc`)
 
 Both letters answered within the hour of the knock (pool `aa278bcb`, `1d51b4f6`): every key of both «Итог для файла» tables, the mod's description, the `creditJournals` option, the README's API credits section and a week-by-day line, as returned. One cut on their advice: «as Claude Console does» left the README (the 00:00 UTC of the expiry is the owner's observation, no public source). Tests follow the words (credits 20/20, pane 17/17, words-check clean); gate green on 2.1.352/2.1.351. Both letters closed (pool `f1cb6970`). Nothing waits now but the owner's push.
