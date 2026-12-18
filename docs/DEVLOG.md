@@ -12,6 +12,8 @@ Engineering log: what changed, why, and what bit us. Newest first.
 - Tests: `others.test.ts` (8; three through the engine: option and file, no option, option without file). The first gate went red on the words test (`otherKind` gave '' for an unknown kind; now the kind itself); second gate green on 2.1.352/2.1.351. Reverse: `stale` forced false → 2 red.
 - Words: Redaktsiya's answer in (`975bc7a`): «файл обновлён», «7д»/«5ч» as the Claude windows above, «замер», «после него замеров нет»; a file with no update time gives the heading alone (test); the description's item moved out of «current pace». Gate green.
 
+- **Short rows (owner 18.12, `5facc25`):** «GPT · tm · 5ч» in place of «Codex (ChatGPT) · team» and the kind column; ↻ reset, ┊ daily share, ◷ the reading's age, the legend once in the heading; «↻ Пн 12:25 · замеров нет», «исчерпан · ↻ 15:00». The owner's own cut of Redaktsiya's words, not sent back. Gate green.
+
 **Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); `limitsFile` written into the owner's settings by «3209 А» (new sessions show the block).
 
 ## 2026-12-18 — the week by day after the owner's look (`1800f98`, `57b7d10`)
