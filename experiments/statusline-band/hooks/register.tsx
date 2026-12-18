@@ -1546,8 +1546,9 @@ export const register: Register = (on, options) => {
       const span = WINDOWS[win.kind]!.ms
       const before = weekBefore !== undefined && weekBefore.resetsAt > win.resetsAt - span - span ? daySpends(weekBefore, weekBefore.resetsAt - 1) : []
       const lastWeek = (start: number) => before.find(d => Math.abs(d.start + span - start) < 60 * 60_000)?.spent
-      const top = Math.max(1, ...days.flatMap(d => [d.spent ?? 0, d.share ?? 0, lastWeek(d.start) ?? 0]))
-      const cells = Math.max(8, Math.min(24, width - 48))
+      // The bar's scale is this week's alone: last week's busiest day (53 on
+      // 14.12) left this week's bars a sliver in a wide empty field (owner 18.12).
+      const top = Math.max(1, ...days.flatMap(d => [d.spent ?? 0, d.share ?? 0]))
       const shares = days.filter(d => d.future && d.share !== undefined).map(d => d.share!)
       const level = shares.length === 0 ? undefined : Math.max(...shares).toFixed(1).replace('.', w.decimal)
       const head = (
@@ -1555,9 +1556,7 @@ export const register: Register = (on, options) => {
           {`   ${w.byDay(`${String(DAY_HOUR).padStart(2, '0')}:00`, level)}`}
         </Text>
       )
-      return [
-        head,
-        ...days.map(d => {
+      const rows = days.map(d => {
           const at = new Date(d.start)
           const label = `${w.days[at.getDay()]} ${String(at.getDate()).padStart(2, '0')}.${String(at.getMonth() + 1).padStart(2, '0')}`
           // One decimal everywhere in the block (owner 18.12: «13 %» hid 12.5).
@@ -1571,18 +1570,34 @@ export const register: Register = (on, options) => {
           } else if (d.future && d.share !== undefined) note = w.dayShare(pct(d.share))
           const was = lastWeek(d.start)
           if (was !== undefined) note += ` · ${w.dayLastWeek(pct(was))}`
-          return (
-            <Box key={`day-${d.start}`}>
-              <Text dimColor={d.future} color={d.open ? TODAY_TONE : undefined} weight={d.open ? 'semibold' : undefined}>{`   ${label.padEnd(10)}`}</Text>
-              {dayCells(d.spent ?? 0, d.share, top, cells).map((c, i) => (
-                <Text key={`day-${d.start}-${i}`} color={CHART_TONE[c.tone]}>
-                  {c.char}
-                </Text>
-              ))}
-              <Text dimColor={d.future} color={d.open ? TODAY_TONE : undefined} wrap="truncate-end">{`  ${note}`}</Text>
-            </Box>
-          )
-        }),
+          return { d, label, note }
+        })
+      // The bar takes what the longest row's words leave, 6 to 14 cells, so no
+      // row wraps (18.12: today's row wrapped into a blank line under it).
+      const cells = Math.max(6, Math.min(14, width - 13 - 2 - Math.max(0, ...rows.map(r => r.note.length)) - 1))
+      // Runs of one tone as one Text each: fewer pieces for the layout to place.
+      const runs = (list: readonly ChartCell[]) => {
+        const out: { text: string; tone: ChartCell['tone'] }[] = []
+        for (const c of list) {
+          const last = out[out.length - 1]
+          if (last !== undefined && last.tone === c.tone) last.text += c.char
+          else out.push({ text: c.char, tone: c.tone })
+        }
+        return out
+      }
+      return [
+        head,
+        ...rows.map(({ d, label, note }) => (
+          <Box key={`day-${d.start}`}>
+            <Text dimColor={d.future} color={d.open ? TODAY_TONE : undefined} weight={d.open ? 'semibold' : undefined}>{`   ${label.padEnd(10)}`}</Text>
+            {runs(dayCells(d.spent ?? 0, d.share, top, cells)).map((r, i) => (
+              <Text key={`day-${d.start}-${i}`} color={CHART_TONE[r.tone]}>
+                {r.text}
+              </Text>
+            ))}
+            <Text dimColor={d.future} color={d.open ? TODAY_TONE : undefined} wrap="truncate-end">{`  ${note}`}</Text>
+          </Box>
+        )),
       ]
     }
 
