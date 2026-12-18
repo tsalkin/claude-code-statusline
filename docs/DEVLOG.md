@@ -2,6 +2,35 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-18 — pace-band 0.26.0: the week by day, each day against its even share (owner, 18.12)
+
+**Owner's words (chat, 18.12).** Show in /pace how the limit was spent day by day between weekly resets, a day in
+the owner's zone from 9 in the morning to 4 at night; then: mark each day's share of what is left that, kept every
+day, lasts to the reset with no block.
+
+- **Day.** Cut at 04:00 local (`DAY_HOUR`): the night's work counts to the day it began; 4 to 9 belongs to the day
+  that starts at 4, so no spend falls between two days. The first day starts at the reset (12:00), the last ends at it.
+- **Share.** What was left at the day's start over the *working* hours (9 to 4, `WORK_FROM`) left to the reset,
+  times the day's own working hours: sleep takes none, the reset day's 3 hours take 3/19 of a full day. Days to come
+  share what is left now with today's share kept — so if today stays within its share, every day to come gets the
+  same (a test holds this), and their shares plus today's rest are exactly 100 less use.
+- **Pane.** Under «24ч по часам»: a heading with the even share of a whole working day, then a row a day — the
+  spend in eighths, the part past the share in the caution tone, `┊` where the share lies when the spend stops short,
+  «пока X из Y · на сегодня осталось Z» for today, «доля Y» for days ahead, the same day last week (`prev`).
+- **Code.** `hooks/pace.ts`: `workdayStartOf`, `daySpends`, `dayCells`; `register.tsx` renders; words in both
+  languages. Real store 18.12 10:30: 15.6 + 19.7 + 4.7 = 40 = used; today's share 12.5, each day ahead 12.5, the
+  reset day 2.0. Last week's days sum to 191: the keys of the week of 09.12 returned points (history shifted).
+- **Checks.** `days.test.ts` (12) and a pane assertion in `pace-view.test.ts`; the gate's first run was red on
+  `research-rows` — the Sl-I2 prompt file had no record in `research-digest.json` (record added, `5320412`); second
+  run green on 2.1.352/2.1.351 (memory: swap 94 %, ran under nice). Reverse: work hours from the day's start instead
+  of 9 → 4 of 12 red.
+- **Merged to `main` before the editors' answer** (as 0.24): only the owner's sessions see the words; letter
+  `po-dnyam-0-26` (pool `b5467523`, Redaktsiya acknowledged). The catalog push waits for it.
+
+**Not covered.** The daily budget line («сегодня N % из бюджета M %») still counts its day from midnight and by
+whole time, not from 04:00 by working hours: two «today»s on one pane. The 5-hour window can still block within a
+day's share. All subscriptions on one pane — design draft `docs/MULTI-LLM-LIMITS-DESIGN.md` (BL-38).
+
 ## 2026-12-18 — Claude Code 2.1.352 read; letter to the hub
 
 - **Our project.** Mod API 2.1.351 → 2.1.352: 0 changed lines; `check-engine.sh 2.1.352` ok; nothing about the status line, `AgentRow` or mods. Nothing to use. The full gate is not run: swap 16 865 of 17 408 MB, 14 sessions; run it when memory frees up.
