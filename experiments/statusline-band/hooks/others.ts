@@ -98,6 +98,9 @@ const ENGINE_KIND: Readonly<Record<string, string>> = { week: 'seven_day', '5h':
 export function otherRows(windows: readonly OtherWindow[], now: number, dayStartOf: (t: number) => number = workdayStartOf): OtherRow[] {
   const rows: OtherRow[] = []
   for (const w of windows) {
+    // A quota never touched (nothing used, no reset known — Antigravity's 3p
+    // buckets on 18.12) says nothing: no row (owner 18.12, «строки повторяются»).
+    if (w.used === 0 && w.resetsAt === undefined) continue
     const row: OtherRow = { key: w.key, provider: w.provider, kind: w.kind, used: w.used, at: w.at, stale: false }
     if (w.plan !== undefined) row.plan = w.plan
     if (w.note !== undefined) row.note = w.note
@@ -122,13 +125,26 @@ export function otherRows(windows: readonly OtherWindow[], now: number, dayStart
       }
       // Today's spend only once a reading falls inside today: before it the
       // last reading says nothing about today.
-      if (today !== undefined && w.points.some(([t]) => t >= today.start && t <= now) && today.spent !== undefined) row.today = today.spent
+      // And only while the history reaches the day's start: a first reading today
+      // gave «0,0 из 20,2 %» on 18.12 — not known, not zero.
+      if (today?.share !== undefined && today.partial !== true && w.points.some(([t]) => t >= today.start && t <= now) && today.spent !== undefined) row.today = today.spent
     }
     rows.push(row)
   }
-  // Providers together, the week before the 5 hours, notes last.
+  // A quota's windows together (owner 18.12: Gem and Gem·3p took turns): the
+  // provider, then its bucket — the main one before 3p —, then the week before
+  // the 5 hours, notes last.
   const order = (k: string) => ({ week: 0, '5h': 1, day: 2 })[k] ?? 3
-  return rows.sort((a, b) => a.provider.localeCompare(b.provider) || order(a.kind) - order(b.kind) || a.key.localeCompare(b.key))
+  const bucket = (key: string) => key.split('/')[1] ?? ''
+  const third = (key: string) => (bucket(key).startsWith('3p') ? 1 : 0)
+  return rows.sort(
+    (a, b) =>
+      a.provider.localeCompare(b.provider) ||
+      third(a.key) - third(b.key) ||
+      bucket(a.key).replace(/-(5h|weekly|week|daily|day)$/, '').localeCompare(bucket(b.key).replace(/-(5h|weekly|week|daily|day)$/, '')) ||
+      order(a.kind) - order(b.kind) ||
+      a.key.localeCompare(b.key),
+  )
 }
 
 // A reading older than this is said with its age in the row.

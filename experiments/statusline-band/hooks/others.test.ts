@@ -71,6 +71,17 @@ describe('the rows', () => {
     close(row!.share, (61.1 * 19) / (16 + 19 + 19 + 3))
   })
 
+  test('Antigravity on 18.12: a quota’s windows together, the untouched 3p ones hidden, a first reading today no spend', () => {
+    const agy = (bucket: string, kind: string, used: number, resetsAt?: number) => ({
+      key: `antigravity/${bucket}/${kind}`, provider: 'antigravity', plan: 'Google AI Pro', kind, used, at: NOW - MIN, points: [[NOW - MIN, used]], ...(resetsAt === undefined ? {} : { resetsAt }),
+    })
+    const file = JSON.stringify({ windows: [agy('3p-weekly', 'week', 0), agy('gemini-weekly', 'week', 38.9, at('2026-12-21T12:33')), agy('3p-5h', '5h', 0), agy('gemini-5h', '5h', 6.2, NOW + 3 * HOUR), agy('3p-weekly-used', 'week', 2, at('2026-12-21T12:33'))] })
+    const rows = otherRows(parseLimitsFile(file).windows, NOW, dayStart)
+    expect(rows.map(r => r.key)).toEqual(['antigravity/gemini-weekly/week', 'antigravity/gemini-5h/5h', 'antigravity/3p-weekly-used/week'])
+    expect(rows[0]!.today).toBeUndefined()
+    expect(rows[0]!.share).toBeDefined()
+  })
+
   test('a limit reached, as a note window; providers together, week before 5 hours', () => {
     const note = { key: 'antigravity/quota/note', provider: 'antigravity', kind: 'note', used: 100, resetsAt: NOW + 3 * HOUR, at: NOW - HOUR, note: 'Individual quota reached', points: [] }
     const rows = otherRows(parseLimitsFile(FILE([note])).windows, NOW, dayStart)
