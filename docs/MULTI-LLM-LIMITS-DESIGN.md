@@ -4,7 +4,7 @@
 apply to the owner's GPT and Gemini accounts, so the whole picture and the spread of tasks are seen; the aim is to
 use the subscriptions better and make the hub the coordinator between all the LLMs in use.
 
-**Status:** a draft for the owner's choice (question in the session of 18.12). Nothing built beyond pace-band 0.26.0
+**Status:** «3204 А»: sources studied (Sl-I5, `docs/research/2026-12-18_llm-limits-sources.md`); the Codex row below holds, the Gemini rows are corrected by it. ChatGPT's allowance is shared with Codex since December, so the Codex reading is the chat's too, as of Codex's last run. Nothing built beyond pace-band 0.26.0
 (the Claude week by day, `071e307`).
 
 ## 1. What each subscription lets us measure (checked 18.12)
@@ -13,8 +13,8 @@ use the subscriptions better and make the hub the coordinator between all the LL
 |---|---|---|---|---|
 | Claude (Max) | 5 h, week, in % | the response headers Claude Code passes to the mod | measured | pace-band since 0.8 |
 | ChatGPT plan, Codex | 5 h (`primary`, `window_minutes: 300`) and week (`secondary`, `10080`), `used_percent`, `resets_at` | `~/.codex/sessions/YYYY/MM/DD/*.jsonl`, event `rate_limits` | measured, but only while Codex runs | `grep` of the newest journal, 18.12: `"primary":{"used_percent":6.0,"window_minutes":300,…},"secondary":{"used_percent":6.0,"window_minutes":10080,…}`; the newest month folder is `2026/11` — Codex was last used here 30.11 |
-| Gemini (Google AI Pro/Ultra), CLI | requests a day (CLI docs: Pro 1500, Ultra 2000; page undated) | `/stats model` inside the CLI; nothing written to disk found yet | to be measured | geminicli.com «Quotas and pricing»; a third-party guide says Pro/Ultra moved from Gemini CLI to Antigravity CLI on 18.06.2026 — **not confirmed** |
-| Gemini, Antigravity | its own quotas (users report a weekly one) | `~/.gemini/antigravity-cli/…/transcript_full.jsonl` mention quota; format not read | unknown | `grep -l quota` 18.12; not opened |
+| Gemini CLI | — | closed for Google AI Pro and Ultra on 18.06.2026 (Google's blog); not installed here | none | Sl-I5 |
+| Google AI Pro, Antigravity CLI (`agy`) | 5 h and week per model group (Gemini; Claude and GPT apart) | not on disk; the JSON `agy` passes to its own `statusLine` command (`quota.<bucket>.remaining_fraction`, `reset_time`; `plan_tier`) — once set up; `agy usage --json` on request; the log has «Individual quota reached … Resets in» only on refusal | measured, live sessions only (3 of 45 runs in December) | Sl-I5; `settings.json` has no `statusLine` (checked 18.12) |
 | ChatGPT and Gemini in the browser / apps | message caps per model | none on the Mac | manual entry only | — |
 
 So: Codex gives the same two windows as Claude, exactly; Gemini gives at best a daily request count; the chat apps

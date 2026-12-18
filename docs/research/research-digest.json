@@ -60,13 +60,18 @@
     "title": "Где читаются лимиты подписок GPT и Gemini",
     "question": "Где на Маке владельца или в открытом источнике читается расход и сброс лимитов Codex, Gemini CLI и Antigravity, в каком виде и насколько свежо — без ключей и запросов от имени владельца?",
     "findings": [
-      "Итогов пока нет: промпт готов; до прогона известно, что журналы Codex несут окна 5 ч и неделя (rate_limits), а источник квоты Gemini на диске не найден"
+      "Codex пишет на каждый ответ событие token_count с rate_limits: окна по window_minutes (300 и 10080), used_percent, resets_at, plan_type; на диске владельца последнее 14.12 07:25 — team, 6 % и 6 %; до этого plus",
+      "С декабря лимит ChatGPT и Codex общий (справка OpenAI): показание Codex — и остаток чата, но только на момент последнего запуска Codex",
+      "Gemini CLI для Pro и Ultra закрыт с 18.06.2026 (блог Google); у владельца — Antigravity CLI, квоту на диск он не пишет, кроме отказа «Individual quota reached … Resets in» в логе",
+      "Квоту Antigravity документированно отдаёт JSON его статусной строки (quota: remaining_fraction, reset_time; plan_tier) — нужна настройка statusLine; опрос agy usage --json — серая зона по правилам Google",
+      "ChatGPT и Gemini в браузере: открытого способа видеть остаток нет — ручной ввод"
     ],
-    "outcome": "Первый шаг BL-38 по решению «3204 А»; запуск на кредитах API после показа промпта владельцу",
+    "outcome": "Отчёт `docs/research/2026-12-18_llm-limits-sources.md` (прогон $3,56, ключевые утверждения сверены основным циклом); дальше — письмо хабу и вопрос владельцу о statusLine Antigravity (BL-38)",
     "file": [
+      "docs/research/2026-12-18_llm-limits-sources.md",
       "docs/research/2026-12-18_llm-limits-sources_PROMPT.md"
     ],
     "weight": "справочное",
-    "stage": "промпт"
+    "stage": "отчёт"
   }
 ]
