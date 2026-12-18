@@ -113,10 +113,18 @@ describe('other subscriptions in /pace', () => {
   }, async ($, on) => {
     engine(on, { [`${HOME}/limits.json`]: FILE() })
     const shown = await pane($)
-    expect(shown).toContain('other subscriptions · data 20m ago')
+    expect(shown).toContain('other subscriptions · file updated 20m ago')
     expect(shown).toContain('Codex (ChatGPT) · team')
-    expect(shown).toMatch(/6\.0% · resets [A-Z][a-z]{2} 00:27 · today's share \d+\.\d% · read 4d \d+h ago/)
-    expect(shown).toContain('no reading since')
+    expect(shown).toMatch(/6\.0% · resets [A-Z][a-z]{2} 00:27 · daily share \d+\.\d% · last reading 4d \d+h ago/)
+    expect(shown).toContain(' · no reading since')
+  })
+
+  test('a file with no update time: the heading alone, no empty tail (Redaktsiya 18.12)', {
+    options: { limitsFile: '~/limits.json', language: 'en' },
+  }, async ($, on) => {
+    const { updated: _drop, ...bare } = JSON.parse(FILE()) as Record<string, unknown>
+    engine(on, { [`${HOME}/limits.json`]: JSON.stringify(bare) })
+    expect((await pane($)).split('|')).toContain('other subscriptions')
   })
 
   test('no option: no block, even with the file there', { options: { language: 'en' } }, async ($, on) => {

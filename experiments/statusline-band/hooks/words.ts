@@ -99,7 +99,7 @@ export type Words = {
   // age; a window's kind; its use and reset; today's share and spend for a
   // weekly window; the reading's age; a window reset since its reading; a
   // limit reached.
-  othersHead: (ago: string) => string
+  othersHead: (ago: string | undefined) => string
   otherKind: (kind: string) => string
   otherUsed: (used: string, reset: string) => string
   otherShare: (spent: string | undefined, share: string) => string
@@ -246,12 +246,12 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     dayShare: n => `share ${n}%`,
     dayLastWeek: n => `${n}% a week ago`,
     dayPartial: 'since the first reading',
-    othersHead: ago => `other subscriptions · data ${ago}`,
-    otherKind: kind => ({ week: 'week', '5h': '5h', day: 'day' })[kind] ?? kind,
+    othersHead: ago => `other subscriptions${ago === undefined ? '' : ` · file updated ${ago}`}`,
+    otherKind: kind => ({ week: '7d', '5h': '5h', day: 'day' })[kind] ?? kind,
     otherUsed: (used, reset) => `${used}% · resets ${reset}`,
-    otherShare: (spent, share) => (spent === undefined ? ` · today's share ${share}%` : ` · today ${spent}% of ${share}%`),
-    otherAt: ago => ` · read ${ago}`,
-    otherStale: when => `reset ${when}, no reading since`,
+    otherShare: (spent, share) => (spent === undefined ? ` · daily share ${share}%` : ` · today ${spent}% of ${share}%`),
+    otherAt: ago => ` · last reading ${ago}`,
+    otherStale: when => `reset ${when} · no reading since`,
     otherReached: reset => `limit reached · resets ${reset}`,
     lineSpeed: (rate, ratio) => `⚡${rate}%/h ${ratio}×`,
     lineLeft: span => ` · ${span} left today`,
@@ -367,12 +367,12 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     dayShare: n => `доля ${n} %`,
     dayLastWeek: n => `неделю назад ${n} %`,
     dayPartial: 'с первого замера',
-    othersHead: ago => `другие подписки · данные ${ago}`,
-    otherKind: kind => ({ week: 'неделя', '5h': '5 ч', day: 'день' })[kind] ?? kind,
+    othersHead: ago => `другие подписки${ago === undefined ? '' : ` · файл обновлён ${ago}`}`,
+    otherKind: kind => ({ week: '7д', '5h': '5ч', day: 'день' })[kind] ?? kind,
     otherUsed: (used, reset) => `${used} % · сброс ${reset}`,
     otherShare: (spent, share) => (spent === undefined ? ` · доля дня ${share} %` : ` · сегодня ${spent} % из ${share} %`),
-    otherAt: ago => ` · показание ${ago}`,
-    otherStale: when => `сброс был ${when} — новых показаний нет`,
+    otherAt: ago => ` · замер ${ago}`,
+    otherStale: when => `сброс был ${when} · после него замеров нет`,
     otherReached: reset => `лимит исчерпан · сброс ${reset}`,
     lineSpeed: (rate, ratio) => `⚡${rate} %/ч ×${ratio}`,
     lineLeft: span => ` · сегодня хватит на ${span}`,

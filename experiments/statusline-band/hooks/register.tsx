@@ -1824,7 +1824,7 @@ export const register: Register = (on, options) => {
         ? []
         : [
             <Text key="others-head" weight="semibold" wrap="truncate-end">
-              {w.othersHead(limitsFile?.updated === undefined ? '' : w.ago(fmtSpan(t - limitsFile.updated, w)))}
+              {w.othersHead(limitsFile?.updated === undefined ? undefined : w.ago(fmtSpan(t - limitsFile.updated, w)))}
             </Text>,
             ...others.map(r => {
               const name = `${PROVIDER_NAMES[r.provider] ?? r.provider}${r.plan === undefined ? '' : ` · ${r.plan}`}`
