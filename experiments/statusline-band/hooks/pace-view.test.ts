@@ -136,7 +136,7 @@ describe('pace now in /pace and the band', () => {
     expect(shown).toContain('week ')
     expect(shown).toContain('hourly over the last 24h')
     // The week by day (owner 18.12): the heading, today against its share.
-    expect(shown).toContain('by day, a day from 04:00 · ┊ even share to the reset: ')
+    expect(shown).toContain('by day, from 04:00 · ┊ daily share at an even pace until reset: ')
     expect(shown).toMatch(/so far \d+(\.\d)?% of \d+(\.\d)?%/)
   })
 

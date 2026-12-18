@@ -119,7 +119,7 @@ describe('credits: the row', () => {
   test('the pane’s lines, English', () => {
     expect(en(creditsView(reading(), parseJournal(JOURNAL), NOW))).toEqual({
       head: 'API credits  ≈ $462.50 left',
-      rows: ['Console showed $500.00 3d ago · $37.50 spent since, by the journals', 'expire Jan 9, in 22d 10h · to use them all ≈ $20.63 a day'],
+      rows: ['Console showed $500.00 3d ago · $37.50 spent since (from journals)', 'expire Jan 9 (in 22d 10h) · ≈ $20.63/day to use them all'],
     })
   })
 
@@ -127,7 +127,7 @@ describe('credits: the row', () => {
     expect(en(creditsView(reading(), parseJournal(JOURNAL), NOW), WORDS.ru)).toEqual({
       head: 'кредиты API  осталось ≈ 462,50\u00a0$',
       rows: [
-        'по Console 3д назад: 500,00\u00a0$ · потрачено после: 37,50\u00a0$ по журналам',
+        'в Console 3д назад: 500,00\u00a0$ · потрачено после: 37,50\u00a0$ по журналам',
         'сгорят 9 января, через 22д 10ч · чтобы израсходовать всё — ≈ 20,63\u00a0$ в день',
       ],
     })
@@ -137,27 +137,27 @@ describe('credits: the row', () => {
     const v = creditsView(reading(), undefined, NOW)
     expect(v.spent).toBeUndefined()
     expect(v.left).toBe(500)
-    expect(en(v).rows[0]).toBe('Console showed $500.00 3d ago · no spend journals set: shown as entered')
+    expect(en(v).rows[0]).toBe('Console showed $500.00 3d ago · no spend journals set: spend since entry not counted')
   })
 
   test('no expiry: no second row; just typed: now', () => {
     expect(en(creditsView(reading({ expires: undefined, at: NOW - 10_000 }), undefined, NOW))).toEqual({
       head: 'API credits  ≈ $500.00 left',
-      rows: ['Console showed $500.00 now · no spend journals set: shown as entered'],
+      rows: ['Console showed $500.00 now · no spend journals set: spend since entry not counted'],
     })
   })
 
   test('spent past the reading: none left, and no daily figure', () => {
     const v = creditsView(reading({ usd: 20 }), parseJournal(JOURNAL), NOW)
     expect(v.left).toBe(0)
-    expect(en(v).rows[1]).toBe('expire Jan 9, in 22d 10h')
+    expect(en(v).rows[1]).toBe('expire Jan 9 (in 22d 10h)')
   })
 
   test('past its expiry: the reading is the last cycle’s, enter a new one', () => {
     const v = creditsView(reading({ expires: NOW - HOUR }), parseJournal(JOURNAL), NOW)
     expect(v.expired).toBe(true)
     expect(en(v)).toEqual({ head: WORDS.en.creditsExpired, rows: [] })
-    expect(en(v, WORDS.ru).head).toBe('кредиты API: показание прошлого цикла — введите новое: /pace credits <сумма> [ДД.ММ]')
+    expect(en(v, WORDS.ru).head).toBe('кредиты API: срок прошёл — введите новый остаток: /pace credits <сумма> [ДД.ММ]')
   })
 })
 
@@ -215,12 +215,12 @@ describe('credits in the mod', () => {
   test('/pace credits 500 09.01: recorded for every session, shown in the pane', async ($, on) => {
     const store = new Map<string, unknown>()
     engine(on, {}, store)
-    expect((await run($, 'credits 500 09.01')).text).toBe('API credits: $500.00 as Console shows them, expire Jan 9')
+    expect((await run($, 'credits 500 09.01')).text).toBe('API credits recorded: $500.00, expiring Jan 9')
     const stored = parseReading(store.get(CREDITS_KEY))
     expect(stored).toEqual({ v: 1, usd: 500, at: NOW, expires: JAN9 })
     const shown = await pane($)
     expect(shown).toContain('API credits  ≈ $500.00 left')
-    expect(shown).toContain('Console showed $500.00 now · no spend journals set: shown as entered')
+    expect(shown).toContain('Console showed $500.00 now · no spend journals set: spend since entry not counted')
   })
 
   test('a reading another session typed, less the journals named: a file and a folder', {
@@ -235,15 +235,15 @@ describe('credits in the mod', () => {
     await run($, '')
     const shown = await pane($)
     expect(shown).toContain('API credits  ≈ $460.00 left')
-    expect(shown).toContain('Console showed $500.00 3d ago · $40.00 spent since, by the journals')
-    expect(shown).toContain('expire Jan 9, in 22d 10h · to use them all ≈ $20.52 a day')
+    expect(shown).toContain('Console showed $500.00 3d ago · $40.00 spent since (from journals)')
+    expect(shown).toContain('expire Jan 9 (in 22d 10h) · ≈ $20.52/day to use them all')
   })
 
   test('/pace credits shows it; off removes it from the pane and the store', async ($, on) => {
     const store = new Map<string, unknown>([[CREDITS_KEY, reading()]])
     engine(on, {}, store)
     expect((await run($, 'credits')).text).toBe(
-      'API credits: ≈ $500.00 left · Console showed $500.00 3d ago · no spend journals set: shown as entered · expire Jan 9, in 22d 10h · to use them all ≈ $22.30 a day',
+      'API credits: ≈ $500.00 left · Console showed $500.00 3d ago · no spend journals set: spend since entry not counted · expire Jan 9 (in 22d 10h) · ≈ $22.30/day to use them all',
     )
     expect((await run($, 'credits off')).text).toBe('API credits removed from /pace')
     expect(store.has(CREDITS_KEY)).toBe(false)
@@ -261,7 +261,7 @@ describe('credits in the mod', () => {
 
   test('in Russian with the language set so', { options: { language: 'ru' } }, async ($, on) => {
     engine(on, {})
-    expect((await run($, 'credits 412,30 9.1')).text).toBe('Кредиты API: 412,30\u00a0$ по Console, сгорят 9 января')
+    expect((await run($, 'credits 412,30 9.1')).text).toBe('Кредиты API записаны: 412,30\u00a0$, сгорят 9 января')
     expect(await pane($)).toContain('кредиты API  осталось ≈ 412,30\u00a0$')
   })
 
