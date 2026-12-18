@@ -12,7 +12,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 - Tests: `others.test.ts` (8; three through the engine: option and file, no option, option without file). The first gate went red on the words test (`otherKind` gave '' for an unknown kind; now the kind itself); second gate green on 2.1.352/2.1.351. Reverse: `stale` forced false → 2 red.
 - Words to Redaktsiya: letter `drugie-podpiski-0-27` (pool `c7fc05b7`). Catalog push waits for it.
 
-**Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); the owner's settings do not name `limitsFile` yet, so the block is not on the owner's pane until they do.
+**Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); `limitsFile` written into the owner's settings by «3209 А» (new sessions show the block).
 
 ## 2026-12-18 — the week by day after the owner's look (`1800f98`, `57b7d10`)
 
