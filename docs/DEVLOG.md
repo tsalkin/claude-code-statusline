@@ -10,7 +10,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 - Pane: under the Claude limits, the heading with the file's age, a row a window (provider · plan, kind, a 10-cell bar of use against time with `dayCells`, use and reset, share, the reading's age past an hour); stale rows dim; a reached limit as such. Option `limitsFile` (empty by default: no block, nothing new for catalog users), read at most once a minute.
 - Real file 18.12: Codex team week 6.0 %, elapsed 63.9 %, today's share 33.4 %; the 5-hour window reset 14.12 — stale.
 - Tests: `others.test.ts` (8; three through the engine: option and file, no option, option without file). The first gate went red on the words test (`otherKind` gave '' for an unknown kind; now the kind itself); second gate green on 2.1.352/2.1.351. Reverse: `stale` forced false → 2 red.
-- Words to Redaktsiya: letter `drugie-podpiski-0-27` (pool `c7fc05b7`). Catalog push waits for it.
+- Words: Redaktsiya's answer in (`975bc7a`): «файл обновлён», «7д»/«5ч» as the Claude windows above, «замер», «после него замеров нет»; a file with no update time gives the heading alone (test); the description's item moved out of «current pace». Gate green.
 
 **Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); `limitsFile` written into the owner's settings by «3209 А» (new sessions show the block).
 
