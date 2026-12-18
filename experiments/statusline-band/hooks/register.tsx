@@ -4,7 +4,7 @@ import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } fr
 import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent, WeekProjects } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
 import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, waitOf, withSample, withWait } from './fleet'
-import { PACE_COLORS, WINDOWS, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, weeksWith, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
+import { DAY_HOUR, PACE_COLORS, WINDOWS, dayCells, daySpends, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, weeksWith, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
 import type { ChartCell, Forecast, PaceView } from './pace'
 import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts } from './rows'
 import type { AgentDef } from './rows'
@@ -1205,7 +1205,7 @@ function paceLines(v: PaceView, t: number, w: Words) {
   return { lines, allowance }
 }
 
-const CHART_TONE: Record<ChartCell['tone'], string | undefined> = { above: PACE_COLORS.caution, below: undefined, none: undefined }
+const CHART_TONE: Record<ChartCell['tone'], string | undefined> = { above: PACE_COLORS.caution, below: undefined, none: undefined, mark: 'rgb(129,140,248)' }
 
 // An agent loop's turn started: list it among the turn's agents, as the
 // engine's roster names it. Its model comes with its first request.
@@ -1493,6 +1493,7 @@ export const register: Register = (on, options) => {
     const ledger = await read($, ledgerHours)
     const kNow = await read($, paceK)
     const weekWindow = (await read($, limits)).find(x => x.kind === 'seven_day')
+    const weekBefore = (await read($, previous)).find(x => x.kind === 'seven_day')
     const ctx = await read($, context)
     const fleetView = await read($, fleet)
     const selfId = fleetView === null ? undefined : await $.session.id().catch(() => undefined)
@@ -1527,6 +1528,55 @@ export const register: Register = (on, options) => {
         )),
         chartRow('chart-week', w.weekChart, weekChart(win, t, chartWidth), ''),
         chartRow('chart-hours', '24', hours.cells, w.hourChart(fmtRate(hours.top, w))),
+        ...dayRows(win),
+      ]
+    }
+
+    // The week by day (owner 18.12): each day's spend against its even share,
+    // the share marked ┊ where the spend stops short; the same day last week.
+    const dayRows = (win: LimitWindow) => {
+      const days = daySpends(win, t)
+      if (days.length === 0) return []
+      const span = WINDOWS[win.kind]!.ms
+      const before = weekBefore !== undefined && weekBefore.resetsAt > win.resetsAt - span - span ? daySpends(weekBefore, weekBefore.resetsAt - 1) : []
+      const lastWeek = (start: number) => before.find(d => Math.abs(d.start + span - start) < 60 * 60_000)?.spent
+      const top = Math.max(1, ...days.flatMap(d => [d.spent ?? 0, d.share ?? 0, lastWeek(d.start) ?? 0]))
+      const cells = Math.max(8, Math.min(24, width - 48))
+      const shares = days.filter(d => d.future && d.share !== undefined).map(d => d.share!)
+      const level = shares.length === 0 ? undefined : fmtPct(Math.max(...shares), w)
+      const head = (
+        <Text key="days-head" dimColor wrap="truncate-end">
+          {`   ${w.byDay(`${String(DAY_HOUR).padStart(2, '0')}:00`, level)}`}
+        </Text>
+      )
+      return [
+        head,
+        ...days.map(d => {
+          const at = new Date(d.start)
+          const label = `${w.days[at.getDay()]} ${String(at.getDate()).padStart(2, '0')}.${String(at.getMonth() + 1).padStart(2, '0')}`
+          const pct = (n: number) => fmtPct(n, w)
+          let note = ''
+          if (d.spent !== undefined) {
+            note = d.share !== undefined ? w.dayOf(pct(d.spent), pct(d.share)) : w.dayPct(pct(d.spent))
+            if (d.open) note = `${w.dayNow} ${note}`
+            if (d.partial) note += ` (${w.dayPartial})`
+            if (d.share !== undefined && d.spent > d.share) note += w.dayOver
+            else if (d.open && d.share !== undefined) note += w.dayLeft(pct(d.share - d.spent))
+          } else if (d.future && d.share !== undefined) note = w.dayShare(pct(d.share))
+          const was = lastWeek(d.start)
+          if (was !== undefined) note += ` · ${w.dayLastWeek(pct(was))}`
+          return (
+            <Box key={`day-${d.start}`}>
+              <Text dimColor={d.future} weight={d.open ? 'semibold' : undefined}>{`   ${label.padEnd(10)}`}</Text>
+              {dayCells(d.spent ?? 0, d.share, top, cells).map((c, i) => (
+                <Text key={`day-${d.start}-${i}`} color={CHART_TONE[c.tone]}>
+                  {c.char}
+                </Text>
+              ))}
+              <Text dimColor={d.future} wrap="truncate-end">{`  ${note}`}</Text>
+            </Box>
+          )
+        }),
       ]
     }
 

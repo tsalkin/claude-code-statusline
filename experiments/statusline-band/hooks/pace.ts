@@ -625,7 +625,8 @@ export function paceViewOf(
 
 const BLOCKS = '▁▂▃▄▅▆▇█'
 
-export type ChartCell = { char: string; tone: 'above' | 'below' | 'none' }
+// 'mark': the day's share in the week by day, where the spend stops short of it.
+export type ChartCell = { char: string; tone: 'above' | 'below' | 'none' | 'mark' }
 
 function blockOf(share: number) {
   return BLOCKS[Math.min(BLOCKS.length - 1, Math.max(0, Math.round(share * (BLOCKS.length - 1))))]!
@@ -674,6 +675,126 @@ export function hourChart(w: LimitWindow, now: number, hours: number, allowance:
   const top = Math.max(allowance * 2, ...per)
   const cells = per.map((v): ChartCell => (v <= 0 ? { char: ' ', tone: 'none' } : { char: blockOf(v / top), tone: v > allowance ? 'above' : 'below' }))
   return { cells, top }
+}
+
+// --- The week by day ----------------------------------------------------------
+// Owner 18.12: the limit's spend day by day between two weekly resets, a day
+// in the owner's time zone running from 9 in the morning to 4 at night; and a
+// mark of the share left for each day that, kept every day, lasts to the reset
+// with no block. A day ends at DAY_HOUR local: the night's work, to 4 o'clock,
+// counts to the day it began, and the hours from 4 to 9 belong to the day that
+// starts at 4, so no spend falls between two days.
+//
+// A day's share is its working hours (WORK_FROM to DAY_HOUR) out of the
+// working hours left to the reset, of what is left of the limit: the hours of
+// sleep take none, a day cut by the reset takes only its own hours.
+
+export const DAY_HOUR = 4
+export const WORK_FROM = 9
+
+// The start of the owner's day that `t` falls in: DAY_HOUR local, that day or
+// the one before.
+export function workdayStartOf(t: number, hour = DAY_HOUR): number {
+  const d = new Date(t)
+  d.setHours(hour, 0, 0, 0)
+  if (d.getTime() > t) d.setDate(d.getDate() - 1)
+  return d.getTime()
+}
+
+// One day of a window, from `start` to `end`, both inside the window.
+// `spent`: points of the limit spent in it, undefined for a day to come or one
+// the history does not reach; `partial`: the history began inside the day, so
+// `spent` counts only from its first reading. `share`: the points the day may
+// spend to last to the reset at an even rate — for a day gone and today, what
+// was left at its start over the working hours then left; for a day to come,
+// what is left now, today's share kept, over the days to come. `open`: today.
+export type DaySpend = { start: number; end: number; open: boolean; spent?: number; partial?: boolean; share?: number; future?: boolean }
+
+// Working hours between `from` and `to`: those from WORK_FROM to the next
+// DAY_HOUR of each day they cross.
+function workHours(from: number, to: number, dayStartOf: (t: number) => number): number {
+  let ms = 0
+  let day = dayStartOf(from)
+  while (day < to) {
+    const next = dayStartOf(day + DAY + 2 * HOUR)
+    const workFrom = day + (WORK_FROM - DAY_HOUR) * HOUR
+    ms += Math.max(0, Math.min(next, to) - Math.max(workFrom, from))
+    day = next
+  }
+  return ms
+}
+
+// The window cut at each day's start, from its start to its reset.
+// A reset key's return shifts the whole history down, so a day's difference
+// stays its spend and what is left is 100 less use. `dayStartOf`: the caller's
+// day (workdayStartOf; a test passes its own, free of the machine's zone).
+export function daySpends(w: LimitWindow, now: number, dayStartOf: (t: number) => number = workdayStartOf): DaySpend[] {
+  const span = WINDOWS[w.kind]?.ms
+  if (span === undefined || w.points.length === 0) return []
+  const start = w.resetsAt - span
+  if (now <= start || now >= w.resetsAt) return []
+  const first = firstSightings(w, now)[0]
+  // The history began well after the window did: before it nothing is known.
+  const blind = first !== undefined && first.t - start > HOUR ? first : undefined
+  const days: DaySpend[] = []
+  for (let from = start; from < w.resetsAt; ) {
+    // The next day's start, found from a moment past it, so a clock change of
+    // an hour cannot make a day repeat.
+    const end = Math.min(dayStartOf(dayStartOf(from) + DAY + 2 * HOUR), w.resetsAt)
+    days.push({ start: from, end, open: from <= now && now < end })
+    from = end
+  }
+  for (const day of days) {
+    if (day.start > now) {
+      day.future = true
+      continue
+    }
+    const to = Math.min(day.end, now)
+    const b = usedAt(w, to, now)
+    if (blind === undefined || day.start >= blind.t) {
+      const a = usedAt(w, day.start, now)
+      if (a !== undefined && b !== undefined) day.spent = Math.max(0, b - a)
+    } else if (to > blind.t && b !== undefined) {
+      day.spent = Math.max(0, b - blind.used)
+      day.partial = true
+    }
+    // What was left at the day's start, over the working hours then left.
+    const left = blind !== undefined && day.start < blind.t ? undefined : usedAt(w, day.start, now)
+    const hours = workHours(day.start, w.resetsAt, dayStartOf)
+    if (left !== undefined && hours > 0) day.share = (Math.max(0, 100 - left) * workHours(day.start, day.end, dayStartOf)) / hours
+  }
+  // The days to come: what is left now, less what today may still spend.
+  const today = days.find(d => d.open)
+  const todayRest = today?.share !== undefined && today.spent !== undefined ? Math.max(0, today.share - today.spent) : 0
+  const after = today?.end ?? now
+  const hoursAfter = workHours(after, w.resetsAt, dayStartOf)
+  const leftAfter = Math.max(0, 100 - w.used - todayRest)
+  for (const day of days) {
+    if (day.future && hoursAfter > 0) day.share = (leftAfter * workHours(day.start, day.end, dayStartOf)) / hoursAfter
+  }
+  return days
+}
+
+// A bar `cells` wide at `top`: the day's spend in eighths, the part past its
+// share as 'above'; where the spend stops short of the share, the share's
+// place marked by a thin line ('mark').
+const EIGHTHS = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉']
+
+export function dayCells(spent: number, share: number | undefined, top: number, cells: number): ChartCell[] {
+  const out: ChartCell[] = []
+  if (top <= 0 || cells <= 0) return out
+  const step = top / cells
+  const markAt = share === undefined || share <= 0 ? -1 : Math.min(cells - 1, Math.floor(share / step))
+  for (let i = 0; i < cells; i++) {
+    const from = i * step
+    const fill = Math.max(0, Math.min(1, (spent - from) / step))
+    const eighths = Math.round(fill * 8)
+    const over = share !== undefined && from + step / 2 > share
+    if (eighths >= 8) out.push({ char: '█', tone: over ? 'above' : 'below' })
+    else if (eighths > 0) out.push({ char: EIGHTHS[eighths]!, tone: over ? 'above' : 'below' })
+    else out.push(i === markAt ? { char: '┊', tone: 'mark' } : { char: ' ', tone: 'none' })
+  }
+  return out
 }
 
 // --- Formatting -------------------------------------------------------------

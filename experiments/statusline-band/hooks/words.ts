@@ -82,6 +82,20 @@ export type Words = {
   // The two charts' labels.
   weekChart: string
   hourChart: (top: string) => string
+  // The week by day (owner 18.12): the heading with the hour a day starts and,
+  // while days are to come, the even share of a whole working day; a day's
+  // spend against its share, or alone; what today may still spend, or that it
+  // went past its share; a day to come; the same day last week; today so far;
+  // a day the history reaches only part of.
+  byDay: (hour: string, level?: string) => string
+  dayOf: (spent: string, share: string) => string
+  dayPct: (n: string) => string
+  dayLeft: (n: string) => string
+  dayOver: string
+  dayShare: (n: string) => string
+  dayLastWeek: (n: string) => string
+  dayNow: string
+  dayPartial: string
   // The line's ⚡ (statusline.sh reads it from the mod's file): the run's
   // speed and its share of the allowance; how long today's budget holds.
   lineSpeed: (rate: string, ratio: string) => string
@@ -214,6 +228,15 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     vsLastWeek: (diff, then) => `${diff} vs the same point last week (was ${then}%)`,
     weekChart: 'week',
     hourChart: top => `hourly over the last 24h, peak ${top}%`,
+    byDay: (hour, level) => `by day, a day from ${hour}${level === undefined ? '' : ` · ┊ even share to the reset: ${level}% a working day`}`,
+    dayOf: (spent, share) => `${spent}% of ${share}%`,
+    dayPct: n => `${n}%`,
+    dayLeft: n => ` · ${n}% left today`,
+    dayOver: ' · past its share',
+    dayShare: n => `share ${n}%`,
+    dayLastWeek: n => `last week ${n}%`,
+    dayNow: 'so far',
+    dayPartial: 'since the first reading',
     lineSpeed: (rate, ratio) => `⚡${rate}%/h ${ratio}×`,
     lineLeft: span => ` · ${span} left today`,
     lineOver: " · over today's budget",
@@ -320,6 +343,15 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     vsLastWeek: (diff, then) => `${diff} к прошлой неделе на то же время (было ${then} %)`,
     weekChart: 'неделя',
     hourChart: top => `24ч по часам, макс. ${top} %`,
+    byDay: (hour, level) => `по дням, день с ${hour}${level === undefined ? '' : ` · ┊ ровная доля до сброса: ${level} % в рабочий день`}`,
+    dayOf: (spent, share) => `${spent} % из ${share} %`,
+    dayPct: n => `${n} %`,
+    dayLeft: n => ` · на сегодня осталось ${n} %`,
+    dayOver: ' · сверх доли',
+    dayShare: n => `доля ${n} %`,
+    dayLastWeek: n => `неделей раньше ${n} %`,
+    dayNow: 'пока',
+    dayPartial: 'с первого замера',
     lineSpeed: (rate, ratio) => `⚡${rate} %/ч ×${ratio}`,
     lineLeft: span => ` · сегодня хватит на ${span}`,
     lineOver: ' · бюджет дня исчерпан',

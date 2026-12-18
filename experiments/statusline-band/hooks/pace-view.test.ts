@@ -135,6 +135,9 @@ describe('pace now in /pace and the band', () => {
     expect(shown).toContain('\n   2d 12h nonstop at this pace uses up the weekly limit\n')
     expect(shown).toContain('week ')
     expect(shown).toContain('hourly over the last 24h')
+    // The week by day (owner 18.12): the heading, today against its share.
+    expect(shown).toContain('by day, a day from 04:00 · ┊ even share to the reset: ')
+    expect(shown).toMatch(/so far \d+(\.\d)?% of \d+(\.\d)?%/)
   })
 
   test('/pace: such work that lasts to the reset says so, not a span past it', async ($, on) => {
