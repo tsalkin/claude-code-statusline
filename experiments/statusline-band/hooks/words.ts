@@ -85,8 +85,8 @@ export type Words = {
   // The week by day (owner 18.12): the heading with the hour a day starts and,
   // while days are to come, the even share of a whole working day; a day's
   // spend against its share, or alone; what today may still spend, or that it
-  // went past its share; a day to come; the same day last week; today so far;
-  // a day the history reaches only part of.
+  // went past its share; a day to come; the same day last week; a day the
+  // history reaches only part of. Today is told by its colour, not a word (owner 18.12).
   byDay: (hour: string, level?: string) => string
   dayOf: (spent: string, share: string) => string
   dayPct: (n: string) => string
@@ -94,7 +94,6 @@ export type Words = {
   dayOver: string
   dayShare: (n: string) => string
   dayLastWeek: (n: string) => string
-  dayNow: string
   dayPartial: string
   // The line's ⚡ (statusline.sh reads it from the mod's file): the run's
   // speed and its share of the allowance; how long today's budget holds.
@@ -231,11 +230,10 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     byDay: (hour, level) => `by day, from ${hour}${level === undefined ? '' : ` · ┊ daily share at an even pace until reset: ${level}%`}`,
     dayOf: (spent, share) => `${spent}% of ${share}%`,
     dayPct: n => `${n}%`,
-    dayLeft: n => ` · ${n}% left today`,
+    dayLeft: n => ` · ${n}% left`,
     dayOver: ' · over its share',
     dayShare: n => `share ${n}%`,
     dayLastWeek: n => `${n}% a week ago`,
-    dayNow: 'so far',
     dayPartial: 'since the first reading',
     lineSpeed: (rate, ratio) => `⚡${rate}%/h ${ratio}×`,
     lineLeft: span => ` · ${span} left today`,
@@ -346,11 +344,10 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     byDay: (hour, level) => `по дням, день с ${hour}${level === undefined ? '' : ` · ┊ доля дня при ровном расходе до сброса: ${level} %`}`,
     dayOf: (spent, share) => `${spent} % из ${share} %`,
     dayPct: n => `${n} %`,
-    dayLeft: n => ` · на сегодня осталось ${n} %`,
+    dayLeft: n => ` · осталось ${n} %`,
     dayOver: ' · сверх доли',
     dayShare: n => `доля ${n} %`,
     dayLastWeek: n => `неделю назад ${n} %`,
-    dayNow: 'пока',
     dayPartial: 'с первого замера',
     lineSpeed: (rate, ratio) => `⚡${rate} %/ч ×${ratio}`,
     lineLeft: span => ` · сегодня хватит на ${span}`,

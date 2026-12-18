@@ -1205,6 +1205,8 @@ function paceLines(v: PaceView, t: number, w: Words) {
   return { lines, allowance }
 }
 
+// Today's row in the week by day (owner 18.12): the weekly window's own hue.
+const TODAY_TONE = 'rgb(129,140,248)'
 const CHART_TONE: Record<ChartCell['tone'], string | undefined> = { above: PACE_COLORS.caution, below: undefined, none: undefined, mark: 'rgb(129,140,248)' }
 
 // An agent loop's turn started: list it among the turn's agents, as the
@@ -1526,8 +1528,12 @@ export const register: Register = (on, options) => {
             {`   ${l.text}`}
           </Text>
         )),
+        // A blank row between the pace lines, the charts and the week by day
+        // (owner 18.12).
+        <Text key="gap-charts"> </Text>,
         chartRow('chart-week', w.weekChart, weekChart(win, t, chartWidth), ''),
         chartRow('chart-hours', '24', hours.cells, w.hourChart(fmtRate(hours.top, w))),
+        <Text key="gap-days"> </Text>,
         ...dayRows(win),
       ]
     }
@@ -1543,7 +1549,7 @@ export const register: Register = (on, options) => {
       const top = Math.max(1, ...days.flatMap(d => [d.spent ?? 0, d.share ?? 0, lastWeek(d.start) ?? 0]))
       const cells = Math.max(8, Math.min(24, width - 48))
       const shares = days.filter(d => d.future && d.share !== undefined).map(d => d.share!)
-      const level = shares.length === 0 ? undefined : fmtPct(Math.max(...shares), w)
+      const level = shares.length === 0 ? undefined : Math.max(...shares).toFixed(1).replace('.', w.decimal)
       const head = (
         <Text key="days-head" dimColor wrap="truncate-end">
           {`   ${w.byDay(`${String(DAY_HOUR).padStart(2, '0')}:00`, level)}`}
@@ -1554,11 +1560,11 @@ export const register: Register = (on, options) => {
         ...days.map(d => {
           const at = new Date(d.start)
           const label = `${w.days[at.getDay()]} ${String(at.getDate()).padStart(2, '0')}.${String(at.getMonth() + 1).padStart(2, '0')}`
-          const pct = (n: number) => fmtPct(n, w)
+          // One decimal everywhere in the block (owner 18.12: «13 %» hid 12.5).
+          const pct = (n: number) => n.toFixed(1).replace('.', w.decimal)
           let note = ''
           if (d.spent !== undefined) {
             note = d.share !== undefined ? w.dayOf(pct(d.spent), pct(d.share)) : w.dayPct(pct(d.spent))
-            if (d.open) note = `${w.dayNow} ${note}`
             if (d.partial) note += ` (${w.dayPartial})`
             if (d.share !== undefined && d.spent > d.share) note += w.dayOver
             else if (d.open && d.share !== undefined) note += w.dayLeft(pct(d.share - d.spent))
@@ -1567,13 +1573,13 @@ export const register: Register = (on, options) => {
           if (was !== undefined) note += ` · ${w.dayLastWeek(pct(was))}`
           return (
             <Box key={`day-${d.start}`}>
-              <Text dimColor={d.future} weight={d.open ? 'semibold' : undefined}>{`   ${label.padEnd(10)}`}</Text>
+              <Text dimColor={d.future} color={d.open ? TODAY_TONE : undefined} weight={d.open ? 'semibold' : undefined}>{`   ${label.padEnd(10)}`}</Text>
               {dayCells(d.spent ?? 0, d.share, top, cells).map((c, i) => (
                 <Text key={`day-${d.start}-${i}`} color={CHART_TONE[c.tone]}>
                   {c.char}
                 </Text>
               ))}
-              <Text dimColor={d.future} wrap="truncate-end">{`  ${note}`}</Text>
+              <Text dimColor={d.future} color={d.open ? TODAY_TONE : undefined} wrap="truncate-end">{`  ${note}`}</Text>
             </Box>
           )
         }),

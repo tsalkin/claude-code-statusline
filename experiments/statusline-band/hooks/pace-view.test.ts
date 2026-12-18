@@ -137,7 +137,9 @@ describe('pace now in /pace and the band', () => {
     expect(shown).toContain('hourly over the last 24h')
     // The week by day (owner 18.12): the heading, today against its share.
     expect(shown).toContain('by day, from 04:00 · ┊ daily share at an even pace until reset: ')
-    expect(shown).toMatch(/so far \d+(\.\d)?% of \d+(\.\d)?%/)
+    // Today, one decimal, no «so far» (owner 18.12); a blank row before the block.
+    expect(shown).toMatch(/\d+\.\d% of \d+\.\d%( · \d+\.\d% left| · over its share)/)
+    expect(shown).toContain('\n \n   by day, from 04:00')
   })
 
   test('/pace: such work that lasts to the reset says so, not a span past it', async ($, on) => {
