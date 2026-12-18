@@ -96,12 +96,13 @@ export type Words = {
   dayLastWeek: (n: string) => string
   dayPartial: string
   // Other subscriptions (owner 18.12, «3204 А»): the heading with the file's
-  // age; a window's kind; its use and reset; today's share and spend for a
-  // weekly window; the reading's age; a window reset since its reading; a
-  // limit reached.
+  // age; a window's kind; what is left of it, as the provider's own window
+  // says it (owner 19.12, «3258 А»), and its reset; today's share and spend
+  // for a weekly window; the reading's age; a window reset since its reading;
+  // a limit reached.
   othersHead: (ago: string | undefined) => string
   otherKind: (kind: string) => string
-  otherUsed: (used: string, reset: string) => string
+  otherLeft: (left: string, reset: string) => string
   otherShare: (spent: string | undefined, share: string) => string
   otherAt: (ago: string) => string
   otherStale: (when: string) => string
@@ -248,7 +249,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     dayPartial: 'since the first reading',
     othersHead: ago => `other subscriptions${ago === undefined ? '' : ` · file ${ago}`} · ↻ reset · ┊ daily share · ◷ reading`,
     otherKind: kind => ({ week: '7d', '5h': '5h', day: 'day' })[kind] ?? kind,
-    otherUsed: (used, reset) => `${used}% · ↻ ${reset}`,
+    otherLeft: (left, reset) => `${left}% left · ↻ ${reset}`,
     otherShare: (spent, share) => (spent === undefined ? ` · ┊ ${share}%` : ` · ┊ ${spent} of ${share}%`),
     otherAt: ago => ` · ◷ ${ago}`,
     otherStale: when => `↻ ${when} · no reading`,
@@ -369,7 +370,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     dayPartial: 'с первого замера',
     othersHead: ago => `другие подписки${ago === undefined ? '' : ` · файл ${ago}`} · ↻ сброс · ┊ доля дня · ◷ замер`,
     otherKind: kind => ({ week: '7д', '5h': '5ч', day: 'день' })[kind] ?? kind,
-    otherUsed: (used, reset) => `${used} % · ↻ ${reset}`,
+    otherLeft: (left, reset) => `ост. ${left} % · ↻ ${reset}`,
     otherShare: (spent, share) => (spent === undefined ? ` · ┊ ${share} %` : ` · ┊ ${spent} из ${share} %`),
     otherAt: ago => ` · ◷ ${ago}`,
     otherStale: when => `↻ ${when} · замеров нет`,

@@ -1822,7 +1822,9 @@ export const register: Register = (on, options) => {
       const reset = r.resetsAt === undefined ? '—' : fmtClock(r.resetsAt, t, w)
       if (r.stale) return w.otherStale(reset)
       if (r.kind === 'note' || r.used >= 100) return w.otherReached(reset)
-      let text = w.otherUsed(pct1(r.used), reset)
+      // What is left, as GPT's and Antigravity's own windows show it; the bar
+      // still fills with what is used (owner 19.12, «3258 А»).
+      let text = w.otherLeft(pct1(100 - r.used), reset)
       if (r.share !== undefined) text += w.otherShare(r.today === undefined ? undefined : pct1(r.today), pct1(r.share))
       if (t - r.at >= OLD_READING) text += w.otherAt(fmtSpan(t - r.at, w))
       return text

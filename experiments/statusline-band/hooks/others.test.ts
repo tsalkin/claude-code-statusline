@@ -134,7 +134,7 @@ describe('other subscriptions in /pace', () => {
     expect(shown).toContain('other subscriptions · file 20m ago · ↻ reset · ┊ daily share · ◷ reading')
     expect(shown).toContain('GPT · tm · 7d')
     expect(shown).toContain('GPT · tm · 5h')
-    expect(shown).toMatch(/6\.0% · ↻ [A-Z][a-z]{2} 00:27 · ┊ \d+\.\d% · ◷ 4d \d+h/)
+    expect(shown).toMatch(/94\.0% left · ↻ [A-Z][a-z]{2} 00:27 · ┊ \d+\.\d% · ◷ 4d \d+h/)
     expect(shown).toContain(' · no reading')
   })
 
