@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-18 — pace-band 0.27.0: other subscriptions in /pace (BL-38, «3204 А», `aad3b95`, `c04572c`)
+
+**Path.** Sl-I5 (sdk-run, $3.56, report `docs/research/2026-12-18_llm-limits-sources.md`; the main loop rechecked the Codex journal's plans and time, the agy refusal log, the unset statusLine, and by search the shared ChatGPT/Codex allowance and agy's statusLine fields) → letter to the hub `llm-limity-koordinator` → the hub took the file, the collector (`bin/llm-limits.py`) and the routing (`library/vneshnie-ispolniteli.md`) within the hour.
+
+- `hooks/others.ts`: `parseLimitsFile` (tolerant; a window without provider, kind, use or reading time left out), `otherRows` — `stale` once the window reset after its reading (no old figure shown as current), `elapsed`, and for a weekly window today's even share through `daySpends` (the week-by-day arithmetic; the file's `[t, used]` points become a `seven_day` window); today's spend only once a reading falls in today — before that it is not known, not zero.
+- Pane: under the Claude limits, the heading with the file's age, a row a window (provider · plan, kind, a 10-cell bar of use against time with `dayCells`, use and reset, share, the reading's age past an hour); stale rows dim; a reached limit as such. Option `limitsFile` (empty by default: no block, nothing new for catalog users), read at most once a minute.
+- Real file 18.12: Codex team week 6.0 %, elapsed 63.9 %, today's share 33.4 %; the 5-hour window reset 14.12 — stale.
+- Tests: `others.test.ts` (8; three through the engine: option and file, no option, option without file). The first gate went red on the words test (`otherKind` gave '' for an unknown kind; now the kind itself); second gate green on 2.1.352/2.1.351. Reverse: `stale` forced false → 2 red.
+- Words to Redaktsiya: letter `drugie-podpiski-0-27` (pool `c7fc05b7`). Catalog push waits for it.
+
+**Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); the owner's settings do not name `limitsFile` yet, so the block is not on the owner's pane until they do.
+
 ## 2026-12-18 — the week by day after the owner's look (`1800f98`, `57b7d10`)
 
 **Owner's words (chat).** The share: «если за ср и чт расход был 35.3, а до сброса осталось 5 дней полных + 3 часа среды — из этого рассчитать среднее», one decimal; a blank row after «+11 к прошлой неделе…» and after the 24-hour chart; today's row without «пока» and «на сегодня», told by colour; then «сожми пустое место в строках» (screenshot).
