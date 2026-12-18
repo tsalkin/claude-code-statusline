@@ -637,7 +637,9 @@ async function readLimits($: EngineInterface, t: number): Promise<string | undef
   return text
 }
 
-const PROVIDER_NAMES: Readonly<Record<string, string>> = { codex: 'Codex (ChatGPT)', antigravity: 'Antigravity (Gemini)' }
+// Short names (owner 18.12: «GPT · tm · 5ч»): the provider, its plan, the window.
+const PROVIDER_NAMES: Readonly<Record<string, string>> = { codex: 'GPT', antigravity: 'Gem' }
+const PLAN_NAMES: Readonly<Record<string, string>> = { team: 'tm', plus: 'pl', pro: 'pro', business: 'biz', enterprise: 'ent', free: 'free', go: 'go' }
 
 // --- API credits (credits.ts) ------------------------------------------------
 
@@ -1816,7 +1818,7 @@ export const register: Register = (on, options) => {
       if (r.kind === 'note' || r.used >= 100) return w.otherReached(reset)
       let text = w.otherUsed(pct1(r.used), reset)
       if (r.share !== undefined) text += w.otherShare(r.today === undefined ? undefined : pct1(r.today), pct1(r.share))
-      if (t - r.at >= OLD_READING) text += w.otherAt(w.ago(fmtSpan(t - r.at, w)))
+      if (t - r.at >= OLD_READING) text += w.otherAt(fmtSpan(t - r.at, w))
       return text
     }
     const otherBlock =
@@ -1827,11 +1829,12 @@ export const register: Register = (on, options) => {
               {w.othersHead(limitsFile?.updated === undefined ? undefined : w.ago(fmtSpan(t - limitsFile.updated, w)))}
             </Text>,
             ...others.map(r => {
-              const name = `${PROVIDER_NAMES[r.provider] ?? r.provider}${r.plan === undefined ? '' : ` · ${r.plan}`}`
+              const plan = r.plan === undefined ? undefined : (PLAN_NAMES[r.plan.toLowerCase()] ?? r.plan.toLowerCase())
+              const name = [PROVIDER_NAMES[r.provider] ?? r.provider, plan, w.otherKind(r.kind)].filter(x => x !== undefined && x !== '').join(' · ')
               const cells = r.stale ? [] : dayCells(Math.min(r.used, 100), r.elapsed, 100, 10)
               return (
                 <Box key={`other-${r.key}`}>
-                  <Text dimColor={r.stale}>{`   ${name.padEnd(26)}${w.otherKind(r.kind).padEnd(8)}`}</Text>
+                  <Text dimColor={r.stale}>{`   ${name.padEnd(16)}`}</Text>
                   {cells.map((c, i) => (
                     <Text key={`other-${r.key}-${i}`} color={CHART_TONE[c.tone]}>
                       {c.char}

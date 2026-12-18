@@ -113,10 +113,11 @@ describe('other subscriptions in /pace', () => {
   }, async ($, on) => {
     engine(on, { [`${HOME}/limits.json`]: FILE() })
     const shown = await pane($)
-    expect(shown).toContain('other subscriptions · file updated 20m ago')
-    expect(shown).toContain('Codex (ChatGPT) · team')
-    expect(shown).toMatch(/6\.0% · resets [A-Z][a-z]{2} 00:27 · daily share \d+\.\d% · last reading 4d \d+h ago/)
-    expect(shown).toContain(' · no reading since')
+    expect(shown).toContain('other subscriptions · file 20m ago · ↻ reset · ┊ daily share · ◷ reading')
+    expect(shown).toContain('GPT · tm · 7d')
+    expect(shown).toContain('GPT · tm · 5h')
+    expect(shown).toMatch(/6\.0% · ↻ [A-Z][a-z]{2} 00:27 · ┊ \d+\.\d% · ◷ 4d \d+h/)
+    expect(shown).toContain(' · no reading')
   })
 
   test('a file with no update time: the heading alone, no empty tail (Redaktsiya 18.12)', {
@@ -124,7 +125,7 @@ describe('other subscriptions in /pace', () => {
   }, async ($, on) => {
     const { updated: _drop, ...bare } = JSON.parse(FILE()) as Record<string, unknown>
     engine(on, { [`${HOME}/limits.json`]: JSON.stringify(bare) })
-    expect((await pane($)).split('|')).toContain('other subscriptions')
+    expect((await pane($)).split('|')).toContain('other subscriptions · ↻ reset · ┊ daily share · ◷ reading')
   })
 
   test('no option: no block, even with the file there', { options: { language: 'en' } }, async ($, on) => {
