@@ -16,6 +16,8 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 - **Antigravity in (`9028c31`):** «3208 А» — the hub's `bin/agy-statusline.py`, this session set `statusLine` (with `stack_with_default`) in agy's settings; four buckets came (gemini-5h, gemini-weekly, 3p-5h, 3p-weekly — the 3p ones the Claude and GPT models agy runs). Rows apart by the key's bucket: «Gem», «Gem·3p»; «Google AI Pro» → «pro»; a week whose history began today gets the even share from the latest reading over the working hours left (gemini week 38.9 % → 20.2 % a day). Pushed 0.27.0 went out before this (`d27a944`); this goes with the next push. Gate green.
 
+- **«Строки повторяются» (owner's screenshot, `4ae912c`):** none were duplicates — six windows. The sort put the kind before the bucket, so Gem and Gem·3p took turns; the untouched 3p quotas (0 %, no reset) took two rows; «0,0 из 20,2 %» was a first reading taken for today's spend. Now a quota's windows together (provider, main bucket before 3p, week before 5 h), a quota with nothing used and no reset hidden, today's spend only while the history reaches the day's start. Gate green.
+
 **Not covered.** Antigravity's quota waits for the owner's word on its statusLine (question 3208); `limitsFile` written into the owner's settings by «3209 А» (new sessions show the block).
 
 ## 2026-12-18 — the week by day after the owner's look (`1800f98`, `57b7d10`)
