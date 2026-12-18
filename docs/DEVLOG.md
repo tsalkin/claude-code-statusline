@@ -2,6 +2,10 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-18 — Redaktsiya's words in: 0.25.0 credits and 0.26.0 week by day (`6af43bc`)
+
+Both letters answered within the hour of the knock (pool `aa278bcb`, `1d51b4f6`): every key of both «Итог для файла» tables, the mod's description, the `creditJournals` option, the README's API credits section and a week-by-day line, as returned. One cut on their advice: «as Claude Console does» left the README (the 00:00 UTC of the expiry is the owner's observation, no public source). Tests follow the words (credits 20/20, pane 17/17, words-check clean); gate green on 2.1.352/2.1.351. Both letters closed (pool `f1cb6970`). Nothing waits now but the owner's push.
+
 ## 2026-12-18 — pace-band 0.26.0: the week by day, each day against its even share (owner, 18.12)
 
 **Owner's words (chat, 18.12).** Show in /pace how the limit was spent day by day between weekly resets, a day in
