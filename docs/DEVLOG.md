@@ -2,6 +2,13 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-19 — Claude Code 2.1.353: gate green, nothing to change; an addendum to the hub's review
+
+- Gate `version-gate.sh 2.1.353 2.1.352` green (471 tests; `validate --strict`, `tsc`, `plugin test` for both mods on both binaries). Note 2.1.353 fixed `validate --strict` passing `commands`/`outputStyles`/`workflows` files that never load; neither `plugin.json` lists any.
+- Mod API (`mod-api-diff.py 2.1.352 2.1.353`): `$.mcp.call(…, { asApp })`, `serverContent` and `_meta` on its result, toast `position` (desktop app and web only), `SessionInfo.draftsDir`, a folder for `<name>-for-review.md` texts the person is to approve (Claude writes there without asking; not in the release notes). The mod calls no MCP and toasts only in the terminal, so nothing to use now. Theme fix for `$.config.set`: the mod sets `language` and `refresh`, not a theme.
+- The hub had already reviewed 2.1.353 (`claude-code-watch.md:9`, row 97). The addendum (`cc-2-1-353-dopolnenie`, pool `210ecfba`, no knock) covers only what that review leaves out: desktop notifications now show the start of the reply (changelog line 111; the fleet holds people's data, so it is the owner's call in `/config`), invisible characters copied as `U+…` codes (line 110), `draftsDir`. `fleet-grep.sh` (38 folders): no `mcp_tool` hooks; `claude purge` is never called; `ANTHROPIC_BASE_URL` appears only in lists of paid variables that get stripped.
+- The hub's live GPT collector works (A): reading 10:29 checked at 10:36, `codex_live.error` empty; letter `gpt-zhivoj-ostatok-3255` closed (pool `18db7e72`).
+
 ## 2026-12-19 — other subscriptions: GPT stale, then «swapped»; pace-band 0.27.1 shows what is left (`f8057db`, `ba7bb60`)
 
 - **Stale.** The owner's GPT window said 5h 32 % left, week 87 % left; /pace showed a 14.12 reading. The hub's collector runs only after `vneshnij.py` (last 18.12 12:03), and Codex's journals see only turns on this Mac — `thread_history_1.sqlite` had nothing after 23:40 while the window kept moving. The Codex app reads live: `logs_2.sqlite` logs `account/rateLimits/read` about once a second while open. One call through `codex app-server` (initialize → initialized → `account/rateLimits/read`) gave 69 % / 13 %, the window's numbers. Owner «3255 А»: the hub's collector asks that way every 10 min by launchd plus journals (letter `gpt-zhivoj-ostatok-3255`); by 03:28 the hub's file already held a live reading.
