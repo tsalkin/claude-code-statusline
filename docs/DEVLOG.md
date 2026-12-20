@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-21 — pace-band 0.27.2: Gemini rows said an old number; the Gemini app has its own quota («3352 В»)
+
+**What the owner saw (20.12).** `/pace` said Antigravity's week had 49,8 % left; Antigravity's own settings said 0 % and «the 5-hour limit does not currently apply». The Gemini app's «Usage limits» showed its own two windows (current usage, weekly) at 0 % used — a separate quota, which the row «Gem» seemed to be.
+
+**Root cause.** The Antigravity rows come only from agy's status line (`~/.claude/shared/ops/agy-quota.json`), written while an agy session is live. The last one was 19.12 13:28; use outside the CLI (the IDE) never reaches the file. The row did say its age, but last and small («◷ 1д 10ч»), after a confident number and a bar. The 5-hour window had reset since, so its row said «замеров нет» — read as «no 5-hour limit». No fresh source on disk: the IDE keeps nothing (searched its folders and Antigravity Tools' — only cached page code and February–March records); it asks Google when its settings open.
+
+**Change.** `others.ts`: a row is `old` when its reading is ≥ 6 h old (`OLD_ROW`) and not stale — dim, no bar, «замер 1д 10ч назад · тогда ост. 49,8 %»; a used-up limit keeps its bar (use only grows until the reset). `paused`: a 5-hour row of a quota whose week is used up and not yet reset (quota = provider + bucket without its window, `quotaOf`) — «не действует, пока исчерпана неделя · ↻ <week's reset>». Antigravity is «agy»; «Gem» is the Gemini app (provider `gemini-app`, the hub's manual entry). Gate green on 2.1.353/2.1.352 (475 tests); reverse steps for both rules red.
+
+**What bit us.** The Mac is on GMT+7 (owner on a trip): the old pane test matched «00:27», the clock said «23:27». Times in pane tests now match `\d{2}:MM`.
+
+**Open.** Redaktsiya's words (`staryj-zamer-0-27-2`, with the still-open `ostatok-0-27-1`); the hub: chat rows by hand, live sources, a fresh agy reading only as a question to the owner (revising «3208 А») — letter `gemini-chat-i-svezhij-agy-3352`.
+
 ## 2026-12-19 — Claude Code 2.1.353: gate green, nothing to change; an addendum to the hub's review
 
 - Gate `version-gate.sh 2.1.353 2.1.352` green (471 tests; `validate --strict`, `tsc`, `plugin test` for both mods on both binaries). Note 2.1.353 fixed `validate --strict` passing `commands`/`outputStyles`/`workflows` files that never load; neither `plugin.json` lists any.
