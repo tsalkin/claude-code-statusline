@@ -1842,7 +1842,9 @@ export const register: Register = (on, options) => {
               {w.othersHead(limitsFile?.updated === undefined ? undefined : w.ago(fmtSpan(t - limitsFile.updated, w)))}
             </Text>,
             ...others.map(r => {
-              const plan = r.plan === undefined ? undefined : (PLAN_NAMES[r.plan.toLowerCase()] ?? r.plan.toLowerCase())
+              // «Google AI Pro» from agy, «google-ai-pro» from the hub's manual entry (21.12): one plan.
+              const planKey = r.plan?.toLowerCase().replace(/[-_]+/g, ' ')
+              const plan = planKey === undefined ? undefined : (PLAN_NAMES[planKey] ?? planKey)
               const name = [providerName(r.provider, r.key), plan, w.otherKind(r.kind)].filter(x => x !== undefined && x !== '').join(' · ')
               // Dim and without a bar: no reading since the reset, an old reading
               // (a used-up limit stays used up, so it keeps its bar), a paused window.

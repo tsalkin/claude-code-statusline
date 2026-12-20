@@ -180,7 +180,7 @@ describe('other subscriptions in /pace', () => {
     const file = JSON.stringify({ updated: NOW, windows: [
       win('antigravity/gemini-weekly/week', 'antigravity', 'week', 100, week),
       win('antigravity/gemini-5h/5h', 'antigravity', '5h', 0, NOW - HOUR),
-      win('gemini-app/manual/week', 'gemini-app', 'week', 0, at('2026-12-23T14:47')),
+      { ...win('gemini-app/manual/week', 'gemini-app', 'week', 0, at('2026-12-23T14:47')), plan: 'google-ai-pro' },
     ] })
     engine(on, { [`${HOME}/limits.json`]: file })
     const shown = await pane($)
