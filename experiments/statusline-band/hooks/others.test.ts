@@ -159,7 +159,7 @@ describe('other subscriptions in /pace', () => {
     expect(shown).toContain('GPT · tm · 7d')
     expect(shown).toContain('GPT · tm · 5h')
     // Read 14.12, four days before: its age first, no share (owner 20.12, «3352 В»).
-    expect(shown).toMatch(/read 4d \d+h ago · 94\.0% left then · ↻ [A-Z][a-z]{2} \d{2}:27\|/)
+    expect(shown).toMatch(/reading 4d \d+h ago · 94\.0% left then · ↻ [A-Z][a-z]{2} \d{2}:27\|/)
     expect(shown).toContain(' · no reading')
   })
 
@@ -185,7 +185,7 @@ describe('other subscriptions in /pace', () => {
     engine(on, { [`${HOME}/limits.json`]: file })
     const shown = await pane($)
     expect(shown).toContain('agy · pro · 7d')
-    expect(shown).toMatch(/agy · pro · 5h\s*\|off while the week is used up · ↻ [A-Z][a-z]{2} \d{2}:33/)
+    expect(shown).toMatch(/agy · pro · 5h\s*\|inactive until weekly reset · ↻ [A-Z][a-z]{2} \d{2}:33/)
     expect(shown).toContain('Gem · pro · 7d')
     expect(shown).not.toContain('Gem · pro · 5h')
   })
