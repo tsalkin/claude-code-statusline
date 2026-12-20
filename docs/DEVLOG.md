@@ -12,7 +12,9 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **What bit us.** The Mac is on GMT+7 (owner on a trip): the old pane test matched «00:27», the clock said «23:27». Times in pane tests now match `\d{2}:MM`.
 
-**Open.** Redaktsiya's words (`staryj-zamer-0-27-2`, with the still-open `ostatok-0-27-1`); the hub: chat rows by hand, live sources, a fresh agy reading only as a question to the owner (revising «3208 А») — letter `gemini-chat-i-svezhij-agy-3352`.
+**Then, 21.12 — 0.27.3.** Redaktsiya answered both letters; their words are in (`1a20fa1`): «ост.» with a no-break space, «2.6% of 17.4%», «reading … ago», «не действует до сброса недели» / «inactive until weekly reset», README on «agy» and «Gem». The hub wrote the chat rows as plan `google-ai-pro`; the pane now folds `-`/`_` to spaces before the plan names (`4e38583`), so it reads «pro». Gate green on 2.1.353/2.1.352, reverse step red. The hub's letter closed; its question to the owner is №3355 (a fresh agy reading through Google's undocumented `v1internal:fetchAvailableModels`).
+
+**Was open (now done).** Redaktsiya's words; the hub: chat rows by hand, live sources, a fresh agy reading only as a question to the owner (revising «3208 А») — letter `gemini-chat-i-svezhij-agy-3352`.
 
 ## 2026-12-19 — Claude Code 2.1.353: gate green, nothing to change; an addendum to the hub's review
 
