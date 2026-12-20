@@ -82,6 +82,30 @@ describe('the rows', () => {
     expect(rows[0]!.share).toBeDefined()
   })
 
+  test('Antigravity on 20.12: the week used up stops its 5 hours, not another quota’s (owner «3352 В»)', () => {
+    const agy = (bucket: string, kind: string, used: number, resetsAt?: number) => ({
+      key: `antigravity/${bucket}/${kind}`, provider: 'antigravity', plan: 'Google AI Pro', kind, used, at: NOW - MIN, points: [[NOW - MIN, used]], ...(resetsAt === undefined ? {} : { resetsAt }),
+    })
+    const week = at('2026-12-21T12:33')
+    const file = JSON.stringify({ windows: [agy('gemini-weekly', 'week', 100, week), agy('gemini-5h', '5h', 0, NOW - HOUR), agy('3p-weekly', 'week', 2, week), agy('3p-5h', '5h', 1, NOW + HOUR)] })
+    const rows = otherRows(parseLimitsFile(file).windows, NOW, dayStart)
+    const by = (k: string) => rows.find(r => r.key === k)!
+    expect(by('antigravity/gemini-5h/5h').paused).toBe(week)
+    expect(by('antigravity/3p-5h/5h').paused).toBeUndefined()
+    expect(by('antigravity/gemini-weekly/week').paused).toBeUndefined()
+    // A week used up but past its reset says nothing about the 5 hours now.
+    const reset = otherRows(parseLimitsFile(JSON.stringify({ windows: [agy('gemini-weekly', 'week', 100, NOW - MIN), agy('gemini-5h', '5h', 0, NOW + HOUR)] })).windows, NOW, dayStart)
+    expect(reset.find(r => r.kind === '5h')!.paused).toBeUndefined()
+  })
+
+  test('a reading older than six hours is old; a younger one is not; a stale window is not old', () => {
+    const w = (age: number, resetsAt: number) => ({ key: `codex/codex/week`, provider: 'codex', kind: 'week', used: 50, resetsAt, span: 7 * DAY, at: NOW - age, points: [[NOW - age, 50]] })
+    const of = (x: object) => otherRows(parseLimitsFile(JSON.stringify({ windows: [x] })).windows, NOW, dayStart)[0]!
+    expect(of(w(6 * HOUR, NOW + DAY)).old).toBe(true)
+    expect(of(w(6 * HOUR - MIN, NOW + DAY)).old).toBe(false)
+    expect(of(w(7 * HOUR, NOW - MIN)).old).toBe(false)
+  })
+
   test('a limit reached, as a note window; providers together, week before 5 hours', () => {
     const note = { key: 'antigravity/quota/note', provider: 'antigravity', kind: 'note', used: 100, resetsAt: NOW + 3 * HOUR, at: NOW - HOUR, note: 'Individual quota reached', points: [] }
     const rows = otherRows(parseLimitsFile(FILE([note])).windows, NOW, dayStart)
@@ -134,8 +158,36 @@ describe('other subscriptions in /pace', () => {
     expect(shown).toContain('other subscriptions · file 20m ago · ↻ reset · ┊ daily share · ◷ reading')
     expect(shown).toContain('GPT · tm · 7d')
     expect(shown).toContain('GPT · tm · 5h')
-    expect(shown).toMatch(/94\.0% left · ↻ [A-Z][a-z]{2} 00:27 · ┊ \d+\.\d% · ◷ 4d \d+h/)
+    // Read 14.12, four days before: its age first, no share (owner 20.12, «3352 В»).
+    expect(shown).toMatch(/read 4d \d+h ago · 94\.0% left then · ↻ [A-Z][a-z]{2} \d{2}:27\|/)
     expect(shown).toContain(' · no reading')
+  })
+
+  test('a fresh reading: what is left, the day’s share and no age', {
+    options: { limitsFile: '~/limits.json', language: 'en' },
+  }, async ($, on) => {
+    engine(on, { [`${HOME}/limits.json`]: FILE([], [[NOW - 10 * MIN, 6]]) })
+    const shown = await pane($)
+    expect(shown).toMatch(/94\.0% left · ↻ [A-Z][a-z]{2} \d{2}:27 · ┊ /)
+    expect(shown).not.toContain('left then')
+  })
+
+  test('Antigravity is «agy», the Gemini app «Gem»; a used-up week stops the 5 hours', {
+    options: { limitsFile: '~/limits.json', language: 'en' },
+  }, async ($, on) => {
+    const week = at('2026-12-21T12:33')
+    const win = (key: string, provider: string, kind: string, used: number, resetsAt: number) => ({ key, provider, plan: 'Google AI Pro', kind, used, resetsAt, at: NOW - MIN, points: [[NOW - MIN, used]] })
+    const file = JSON.stringify({ updated: NOW, windows: [
+      win('antigravity/gemini-weekly/week', 'antigravity', 'week', 100, week),
+      win('antigravity/gemini-5h/5h', 'antigravity', '5h', 0, NOW - HOUR),
+      win('gemini-app/manual/week', 'gemini-app', 'week', 0, at('2026-12-23T14:47')),
+    ] })
+    engine(on, { [`${HOME}/limits.json`]: file })
+    const shown = await pane($)
+    expect(shown).toContain('agy · pro · 7d')
+    expect(shown).toMatch(/agy · pro · 5h\s*\|off while the week is used up · ↻ [A-Z][a-z]{2} \d{2}:33/)
+    expect(shown).toContain('Gem · pro · 7d')
+    expect(shown).not.toContain('Gem · pro · 5h')
   })
 
   test('a file with no update time: the heading alone, no empty tail (Redaktsiya 18.12)', {

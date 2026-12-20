@@ -638,7 +638,9 @@ async function readLimits($: EngineInterface, t: number): Promise<string | undef
 }
 
 // Short names (owner 18.12: «GPT · tm · 5ч»): the provider, its plan, the window.
-const PROVIDER_NAMES: Readonly<Record<string, string>> = { codex: 'GPT', antigravity: 'Gem' }
+// Antigravity is «agy», not «Gem»: the Gemini app's chat has a quota of its own
+// (owner 20.12, «3352 В»; the hub writes it as provider `gemini-app`).
+const PROVIDER_NAMES: Readonly<Record<string, string>> = { codex: 'GPT', antigravity: 'agy', 'gemini-app': 'Gem' }
 const PLAN_NAMES: Readonly<Record<string, string>> = { team: 'tm', plus: 'pl', pro: 'pro', business: 'biz', enterprise: 'ent', free: 'free', go: 'go', 'google ai pro': 'pro', 'google ai ultra': 'ultra', 'google ai plus': 'plus' }
 // A provider's buckets apart: Antigravity's Gemini quota and its quota for the
 // other models it runs (Claude, GPT: bucket `3p-…`), by the key's middle part.
@@ -1820,8 +1822,11 @@ export const register: Register = (on, options) => {
     const pct1 = (n: number) => n.toFixed(1).replace('.', w.decimal)
     const otherNote = (r: OtherRow) => {
       const reset = r.resetsAt === undefined ? '—' : fmtClock(r.resetsAt, t, w)
+      if (r.paused !== undefined) return w.otherPaused(fmtClock(r.paused, t, w))
       if (r.stale) return w.otherStale(reset)
       if (r.kind === 'note' || r.used >= 100) return w.otherReached(reset)
+      // An old reading: its age first, then what was left (owner 20.12, «3352 В»).
+      if (r.old) return w.otherOld(w.ago(fmtSpan(t - r.at, w)), pct1(100 - r.used), reset)
       // What is left, as GPT's and Antigravity's own windows show it; the bar
       // still fills with what is used (owner 19.12, «3258 А»).
       let text = w.otherLeft(pct1(100 - r.used), reset)
@@ -1839,16 +1844,19 @@ export const register: Register = (on, options) => {
             ...others.map(r => {
               const plan = r.plan === undefined ? undefined : (PLAN_NAMES[r.plan.toLowerCase()] ?? r.plan.toLowerCase())
               const name = [providerName(r.provider, r.key), plan, w.otherKind(r.kind)].filter(x => x !== undefined && x !== '').join(' · ')
-              const cells = r.stale ? [] : dayCells(Math.min(r.used, 100), r.elapsed, 100, 10)
+              // Dim and without a bar: no reading since the reset, an old reading
+              // (a used-up limit stays used up, so it keeps its bar), a paused window.
+              const quiet = r.stale || r.paused !== undefined || (r.old && r.kind !== 'note' && r.used < 100)
+              const cells = quiet ? [] : dayCells(Math.min(r.used, 100), r.elapsed, 100, 10)
               return (
                 <Box key={`other-${r.key}`}>
-                  <Text dimColor={r.stale}>{`   ${name.padEnd(16)}`}</Text>
+                  <Text dimColor={quiet}>{`   ${name.padEnd(16)}`}</Text>
                   {cells.map((c, i) => (
                     <Text key={`other-${r.key}-${i}`} color={CHART_TONE[c.tone]}>
                       {c.char}
                     </Text>
                   ))}
-                  <Text dimColor={r.stale} wrap="truncate-end">{`${r.stale ? '' : '  '}${otherNote(r)}`}</Text>
+                  <Text dimColor={quiet} wrap="truncate-end">{`${quiet ? '' : '  '}${otherNote(r)}`}</Text>
                 </Box>
               )
             }),

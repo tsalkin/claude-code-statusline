@@ -107,6 +107,11 @@ export type Words = {
   otherAt: (ago: string) => string
   otherStale: (when: string) => string
   otherReached: (reset: string) => string
+  // A reading older than six hours: its age («… ago»), what was left then, the
+  // reset; a quota's 5 hours while its week is used up, and the week's reset
+  // (owner 20.12, «3352 В»).
+  otherOld: (ago: string, left: string, reset: string) => string
+  otherPaused: (reset: string) => string
   // The line's ⚡ (statusline.sh reads it from the mod's file): the run's
   // speed and its share of the allowance; how long today's budget holds.
   lineSpeed: (rate: string, ratio: string) => string
@@ -254,6 +259,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     otherAt: ago => ` · ◷ ${ago}`,
     otherStale: when => `↻ ${when} · no reading`,
     otherReached: reset => `reached · ↻ ${reset}`,
+    otherOld: (ago, left, reset) => `read ${ago} · ${left}% left then · ↻ ${reset}`,
+    otherPaused: reset => `off while the week is used up · ↻ ${reset}`,
     lineSpeed: (rate, ratio) => `⚡${rate}%/h ${ratio}×`,
     lineLeft: span => ` · ${span} left today`,
     lineOver: " · over today's budget",
@@ -375,6 +382,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     otherAt: ago => ` · ◷ ${ago}`,
     otherStale: when => `↻ ${when} · замеров нет`,
     otherReached: reset => `исчерпан · ↻ ${reset}`,
+    otherOld: (ago, left, reset) => `замер ${ago} · тогда ост. ${left} % · ↻ ${reset}`,
+    otherPaused: reset => `не действует, пока исчерпана неделя · ↻ ${reset}`,
     lineSpeed: (rate, ratio) => `⚡${rate} %/ч ×${ratio}`,
     lineLeft: span => ` · сегодня хватит на ${span}`,
     lineOver: ' · бюджет дня исчерпан',
