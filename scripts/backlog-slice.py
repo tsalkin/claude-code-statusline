@@ -12,7 +12,7 @@ Other records of the slice (directions, lines, decisions) are kept as they are. 
 (`scripts/research-slice.py`), so a bad digest stops the write. The pool's
 `slice-save.py` writes the file in its own layout and checks its shape.
 
-    scripts/backlog-slice.py            write the slice (then commit it in the pool)
+    scripts/backlog-slice.py            write the slice (then commit it: ~/.claude/shared/bin/pool-commit.sh)
     scripts/backlog-slice.py --check    parse and check only: exit 1 on a bad row
 
 Contract: ~/.claude/shared/library/dashboard-contract.md, section 3, field `work`.

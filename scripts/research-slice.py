@@ -14,7 +14,7 @@ and the check is red on it.
 old copy; this script checks the digest and can write the field alone.
 
     scripts/research-slice.py              check the digest, print what goes into the slice
-    scripts/research-slice.py --write      write the field into the slice (commit the pool by name)
+    scripts/research-slice.py --write      write the field into the slice (commit: ~/.claude/shared/bin/pool-commit.sh)
     scripts/research-slice.py --self-test  the check catches each kind of bad digest
 
 Contract: ~/.claude/shared/library/dashboard-contract.md, section 3, field `research`.
