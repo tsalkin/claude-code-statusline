@@ -14,7 +14,8 @@ Writes OUT/data.json:
 Prices: per million tokens, the claude-api skill bundled with Claude Code 2.1.346, price table cached
 2026-11-03 (SKILL.md "Current Models"; shared/models.md:78-91; cache multipliers
 shared/prompt-caching.md:144 -- write 1.25x for 5 min, 2x for 1 h; read 0.05x Opus 5.5 / Sonnet 5.5,
-0.025x Fable 5.2, 0.1x the rest). Web search $10 per 1000 (not in the skill's table: assumption,
+0.025x Fable 5.2, 0.1x the rest). Opus 5.6 and Sonnet 5.6 (22.12.2026,
+platform.claude.com/docs/en/about-claude/pricing): the prices of 5.5. Web search $10 per 1000 (not in the skill's table: assumption,
 the archive holds almost none).
 
   python3 -I prep.py OUT_DIR
@@ -35,8 +36,12 @@ PRICES = {
     "claude-sonnet-5-5": (2.0, 10.0, 0.10),
     "claude-haiku-5-5": (0.10, 0.50, 0.010),
     "claude-opus-4-8": (5.0, 25.0, 0.50),
+    # Later models go at the end, so the indexes in an older data.json hold.
+    "claude-opus-5-6": (4.0, 20.0, 0.20),
+    "claude-sonnet-5-6": (2.0, 10.0, 0.10),
 }
 MODELS = list(PRICES)
+LATER = {"claude-opus-5-6", "claude-sonnet-5-6"}  # out in Claude Code 2.1.354, 21.12.2026
 # Everything is read up to this moment (the archive's last row when the study ran), so the numbers
 # repeat: the archive only grows, and the store's weeks are kept in SNAPSHOT (percents only).
 CUTOFF = 1797267281073  # 15.12.2026 00:54:41 GMT+8
@@ -125,7 +130,10 @@ def main(out_dir):
         })
     st = snap
     store = [snap["source"]]
-    out = {"models": MODELS, "resp": resp, "hours": hours, "weeks": weeks, "pace_k": st.get("pace:k"),
+    models = list(MODELS)
+    while models[-1] in LATER and models[-1] not in by_model:
+        models.pop()  # a run that ends before a later model came out names none: same bytes as then
+    out = {"models": models, "resp": resp, "hours": hours, "weeks": weeks, "pace_k": st.get("pace:k"),
            "by_model_usd": {k: round(v, 2) for k, v in by_model.items()}, "unpriced": dict(unpriced),
            "store_file": store[0], "n_sessions": len(sess_ix)}
     os.makedirs(out_dir, exist_ok=True)

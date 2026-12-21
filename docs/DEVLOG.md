@@ -2,6 +2,15 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-22 — Claude Code 2.1.354: Opus 5.6 and Sonnet 5.6; nothing to change in the line or the mod
+
+- Gate `version-gate.sh 2.1.354 2.1.353` green (line 113, statusline-band 475, report-check 11). Mod API (`mod-api-diff.py 2.1.353 2.1.354`): 0 changed declaration lines.
+- Live probe of `statusline.sh`: Opus 5.6 at high, Opus 5.6 at medium «(≠high)», Sonnet 5.6 «(≠opus)» all right; family and short name come from the id, so no list needed 5.6.
+- **What would have gone wrong:** `docs/research/sl-i1/prep.py` prices by exact model id, so the checks after 23.12 and 30.12 would have dropped every 5.6 response as unpriced. Added both at the 5.5 prices (Anthropic's pricing page, 22.12); the default run still gives the 15.12 `data.json` byte for byte (`cmp`).
+- **For the checks after 23.12:** the 16.12 week is now mixed, 5.5 and 5.6. The API prices are equal; whether the limit weighs a 5.6 token the same is not known. Fit the weights with 5.6 apart first.
+- `spend-archive.py` run: 20 748 new rows, up to 22.12 04:46 GMT+8.
+- To the hub, `cc-2-1-354-modeli-5-6` (action): `model-switch-note.py` calls a normal move to 5.6 a substitution; scripts that ask for `opus`/`sonnet` by alias now run on 5.6 (tsalkin-ai's judges, dubbing in fabrika-kontenta and Grow); fabrika-kontenta's price file has no 5.6.
+
 ## 2026-12-21 — pace-band 0.27.2: Gemini rows said an old number; the Gemini app has its own quota («3352 В»)
 
 **What the owner saw (20.12).** `/pace` said Antigravity's week had 49,8 % left; Antigravity's own settings said 0 % and «the 5-hour limit does not currently apply». The Gemini app's «Usage limits» showed its own two windows (current usage, weekly) at 0 % used — a separate quota, which the row «Gem» seemed to be.
