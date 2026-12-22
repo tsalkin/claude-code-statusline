@@ -126,5 +126,9 @@ if [ -n "$red" ]; then
     exit 1
 fi
 
+# How much there is to read: on 22.12 the 160 notes of 2.1.354 were read for the
+# new models only, and the one that broke the line's effort check was missed.
+notes=$(awk -v v="## $new" '$0 == v {on = 1; next} /^## /{on = 0} on && /^- /{n++} END {print n + 0}' "$HOME/.claude/cache/changelog.md" 2>/dev/null)
 echo
+echo "notes of $new: ${notes:-0} — read every one; DEVLOG names what each group means for the line and the mods"
 echo "version-gate: green on $new (old: $old)"

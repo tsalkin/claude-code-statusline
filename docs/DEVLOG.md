@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-22 — CANI: a guess written as a fact
+
+Three cases of the day, one root. Hours put by eye («~16:30» at 15:17) went into DEVLOG, RESUME and two letters. «Close to the 25 KB limit» was measured in bytes, the limit counts characters. «The razbor courier will stop» at the sign-in's end was said to the owner and in the knock without reading the code around the call: the hub showed that only the knock is lost. Now: `scripts/future-time.py` finds a time of today later than the clock (test `future-time`); `version-gate.sh` prints how many notes the version has (the 160 of 2.1.354 had been read for the models only, and the effort check was missed); two rules in `CLAUDE.local.md`. The consequence claim has no mechanism, only the rule.
+
+**The sign-ins, 22.12 17:45 GMT+8, by `claude auth status`:** Mac 20.01.2027 03:25, Surface `MaxRem` 21.01.2027 15:17, Surface `maxim` 14.01.2027 21:25.
+
 ## 2026-12-22 — the notes of 2.1.354 read whole: the effort check held new models to the wrong level
 
 **Context.** The owner asked what the Claude Code updates mean for this project and the fleet. Nothing newer than 2.1.355 (npm `latest`, 22.12 17:18 GMT+8); 2.1.355 against 2.1.354 by the names in the binaries: no new settings or environment variables, internal flags only. The notes of 2.1.354 (160 lines) had been read for the models only.

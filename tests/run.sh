@@ -692,6 +692,13 @@ else
     echo "FAIL     words-check: $(printf '%s' "$words_out" | head -3)"; fail=$((fail + 1))
 fi
 
+# Times written by eye, later than the clock (scripts/future-time.py).
+if python3 -I "$HERE/../scripts/future-time.py" --self-test >/dev/null 2>&1; then
+    [ "$UPDATE" = "1" ] || echo "ok       future-time"; pass=$((pass + 1))
+else
+    echo "FAIL     future-time: self-test"; fail=$((fail + 1))
+fi
+
 # Profile check, main line: the model against `model` in the settings (the
 # project's over the user's). A smaller family is red, another one yellow;
 # opusplan names no family; the check can be switched off.
