@@ -2,9 +2,9 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
-## 2026-12-22 — pace-band 0.28.0 (branch `bl-35-cold-cache`): the price of the next message in a cold session (BL-35)
+## 2026-12-22 — pace-band 0.28.0: the price of the next message in a cold session (BL-35)
 
-**What.** Once the prompt cache of a session expired and the next message writes 100k tokens or more again, the hint line under the prompt says so before it is sent: `cache cold: next reply re-caches 346k ≈ 0.2% of the week, /clear costs less`. Quiet while a turn runs, in shell mode, and after a compaction until the next answer tells the new size. `hooks/cold.ts`; the figures are the engine's own `promptCache` (Claude Code 2.1.333+).
+**What.** Once the prompt cache of a session expired and the next message writes 100k tokens or more again, the hint line under the prompt says so before it is sent: `cache cold: next message re-caches 346k ≈ 0.2% of the week, /clear costs less`. Quiet while a turn runs, in shell mode, and after a compaction until the next answer tells the new size. `hooks/cold.ts`; the figures are the engine's own `promptCache` (Claude Code 2.1.333+).
 
 **`/clear`, not `/restart`.** The backlog row said «`/restart` is cheaper». It is not, in a session already cold: `/restart` is a message there too and pays for the same rewrite first. It saves only when run before the pause.
 
@@ -12,7 +12,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Checked.** Gate green on 2.1.355/2.1.352, 502 tests; three reverse steps red. In the line's files of 18 cold sessions of the fleet the expiry is in the past in all, the size is there in 15 (100–355k) and 0 in 3. Not seen on a live screen: the cut of a long hint in a narrow terminal is not checked. Not covered: a session resumed after a restart, which has no figures before its first answer.
 
-**Not in `main` on purpose.** The words are at Redaktsiya (letter `ostyvshij-kesh-0-28`, pool `c1d7f826`); in `main` they would go out with the owner's push (№3369).
+**Redaktsiya's words** (letter `ostyvshij-kesh-0-28`, pool `eb2056e2`), in as written (`c16467a`, gate green, `main`). My Russian «дешевле /clear» also reads «cheaper than /clear», the opposite: now «/clear дешевле». «Next reply» → «next message». Their signal taken too: «ahead of its time» → «ahead of schedule» in the README and the description.
 
 **The gate took a folder for a version.** `~/.local/share/claude/versions` holds `bundles/` now, `version-gate.sh` without arguments picked it as the oldest version and went red; `check-engine.sh` sorted whole paths as text. One list for the three scripts, `scripts/cc-versions.sh`, test `cc-versions`, reverse step red (`3c7feb6`, in `main`).
 
