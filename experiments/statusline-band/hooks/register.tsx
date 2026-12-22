@@ -4,12 +4,13 @@ import type { AgentInfo, EngineInterface, Register, SessionRateLimit, Timer } fr
 import type { ContextView, Figures, FleetLine, FleetRecord, FleetWait, LimitWindow, TurnAgent, WeekProjects } from '../types'
 import { belowDefinition, factsOf, familyOf, fmtUsd, parseDefinition, tokensOf } from './agents'
 import { FLEET_KEEP, FLEET_PREFIX, LINE_PREFIX, fleetOf, fleetText, parseLine, parseRecord, waitOf, withSample, withWait } from './fleet'
-import { DAY_HOUR, PACE_COLORS, WINDOWS, dayCells, daySpends, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, weeksWith, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
+import { DAY_HOUR, PACE_COLORS, WINDOWS, allowanceOf, dayCells, daySpends, endedBy, prevOf, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, weeksWith, hourChart, kOf, layoutBar, limitBar, moodOf, paceViewOf, paletteOf, returnedOf, spendsOf, usualRate, weekChart, withReading } from './pace'
 import type { ChartCell, Forecast, PaceView } from './pace'
 import { agentRow, displayName, drawsRows, knobsFrom, rowLangFrom, settingsFacts } from './rows'
 import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
+import { weightAt } from './offers'
 import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
 import { OLD_READING, otherRows, parseLimitsFile } from './others'
 import type { OtherRow } from './others'
@@ -254,8 +255,11 @@ async function loadLimits($: EngineInterface) {
   await update($, weeksKept, () => weeksWith(weeks as LimitWindow[] | undefined, []))
   // A K kept before 0.21.2 was measured over records cut to five hours (30.11:
   // $5.81 a point for about $29): not read.
-  const k = (await $.store.get('pace:k')) as { k?: unknown; v?: unknown } | undefined
-  await update($, paceK, () => (k?.v === K_VERSION && typeof k.k === 'number' && k.k > 0 ? k.k : null))
+  // The store holds dollars a point as use counted when it was measured (`at`),
+  // as every version of the mod has written it; the session keeps K at the usual
+  // count (offers.ts), so one kept across an offer's edge stays right.
+  const k = (await $.store.get('pace:k')) as { k?: unknown; v?: unknown; at?: unknown } | undefined
+  await update($, paceK, () => (k?.v === K_VERSION && typeof k.k === 'number' && k.k > 0 ? k.k * (typeof k.at === 'number' ? weightAt(k.at) : 1) : null))
 }
 
 // K, dollars a point of the weekly window, from the fleet's records against the
@@ -278,7 +282,7 @@ async function measureK($: EngineInterface) {
   const k = fromLedger ?? kOf(week, spendsOf(view!.records), t, t - FLEET_KEEP)
   if (k === undefined) return
   try {
-    await $.store.set('pace:k', { v: K_VERSION, k, from: fromLedger === undefined ? 'fleet' : 'ledger', resetsAt: week.resetsAt, at: t })
+    await $.store.set('pace:k', { v: K_VERSION, k: k / weightAt(t), from: fromLedger === undefined ? 'fleet' : 'ledger', resetsAt: week.resetsAt, at: t })
   } catch {
     // Refused: this session keeps its K, the next measurement stores one.
   }
@@ -299,8 +303,7 @@ let speedFor: { interactive: boolean; language: unknown } = { interactive: false
 export function speedLineOf(v: PaceView | undefined, t: number, w: Words): { tone: 'fast' | 'over'; text: string } | undefined {
   const run = v?.run
   if (v === undefined || run === undefined) return undefined
-  const f = v.forecast
-  const allowance = Math.max(0, 100 - f.used) / Math.max((f.resetsAt - t) / 3_600_000, 1 / 60)
+  const allowance = allowanceOf(v.forecast, t)
   if (allowance <= 0 || run.speed <= allowance) return undefined
   const over = v.budget !== undefined && v.budget.today >= v.budget.budget
   const tail = over ? w.lineOver : run.pace.lastsDay ? w.lineLasts : run.pace.toBudget !== undefined ? w.lineLeft(fmtSpan(run.pace.toBudget * 3_600_000, w)) : ''
@@ -1210,7 +1213,7 @@ function forecasts(windows: readonly LimitWindow[], t: number, ended: readonly L
 function paceLines(v: PaceView, t: number, w: Words) {
   const f = v.forecast
   const lines: { key: string; text: string; tone?: string }[] = []
-  const allowance = Math.max(0, 100 - f.used) / Math.max((f.resetsAt - t) / 3_600_000, 1 / 60)
+  const allowance = allowanceOf(f, t)
   if (v.run !== undefined) {
     const ratio = allowance > 0 ? v.run.speed / allowance : 0
     lines.push({ key: 'speed', text: w.speedNow(fmtRate(v.run.speed, w), fmtRate(ratio, w), fmtRate(allowance, w), fmtClock(v.run.start, t, w)), tone: ratio > 1 ? PACE_COLORS.caution : undefined })

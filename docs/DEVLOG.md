@@ -2,6 +2,24 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-22 — pace-band 0.27.4: the forecast through the half-count offer (BL-39); Claude Code 2.1.355
+
+**Context.** From 22.12 03:00 to 04.01 08:00 GMT+8 Anthropic counts use by half towards the five-hour and weekly limits (support.claude.com, article 19096155, read 22.12: Pro, Max, Ultra, Team, seat-based Enterprise). The hub asked whether the forecast lies at the two edges.
+
+**It did.** On the owner's week, dollars a point (spend archive at list prices over the store's ticks): 27.9 for 70→78 %, 25.5 for 78→85 %, then 51.8 for 86→90 % after the start. The mod took its rate from 72 hours and its shape from last week, both in points of another worth:
+- *Now, on the live store (22.12 ~16:00):* the old code said «may run out», 23.12 ~09:00; the new one says 96 % at the reset (range 92–102). **To check against the fact at the reset, 23.12 12:00.**
+- *04.01, on steady made-up weeks:* at 0.55 a point an hour the old code foretold 45 % on 02.01 and 04.01 where 60 comes, at 0.8 it foretold 67 where 88 comes: 15–21 points short, on the side where «it will last» is wrong. The new one is within 0–2.
+
+**What changed.** `hooks/offers.ts`: the offer's dates and weight, and the arithmetic. A window's history is turned into points at the usual count (`atUsualCount`) before rates, shapes, past misses and K are taken from it; the hours ahead are weighed by how each will count (`hoursAhead`, `countedMs`). Readers changed: `rateOf`, `usualRate`, `shapeOf`, `weekRange`, `weekForecast`, `kOf`, `paceNow`, the allowance (one function now, `allowanceOf`; it was written out twice in `register.tsx`), `hourChart` from the ledger. A window no offer touches comes back as the same object, so nothing changes outside the offer.
+
+**K in the store keeps its meaning** (`pace:k`: dollars a point as use counted at `at`), because sessions on the older mod share the store; the session turns it into K at the usual count when it reads it.
+
+**Left as it is, on purpose.** «vs the same point last week» and the day's share stay in points of the limit as read: both are facts about the limit, but a week in the offer compares with one before it at half. «Even line after …» does not weigh the hours across an edge. An account made after 21.12 is not in the offer: with all its history inside, its forecast is right until the reset passes 04.01, then too high, never too low. If Anthropic ends the offer early, `to` in `offers.ts` changes by hand.
+
+**Tests.** `offers.test.ts` (19): steady work foretold exactly at seven moments around both edges, the week, the five hours, K, the chart; `pace-view.test.ts` +2: K across the edge through the store, read and written.
+
+**Claude Code 2.1.355.** Gate `version-gate.sh 2.1.355 2.1.354` green before this change; mod API: 0 changed declaration lines; the notes say only «Bug fixes and reliability improvements». No letter.
+
 ## 2026-12-22 — Claude Code 2.1.354: Opus 5.6 and Sonnet 5.6; nothing to change in the line or the mod
 
 - Gate `version-gate.sh 2.1.354 2.1.353` green (line 113, statusline-band 475, report-check 11). Mod API (`mod-api-diff.py 2.1.353 2.1.354`): 0 changed declaration lines.

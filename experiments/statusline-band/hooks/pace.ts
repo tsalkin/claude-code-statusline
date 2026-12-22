@@ -3,6 +3,7 @@
 import type { ContextSlice, KeyMark, LimitWindow, Point } from '../types'
 import { WORDS } from './words'
 import { ledgerSince, spentBetween } from './ledger'
+import { afterCounted, atUsualCount, clockHours, countEdges, countedMs, hoursAhead, weightAt } from './offers'
 import type { Words } from './words'
 
 const MINUTE = 60_000
@@ -73,12 +74,16 @@ function firstSightings(w: LimitWindow, now: number): Point[] {
 // reaching back past the lookback to the tick before when nothing changed in
 // it; and since the last change it is no faster than one point in that time.
 function rateOf(w: LimitWindow, now: number): { perMs: number; from: 'recent' | 'window'; since?: number } | undefined {
-  const seen = firstSightings(w, now)
+  // At the usual count, then as use counts now: an offer's edge inside the
+  // stretch does not bend the rate (offers.ts).
+  const usual = usualCount(w)
+  const weight = weightAt(now)
+  const seen = firstSightings(usual, now)
   const end = seen[seen.length - 1]!
   const before = seen.filter(p => end.t - p.t >= RECENT_MIN && p.used < end.used)
   const anchor = before.find(p => now - p.t <= RECENT_LOOKBACK) ?? before[before.length - 1]
   if (anchor !== undefined) {
-    const perMs = (end.used - anchor.used) / (end.t - anchor.t)
+    const perMs = ((end.used - anchor.used) / (end.t - anchor.t)) * weight
     return { perMs: now > end.t ? Math.min(perMs, 1 / (now - end.t)) : perMs, from: 'recent', since: anchor.t }
   }
 
@@ -86,7 +91,14 @@ function rateOf(w: LimitWindow, now: number): { perMs: number; from: 'recent' | 
   if (span === undefined) return undefined
   const sinceStart = now - (w.resetsAt - span)
   if (sinceStart < RECENT_MIN) return undefined
-  return { perMs: (w.used + returnedOf(w)) / sinceStart, from: 'window' }
+  return { perMs: ((usual.used + returnedOf(usual)) / sinceStart) * weight, from: 'window' }
+}
+
+// The window's history at the usual count (offers.ts): itself when no offer
+// touches it.
+function usualCount(w: LimitWindow): LimitWindow {
+  const span = WINDOWS[w.kind]?.ms
+  return span === undefined ? w : atUsualCount(w, span)
 }
 
 // `usual`: the usual rate in points an hour (usualRate), for the weekly window:
@@ -119,9 +131,9 @@ export function forecastOf(w: LimitWindow, now: number, usual?: Usual, past?: { 
   const withRate = { ...base, ratePerHour: rate.perMs * HOUR, rateFrom: rate.from, rateSince: rate.since }
   if (rate.perMs <= 0) return { ...withRate, atReset: w.used }
 
-  const runsOutAt = now + (100 - w.used) / rate.perMs
+  const runsOutAt = now + clockHours(now, (100 - w.used) / rate.perMs / HOUR) * HOUR
   if (runsOutAt < w.resetsAt) return { ...withRate, runsOutAt }
-  return { ...withRate, atReset: Math.min(100, w.used + rate.perMs * (w.resetsAt - now)) }
+  return { ...withRate, atReset: Math.min(100, w.used + rate.perMs * hoursAhead(now, w.resetsAt) * HOUR) }
 }
 
 // A fall at least this large, in a fresh reading, is a reset key, not a race
@@ -306,14 +318,16 @@ export function usedAt(w: LimitWindow, t: number, now: number): number | undefin
 // that sample, K counted every point since and only part of the dollars
 // (30.11: $5.81 a point against $29 by the window's own tick, so the speed read
 // five times too fast). A spend across a sighting counts its share inside.
+// K is of a point at the usual count (offers.ts): while use counts half, a
+// point as read holds twice the dollars.
 export function kOf(w: LimitWindow, spends: readonly Spend[], now: number, whole?: number): number | undefined {
   const first = spends[0]?.from
   if (first === undefined) return undefined
   const covered = Math.max(first, whole ?? first)
-  const inside = firstSightings(w, now).filter(p => p.t >= covered && p.t <= now)
+  const inside = firstSightings(usualCount(w), now).filter(p => p.t >= covered && p.t <= now)
   const a = inside[0]
   const b = inside[inside.length - 1]
-  if (a === undefined || b === undefined || b.used - a.used < 2) return undefined
+  if (a === undefined || b === undefined || usedAt(w, b.t, now)! - usedAt(w, a.t, now)! < 2) return undefined
   const usd = spends.reduce((n, s) => n + s.usd * shareIn(s, a.t, b.t), 0)
   return usd > 0 ? usd / (b.used - a.used) : undefined
 }
@@ -345,7 +359,9 @@ export function budgetOf(w: LimitWindow, now: number, dayStart: number): Budget 
 // window before while this one is younger (27.11: the best of seven tried for
 // the end of the week, 9.5 points off on average). Where the readings do not
 // reach that far back (the mod installed mid-window, no window before), this
-// window's average, once 6 hours are known: `from` says which.
+// window's average, once 6 hours are known: `from` says which. In points as use
+// counts now: measured at the usual count (offers.ts), an offer's edge in the
+// 72 hours does not slow or speed it.
 export const USUAL_SPAN = 72 * HOUR
 export type Usual = { perHour: number; from: 'usual' | 'window' }
 
@@ -359,20 +375,23 @@ function knownAt(w: LimitWindow, t: number, now: number) {
   return first.t - start <= HOUR || first.t <= t
 }
 
-export function usualRate(w: LimitWindow, prev: LimitWindow | undefined, now: number): Usual | undefined {
-  const span = WINDOWS[w.kind]?.ms
+export function usualRate(read: LimitWindow, before: LimitWindow | undefined, now: number): Usual | undefined {
+  const span = WINDOWS[read.kind]?.ms
   if (span === undefined) return undefined
+  const w = usualCount(read)
+  const prev = before === undefined ? undefined : usualCount(before)
+  const weight = weightAt(now)
   const start = w.resetsAt - span
   const from = now - USUAL_SPAN
   const hours = USUAL_SPAN / HOUR
-  if (from >= start && knownAt(w, from, now)) return { perHour: (w.used - usedAt(w, from, now)!) / hours, from: 'usual' }
+  if (from >= start && knownAt(w, from, now)) return { perHour: ((w.used - usedAt(w, from, now)!) / hours) * weight, from: 'usual' }
   // Spent in this window: its use and what a reset key gave back.
   const spent = w.used + returnedOf(w)
   if (from < start && knownAt(w, start, now) && prev !== undefined && Math.abs(prev.resetsAt - start) < HOUR && knownAt(prev, from, now)) {
-    return { perHour: (spent + prev.used - usedAt(prev, from, now)!) / hours, from: 'usual' }
+    return { perHour: ((spent + prev.used - usedAt(prev, from, now)!) / hours) * weight, from: 'usual' }
   }
   const own = now - start
-  return own >= 6 * HOUR ? { perHour: spent / (own / HOUR), from: 'window' } : undefined
+  return own >= 6 * HOUR ? { perHour: (spent / (own / HOUR)) * weight, from: 'window' } : undefined
 }
 
 // --- The week's forecast: Sl-I3, owner 2895 А --------------------------------
@@ -414,15 +433,16 @@ export function weeksWith(saved: readonly LimitWindow[] | undefined, add: readon
 // Points spent at the start of each hour, the windows back to back: each one's
 // use and what a key gave back, on top of all spent in the windows before it.
 // The chain runs back from `w` while each window ends where the next starts and
-// its readings reach its start. Index 0 is the chain's start.
+// its readings reach its start. Index 0 is the chain's start. All at the usual
+// count (offers.ts), or each edge of an offer would read as a miss.
 function spentHours(w: LimitWindow, earlier: readonly LimitWindow[], now: number): { spent: number[]; weeks: number } | undefined {
   const span = WINDOWS[w.kind]?.ms
   if (span === undefined || !startKnown(w, now)) return undefined
-  const chain = [w]
+  const chain = [usualCount(w)]
   const kept = earlier.filter(p => p.kind === w.kind && p.resetsAt < w.resetsAt - MINUTE).sort((a, b) => b.resetsAt - a.resetsAt)
   for (const p of kept) {
     if (Math.abs(p.resetsAt - (chain[0]!.resetsAt - span)) >= HOUR || !startKnown(p, now)) break
-    chain.unshift(p)
+    chain.unshift(usualCount(p))
   }
   const out: number[] = []
   let i = 0
@@ -486,13 +506,15 @@ export function weekRange(w: LimitWindow, earlier: readonly LimitWindow[], now: 
   const misses = rangeCache.misses
   if (misses === undefined || misses.length < RANGE_MIN) return undefined
   const spent = w.used + returnedOf(w)
-  const inc = perHour * ((w.resetsAt - now) / HOUR)
+  const inc = perHour * hoursAhead(now, w.resetsAt)
   return [spent + inc * quantile(misses, RANGE_LO), spent + inc * quantile(misses, RANGE_HI)]
 }
 
 // Last week's shape: spent now times last week's total over what it had spent
 // by the same point of its window. None without that week, or before it had
-// spent SHAPE_MIN by then (the ratio would run wild).
+// spent SHAPE_MIN by then (the ratio would run wild). The ratio is taken at the
+// usual count, and last week's hours still to come weigh as this week's will
+// (offers.ts).
 function shapeOf(w: LimitWindow, prev: LimitWindow | undefined, now: number): number | undefined {
   const span = WINDOWS[w.kind]?.ms
   if (prev === undefined || span === undefined || Math.abs(prev.resetsAt - (w.resetsAt - span)) >= HOUR) return undefined
@@ -500,7 +522,17 @@ function shapeOf(w: LimitWindow, prev: LimitWindow | undefined, now: number): nu
   if (!knownAt(prev, at, now) && !startKnown(prev, now)) return undefined
   const then = usedAt(prev, at, now)! + returnedOf(prev)
   if (then < SHAPE_MIN) return undefined
-  return ((w.used + returnedOf(w)) * (prev.used + returnedOf(prev))) / then
+  const usual = usualCount(w)
+  const last = usualCount(prev)
+  const ratio = (usual.used + returnedOf(usual)) / (usedAt(last, at, now)! + returnedOf(last))
+  const edges = countEdges(now, w.resetsAt)
+  let ahead = 0
+  for (let i = 1; i < edges.length; i++) {
+    const from = usedAt(last, edges[i - 1]! - span, now)!
+    const to = i === edges.length - 1 ? last.used : usedAt(last, edges[i]! - span, now)!
+    ahead += (to - from) * weightAt(edges[i - 1]!)
+  }
+  return w.used + returnedOf(w) + ratio * ahead
 }
 
 function weekForecast(base: Forecast, w: LimitWindow, now: number, usual: Usual, left: number, prev: LimitWindow | undefined, weeks: readonly LimitWindow[]): Forecast {
@@ -511,7 +543,7 @@ function weekForecast(base: Forecast, w: LimitWindow, now: number, usual: Usual,
   const returned = returnedOf(w)
   const spent = w.used + returned
   const limit = 100 + returned
-  const byRate = spent + usual.perHour * (left / HOUR)
+  const byRate = spent + usual.perHour * hoursAhead(now, w.resetsAt)
   const byShape = shapeOf(w, prev, now)
   const g1 = byShape === undefined ? byRate : (byRate + byShape) / 2
   const earlier = weeksWith(weeks, [prev])
@@ -521,8 +553,8 @@ function weekForecast(base: Forecast, w: LimitWindow, now: number, usual: Usual,
   if (g1 < limit && !sure) return { ...out, atReset: g1 - returned }
   // Runs out: when, at the pace the forecast (or the range's low edge) implies.
   const top = Math.max(g1, sure ? spentRange[0] : 0)
-  const perMs = left > 0 ? (top - spent) / left : 0
-  const runsOutAt = perMs > 0 ? Math.min(now + (limit - spent) / perMs, w.resetsAt) : w.resetsAt
+  const perMs = left > 0 ? (top - spent) / countedMs(now, w.resetsAt) : 0
+  const runsOutAt = perMs > 0 ? Math.min(afterCounted(now, (limit - spent) / perMs), w.resetsAt) : w.resetsAt
   return { ...out, runsOutAt, sure }
 }
 
@@ -545,24 +577,32 @@ export type PaceNow = {
   lastsReset?: boolean
 }
 
+// The rate that lasts to the reset, in points an hour as use counts now: what is
+// left over the hours left, each weighed by how it will count (offers.ts).
+export function allowanceOf(f: Forecast, now: number): number {
+  return Math.max(0, 100 - f.used) / Math.max(hoursAhead(now, f.resetsAt), 1 / 60)
+}
+
 export function paceNow(f: Forecast, speed: number, budget: Budget | undefined, usual: number | undefined, now: number): PaceNow {
   const spanH = (WINDOWS[f.kind]?.ms ?? DAY) / HOUR
   const leftH = Math.max((f.resetsAt - now) / HOUR, 0)
   const rest = Math.max(100 - f.used, 0)
-  const out: PaceNow = { speed, allowance: leftH > 0 ? rest / leftH : 0 }
+  // Hours of such work to the reset, in points as they count now.
+  const workH = hoursAhead(now, f.resetsAt)
+  const out: PaceNow = { speed, allowance: leftH > 0 ? rest / workH : 0 }
   if (speed <= 0) return out
   const toLimit = rest / speed
-  if (toLimit < leftH) out.toLimit = toLimit
+  if (toLimit < workH) out.toLimit = clockHours(now, toLimit)
   else out.lastsReset = true
   if (budget !== undefined) {
-    const toBudget = Math.max(0, (budget.budget - budget.today) / speed)
+    const toBudget = clockHours(now, Math.max(0, (budget.budget - budget.today) / speed))
     if (toBudget < Math.max(0, (budget.end - now) / HOUR)) out.toBudget = toBudget
     else out.lastsDay = true
   }
   const lineRate = (100 + (f.returned ?? 0)) / spanH
   if (f.ahead >= 0) out.toEven = 0
   else if (speed > lineRate && -f.ahead / (speed - lineRate) < leftH) out.toEven = -f.ahead / (speed - lineRate)
-  if (usual !== undefined && speed > usual && !out.lastsReset) out.toWeek = Math.max(0, (rest - usual * leftH) / (speed - usual))
+  if (usual !== undefined && speed > usual && !out.lastsReset) out.toWeek = clockHours(now, Math.max(0, (rest - usual * workH) / (speed - usual)))
   return out
 }
 
@@ -583,6 +623,7 @@ export function paceViewOf(
   w: LimitWindow,
   prev: LimitWindow | undefined,
   spends: readonly Spend[],
+  // Dollars a point at the usual count (kOf).
   k: number | undefined,
   now: number,
   dayStart: number,
@@ -595,7 +636,7 @@ export function paceViewOf(
   const since = ledger === undefined ? undefined : ledgerSince(ledger)
   const usual: Usual | undefined =
     ledger !== undefined && since !== undefined && since <= now - USUAL_SPAN && k !== undefined && k > 0
-      ? { perHour: spentBetween(ledger, now - USUAL_SPAN, now) / k / (USUAL_SPAN / HOUR), from: 'usual' }
+      ? { perHour: (spentBetween(ledger, now - USUAL_SPAN, now) / k / (USUAL_SPAN / HOUR)) * weightAt(now), from: 'usual' }
       : usualRate(w, prev, now)
   const forecast = forecastOf(w, now, usual, { prev, weeks })
   if (forecast === undefined) return undefined
@@ -606,7 +647,7 @@ export function paceViewOf(
   const run = runOf(spends, now)
   if (run !== undefined && run.usd > 0) {
     if (k !== undefined && k > 0) {
-      const speed = speedOf(run, now, k)
+      const speed = speedOf(run, now, k / weightAt(now))
       view.run = { start: run.start, speed, pace: paceNow(forecast, speed, budget, usual?.perHour, now) }
     } else {
       view.runUsd = { start: run.start, perHour: run.usd / (Math.max(now - run.start, RUN_MIN) / HOUR) }
@@ -665,7 +706,7 @@ export function hourChart(w: LimitWindow, now: number, hours: number, allowance:
     const from = now - i * HOUR
     const to = now - (i - 1) * HOUR
     if (ledger !== undefined && k !== undefined && k > 0 && (ledgerSince(ledger) ?? Infinity) <= from) {
-      per.push(spentBetween(ledger, from, to) / k)
+      per.push((spentBetween(ledger, from, to) / k) * (countedMs(from, to) / HOUR))
       continue
     }
     const a = usedAt(w, from, now) ?? 0

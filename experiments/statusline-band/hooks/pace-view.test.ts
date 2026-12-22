@@ -3,6 +3,7 @@ import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import type { LimitWindow } from '../types'
+import { OFFERS } from './offers'
 import { fmtClock, hourChart, weekChart, withReading } from './pace'
 
 const MIN = 60_000
@@ -45,9 +46,18 @@ describe('charts', () => {
   })
 })
 
-function engine(on: On, week: LimitWindow, files: Record<string, string>, k: object = { v: 2, k: 27.1, from: 'fleet', resetsAt: RESET, at: NOW - DAY }) {
-  const clock = mock.clock(on, { now: NOW })
-  mock.store(on, { 'pace:seven_day': week, 'pace:k': k })
+function engine(on: On, week: LimitWindow, files: Record<string, string>, k: object = { v: 2, k: 27.1, from: 'fleet', resetsAt: RESET, at: NOW - DAY }, now = NOW, kept?: Map<string, unknown>) {
+  const clock = mock.clock(on, { now })
+  if (kept === undefined) mock.store(on, { 'pace:seven_day': week, 'pace:k': k })
+  else {
+    // A store the test can look into.
+    kept.set('pace:seven_day', week)
+    on('store.get', (_$, e) => ({ value: kept.get(e.key) }))
+    on('store.set', (_$, e) => {
+      kept.set(e.key, e.value)
+      return { value: undefined }
+    })
+  }
   mock.env(on, { TMPDIR: `${DIR}/` })
   on('session.id', () => ({ value: 's-self' }))
   on('session.root', () => ({ value: '/work/claude-code-statusline' }))
@@ -63,7 +73,7 @@ function engine(on: On, week: LimitWindow, files: Record<string, string>, k: obj
   on('fs.list', () => ({
     value: Object.keys(files)
       .filter(p => p.startsWith(`${DIR}/`))
-      .map(p => ({ name: p.slice(DIR.length + 1), kind: 'file' as const, size: files[p]!.length, mtimeMs: NOW, isLink: false })),
+      .map(p => ({ name: p.slice(DIR.length + 1), kind: 'file' as const, size: files[p]!.length, mtimeMs: now, isLink: false })),
   }))
   on('ui.render', ($, e) => $.ui.resolve(e).Text({ children: ['engine'] }))
   on('session.start', () => ({ cwd: '/work' }))
@@ -140,6 +150,30 @@ describe('pace now in /pace and the band', () => {
     // Today, one decimal, no «so far» (owner 18.12); a blank row before the block.
     expect(shown).toMatch(/\d+\.\d% of \d+\.\d%( · \d+\.\d% left| · over its share)/)
     expect(shown).toContain('\n \n   by day, from 04:00')
+  })
+
+  test('K kept while use counted half, read once it counts whole: the same speed (BL-39)', async ($, on) => {
+    // $54.20 a point at half is $27.10 at the usual count: 1.4 an hour, not 0.7.
+    const half = { v: 2, k: 54.2, from: 'fleet', resetsAt: RESET, at: OFFERS[0]!.to - HOUR }
+    engine(on, { kind: 'seven_day', used: 19, resetsAt: RESET, points: [{ t: START, used: 0 }, { t: NOW - HOUR, used: 19 }] }, { ...RUN }, half)
+    await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+    await $.session.measure(measured(19))
+    expect(await pane($)).toContain('now 1.4%/h (2× the 0.69%/h allowance)')
+  })
+
+  test('K measured while use counts half goes to the store as the limit counts it', async ($, on) => {
+    // Ten hours into the offer: 3 points of the limit over three hours of $54 each.
+    const now = OFFERS[0]!.from + 10 * HOUR
+    const resetsAt = now + 60 * HOUR
+    const points = [0, 10, 11, 12, 13].map((used, i) => ({ t: i === 0 ? resetsAt - 7 * DAY : now - (4 - i) * HOUR, used }))
+    const samples = [0, 1, 2, 3].map(i => ({ at: now - (3 - i) * HOUR, usd: 54 * i }))
+    const files = { [`${DIR}/pace-band-fleet-s-other.json`]: JSON.stringify({ v: 1, id: 's-other', project: 'tsalkin-ai', startedAt: now - 4 * HOUR, at: now, samples }) }
+    const kept = new Map<string, unknown>()
+    engine(on, { kind: 'seven_day', used: 13, resetsAt, points }, files, {}, now, kept)
+    await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+    await $.session.measure({ ...measured(13), rateLimits: [{ kind: 'seven_day', percentUsed: 13, resetsAt: new Date(resetsAt).toISOString() }] })
+    expect(Math.round((kept.get('pace:k') as { k: number }).k)).toBe(54)
+    expect((kept.get('pace:k') as { at: number }).at).toBe(now)
   })
 
   test('/pace: such work that lasts to the reset says so, not a span past it', async ($, on) => {
