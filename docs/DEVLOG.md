@@ -2,6 +2,18 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-22 — the notes of 2.1.354 read whole: the effort check held new models to the wrong level
+
+**Context.** The owner asked what the Claude Code updates mean for this project and the fleet. Nothing newer than 2.1.355 (npm `latest`, 22.12 17:18 GMT+8); 2.1.355 against 2.1.354 by the names in the binaries: no new settings or environment variables, internal flags only. The notes of 2.1.354 (160 lines) had been read for the models only.
+
+**Found here, fixed.** 2.1.354: «Opus 5.6 and Sonnet 5.6 start at medium; a level saved for 5.5 doesn't carry over; set it again with /effort». `/effort` writes `modelSettings.<model>.effortLevel`, and `statusline.sh` compared with the general `effortLevel` only: Opus 5.6 put at medium on purpose stood red «(≠high)» for good. Now the level saved for the model wins, `effortLevel` is the fallback, and the older models Claude Code holds to `effortLevel` stay as they were (the subagent rows have had this since 2.1.317). The kept answer (10 min) is dropped when the user's settings change. Not saved yet = still «(≠high)»: right, the old level did not carry over. Test `effort-own`, 115/115.
+
+**Checked, nothing to do here.** `SubagentStop` reverted, `mcp_tool` hooks retried: not used. `/usage` Stats counted tokens 2–3 times over: `spend-archive.py` counts a response once by request and message id. Agents with Read, Grep, Glob only got the conversation's last messages (2.1.347–2.1.353): the fleet's only such agents, `zamer-*`, ran on 22.12 on 2.1.354 (595 transcripts since 14.12).
+
+**`MEMORY.md`'s limit counts characters, not bytes.** Probe on 2.1.355: 34 858 bytes, 19 656 characters, 152 lines of Cyrillic loaded whole, last line included. `wc -c` overstates it nearly twice; this morning's letter to the hub called two projects «close to the limit» by bytes, and they are not.
+
+**To the hub:** the sign-in ends 28.12 22:07 GMT+8 (`claude auth status`), and the memory correction.
+
 ## 2026-12-22 — pace-band 0.27.4: the forecast through the half-count offer (BL-39); Claude Code 2.1.355
 
 **Context.** From 22.12 03:00 to 04.01 08:00 GMT+8 Anthropic counts use by half towards the five-hour and weekly limits (support.claude.com, article 19096155, read 22.12: Pro, Max, Ultra, Team, seat-based Enterprise). The hub asked whether the forecast lies at the two edges.

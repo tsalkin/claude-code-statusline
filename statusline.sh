@@ -672,7 +672,8 @@ if { [ "$STATUSLINE_SHOW_EFFORT_CHECK" = "1" ] || [ "$STATUSLINE_SHOW_MODEL_CHEC
     eff_cache="$CLAUDE_DIR/.effort-check.json"
     eff_key="${model_id}|${effort}|${project_dir}"
     eff_age=999999
-    [ -f "$eff_cache" ] && eff_age=$(( NOW - $(mtime "$eff_cache" || echo 0) ))
+    # Settings changed since (`/effort` saved a level): the kept answer is old.
+    [ -f "$eff_cache" ] && [ ! "$settings_file" -nt "$eff_cache" ] && eff_age=$(( NOW - $(mtime "$eff_cache" || echo 0) ))
     if [ "$eff_age" -lt 600 ] 2>/dev/null && [ "$(jq -r '.key // ""' "$eff_cache" 2>/dev/null)" = "$eff_key" ]; then
         profile=$(jq -r '[.want // "", .model // "", .lower // ""] | join("|")' "$eff_cache" 2>/dev/null)
     else
@@ -690,7 +691,25 @@ def setting(key):
             return v
     return None
 scale = ["low", "medium", "high", "xhigh", "max"]
-configured = setting("effortLevel")
+# A level saved for the model itself (`/effort` writes modelSettings.<model>) is what
+# a newer model is meant to run at, not the general one: Opus 5.6 set to medium on
+# purpose read as a shortfall against effortLevel high (22.12, Claude Code 2.1.354).
+# The older models Claude Code holds to effortLevel: legacy_effort_models in
+# subagent-statusline.sh, LEGACY_EFFORT_MODELS in the mod's rows.ts.
+legacy = re.compile(r"claude-(3-.*|haiku-4-5|sonnet-4-[056]|sonnet-5|opus-4-[015678]|opus-5|(fable|mythos)-5(-1)?)")
+def own_level(m):
+    key = re.sub(r"-[0-9]{8}$", "", re.sub(r"\[1m\]$", "", m.lower()))
+    if legacy.fullmatch(key):
+        return None
+    for f in files:
+        try:
+            v = json.load(open(f, encoding="utf-8"))["modelSettings"][key]["effortLevel"]
+        except Exception:
+            continue
+        if isinstance(v, str) and v:
+            return v
+    return None
+configured = own_level(model_id) or setting("effortLevel")
 want = ""
 # Only a SHORTFALL against the configured level is worth showing.
 if configured and actual in scale and configured in scale and scale.index(actual) < scale.index(configured):

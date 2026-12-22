@@ -708,6 +708,23 @@ check model-project "$(render "$CASE_ROOT/p2.json" COLUMNS=200)"
 new_case model-opusplan; lang_settings '{"model": "opusplan"}'; model_payload claude-sonnet-5-5 "Sonnet 5.5"
 check model-opusplan "$(render "$CASE_ROOT/payload.json" COLUMNS=200)"
 
+# The effort is held to the level saved for the model, where there is one
+# (Claude Code 2.1.354: /effort on Opus 5.6 writes modelSettings, effortLevel
+# stays): the session at medium is right on 5.6, short on 5.5, and a level saved
+# after the answer was kept is read at once.
+new_case effort-own
+own_effort() { jq --arg id "$1" '.model.id = $id | .effort.level = "medium"' "$FIX/rich.json" > "$CASE_ROOT/payload.json"
+    render "$CASE_ROOT/payload.json" COLUMNS=200 | head -1 | grep -o 'medium.*≠[a-z]*' | sed 's/.*≠/≠/' || true; }
+lang_settings '{"model": "opus", "effortLevel": "high", "modelSettings": {"claude-opus-5-6": {"effortLevel": "medium"}}}'
+own_a="$(own_effort 'claude-opus-5-6[1m]')"; own_b="$(own_effort claude-opus-5-5)"
+sleep 1; lang_settings '{"model": "opus", "effortLevel": "high", "modelSettings": {"claude-opus-5-5": {"effortLevel": "medium"}}}'
+own_c="$(own_effort claude-opus-5-5)"
+if [ "$own_a|$own_b|$own_c" = "|≠high|" ]; then
+    [ "$UPDATE" = "1" ] || echo "ok       effort-own"; pass=$((pass + 1))
+else
+    echo "FAIL     effort-own: [$own_a|$own_b|$own_c], want [|≠high|]"; fail=$((fail + 1))
+fi
+
 # Profile check, subagent rows: each agent held to its definition. ispolnitel
 # (opus, high) is no longer red against effortLevel xhigh, and red on sonnet;
 # mekhanik (a file with no name:, so its file name) keeps its low; the project
