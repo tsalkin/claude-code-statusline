@@ -9,6 +9,9 @@ Engineering log: what changed, why, and what bit us. Newest first.
 - **What would have gone wrong:** `docs/research/sl-i1/prep.py` prices by exact model id, so the checks after 23.12 and 30.12 would have dropped every 5.6 response as unpriced. Added both at the 5.5 prices (Anthropic's pricing page, 22.12); the default run still gives the 15.12 `data.json` byte for byte (`cmp`).
 - **For the checks after 23.12:** the 16.12 week is now mixed, 5.5 and 5.6. The API prices are equal; whether the limit weighs a 5.6 token the same is not known. Fit the weights with 5.6 apart first.
 - `spend-archive.py` run: 20 748 new rows, up to 22.12 04:46 GMT+8.
+- **Then, the guard.** The same thing broke in three places at once (`prep.py`, the hub's `model-switch-note.py`, fabrika-kontenta's prices): a table keyed by exact model id goes stale without a word when a model comes out. `prep.py` now stops on a model without a price and writes nothing (before: a count at the end of its output). Test `prep-unknown-model` in `tests/run.sh`, 114/114; reverse step red.
+- `scripts/multi-write-guard.py`: one variable given two file names (`p=…; open(p,"w")` twice) passed as one file this morning; now it counts as two and is denied.
+- **Half count.** Anthropic counts use by half from 22.12 03:00 to 04.01 08:00 GMT+8 (hub letter `akciya-limit-vpolovinu-do-04-01`): BL-39, and the checks after 23.12 change (RESUME, Next 5).
 - To the hub, `cc-2-1-354-modeli-5-6` (action): `model-switch-note.py` calls a normal move to 5.6 a substitution; scripts that ask for `opus`/`sonnet` by alias now run on 5.6 (tsalkin-ai's judges, dubbing in fabrika-kontenta and Grow); fabrika-kontenta's price file has no 5.6.
 
 ## 2026-12-21 — pace-band 0.27.2: Gemini rows said an old number; the Gemini app has its own quota («3352 В»)

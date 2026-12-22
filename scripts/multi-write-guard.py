@@ -24,7 +24,15 @@ WRITE_TEXT = re.compile(r"""([\w.]+\([^()]*\)|[\w.\[\]"'/-]+)\.write_text\(""")
 
 
 def targets(command):
-    return {t.strip() for t in OPEN_W.findall(command)} | {t.strip() for t in WRITE_TEXT.findall(command)}
+    """Distinct targets; a variable written twice and given two values in the text is two targets (22.12:
+    `p="a"; … open(p,"w") …; p="b"; … open(p,"w")` edited DEVLOG and RESUME and was seen as one)."""
+    written = [t.strip() for t in OPEN_W.findall(command) + WRITE_TEXT.findall(command)]
+    out = set(written)
+    for name in {t for t in written if t.isidentifier() and written.count(t) > 1}:
+        values = set(re.findall(rf"""(?<![\w.]){name}\s*=\s*(?:Path\()?(['"][^'"\n]+['"])""", command))
+        if len(values) > 1:
+            out = (out - {name}) | values
+    return out
 
 
 def verdict(command):
@@ -46,6 +54,8 @@ CASES = [
     ('python3 -c \'json.dump(spec, open("a.json","w"))\' && python3 -I scripts/sub-all.py a.json', False),
     ('python3 - <<\'EOF\'\nPath("a").write_text(x)\nPath("b").write_text(y)\nEOF', True),
     ("git status --short", False),
+    ('python3 - <<\'E\'\np="a.md"; s=open(p).read()\nopen(p,"w").write(s)\np="b.md"; s=open(p).read()\nopen(p,"w").write(s)\nE', True),
+    ('python3 - <<\'E\'\np="a.md"\nopen(p,"w").write(s)\nopen(p,"a").write(t)\nE', False),
     ('python3 - <<\'EOF\'\nfor f in files: open(f,"w").write(x)\nEOF', False),
 ]
 
