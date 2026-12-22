@@ -909,6 +909,24 @@ else
     fail=$((fail + 1))
 fi
 
+# A model the price table does not know stops the study's data step (22.12: 5.6 came out, its responses
+# would have left the weekly sums unseen); a priced one goes in.
+prep_run() {
+    local cfg="$TMP/prep-$1"
+    mkdir -p "$cfg/pace-band/spend"
+    printf '{"ts":"2026-12-10T10:00:00.000Z","session":"s","model":"%s","input_tokens":1000000,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}\n' "$1" > "$cfg/pace-band/spend/a.jsonl"
+    CLAUDE_CONFIG_DIR="$cfg" python3 -I "$REPO/docs/research/sl-i1/prep.py" "$cfg/out" 2>&1
+}
+if out=$(prep_run claude-opus-9-9) || [ -e "$TMP/prep-claude-opus-9-9/out/data.json" ] || [[ "$out" != *"no price for"* ]]; then
+    echo "FAIL     prep-unknown-model: $out"
+    fail=$((fail + 1))
+elif ! out=$(prep_run claude-opus-5-6) || [[ "$out" != *"'claude-opus-5-6': 4.0"* ]]; then
+    echo "FAIL     prep-unknown-model (5.6 priced): $out"
+    fail=$((fail + 1))
+else
+    [ "$UPDATE" = "1" ] || echo "ok       prep-unknown-model"; pass=$((pass + 1))
+fi
+
 # One Bash call writing two files from inline code goes through sub-all.py (CANI 17.12, second case):
 # the project's PreToolUse guard denies it, one file or sub-all passes.
 if out=$(python3 -I "$REPO/scripts/multi-write-guard.py" --self-test 2>&1); then

@@ -108,6 +108,8 @@ def main(out_dir):
                 by_model[r["model"]] += usd
                 s = sess_ix.setdefault(r["session"], len(sess_ix))
                 resp.append([ts_ms(r["ts"]), usd, s, MODELS.index(r["model"]), read])
+    if unpriced:  # 22.12: Opus 5.6 came out and its responses would have dropped out of the sums unseen
+        sys.exit(f"no price for {dict(unpriced)} (responses by model): add the model to PRICES; nothing written")
     resp.sort()
     hours = defaultdict(lambda: [0.0, 0, set()])
     for t, usd, s, _m, _r in resp:
