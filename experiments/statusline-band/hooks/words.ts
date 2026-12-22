@@ -164,6 +164,8 @@ export type Words = {
   hintOut: (window: string, at: string) => string
   hintOutMaybe: (window: string, at: string) => string
   hintAhead: (window: string, pct: string, atReset?: string) => string
+  // The same place, in a session whose prompt cache expired: what the next message costs (cold.ts).
+  hintCold: (tokens: string, ofWeek?: string) => string
   ctx: string
   out: string
   outMaybe: string
@@ -298,6 +300,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOut: (window, at) => `${window} out ${at}`,
     hintOutMaybe: (window, at) => `${window} may run out ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · ~${atReset}% at reset`),
+    hintCold: (tokens, ofWeek) => `cache cold: next reply re-caches ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek}% of the week`}, /clear costs less`,
     ctx: 'ctx',
     out: 'out',
     outMaybe: 'may run out',
@@ -430,6 +433,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOut: (window, at) => `${window} кончится ${at}`,
     hintOutMaybe: (window, at) => `${window} может кончиться ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
+    hintCold: (tokens, ofWeek) => `кеш остыл: ответ запишет заново ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek} % недели`}, дешевле /clear`,
     ctx: 'контекст',
     out: 'кончится',
     outMaybe: 'может кончиться',

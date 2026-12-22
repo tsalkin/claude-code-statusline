@@ -11,6 +11,7 @@ import type { AgentDef } from './rows'
 import { LEDGER_DIR, ledgerSince, ledgerSpends, monthBefore, monthOf, parseLedger, sumLedgers, withSpend } from './ledger'
 import type { Ledger } from './ledger'
 import { weightAt } from './offers'
+import { coldHint, coldOf } from './cold'
 import { PROJECTS_KEY, parseProjects, prevProjectsOf, projectOf, projectsText, projectsView, spendOf, withProjectSpend } from './projects'
 import { OLD_READING, otherRows, parseLimitsFile } from './others'
 import type { OtherRow } from './others'
@@ -72,6 +73,9 @@ const creditsNow = atom({ plugin: 'pace-band', key: 'credits' } as const, null)
 // the first reading after one does not count the session's spend again (owner
 // 1983 Б, R-Sl1 observation 7).
 const counted = atom({ plugin: 'pace-band', key: 'counted' } as const, null)
+// The prompt cache as last read (cold.ts): the hint under the prompt says what
+// the next message costs once it has expired.
+const mainCache = atom({ plugin: 'pace-band', key: 'mainCache' } as const, null)
 const turnAgents = atom({ plugin: 'pace-band', key: 'turnAgents' } as const, [])
 // The main loop's own tokens in the last turn; its agents' are on each agent.
 const turnTokens = atom({ plugin: 'pace-band', key: 'turnTokens' } as const, null)
@@ -1111,10 +1115,20 @@ function startRefresh($: EngineInterface, seconds: number, interactive: boolean)
   })
 }
 
+// The session's prompt cache, for the hint: from a measurement, or read where
+// none came (a reload, a timer's tick). An engine before 2.1.333 has no such
+// figure: nothing is kept, nothing is said.
+async function noteCache($: EngineInterface, u?: { promptCache?: Parameters<typeof coldOf>[0] }) {
+  const cache = (u ?? (await $.session.usage())).promptCache
+  const next = coldOf(cache, cache === undefined ? undefined : (mainModelId ?? (await $.session.model())))
+  await update($, mainCache, () => next)
+}
+
 // What changes while nobody types: the readings other sessions stored, the
 // fleet in an open /pace, and the time every forecast is measured against.
 async function refreshNow($: EngineInterface) {
   await keepPane($)
+  await noteCache($)
   await loadLimits($)
   await freshFleet($)
   if (await read($, paneOpen)) await loadCredits($)
@@ -1342,6 +1356,7 @@ export const register: Register = (on, options) => {
     const u = await $.session.usage()
     const current = figuresOf(u)
     await update($, now, () => current)
+    await noteCache($, u)
     await recordLimits($, u.rateLimits, false)
     await writeWeek($)
     // A reload (a new language, say) keeps the state: show the last turn again.
@@ -1434,6 +1449,7 @@ export const register: Register = (on, options) => {
   on('session.measure', async ($, e, next) => {
     const current = figuresOf(e)
     await update($, now, () => current)
+    await noteCache($, e)
     if (e.changed.includes('rateLimits')) {
       await recordLimits($, e.rateLimits, true)
       await writeWeek($)
@@ -1894,8 +1910,12 @@ export const register: Register = (on, options) => {
     const parts = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept))
       .map(f => hintOf(f, t, w))
       .filter((p): p is string => p !== undefined)
+    if (parts.length > 0) parts.push('/pace')
+    // The price of the message being typed comes first; a turn under way has paid it.
+    const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w)
+    if (cold !== undefined) parts.unshift(cold)
     if (parts.length === 0) return next(e)
-    const mine = `${parts.join(' · ')} · /pace`
+    const mine = parts.join(' · ')
     // Another mod's word stays first.
     const tail = e.props.tail === undefined || e.props.tail === '' ? mine : `${e.props.tail} · ${mine}`
     return next({ ...e, props: { ...e.props, tail } })

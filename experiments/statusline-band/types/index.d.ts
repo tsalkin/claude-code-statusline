@@ -99,6 +99,10 @@ export type CreditsNow = {
 // project it counts for (hooks/projects.ts, `spendOf`).
 export type Counted = { id: string; last: number; project: string }
 
+// The main conversation's prompt cache (hooks/cold.ts): when it expires, and
+// what the next message writes again once it has.
+export type ColdCache = { expiresAt: number; tokens: number; ttl: '5m' | '1h'; model?: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'pace-band': {
@@ -120,6 +124,7 @@ declare module 'claude-code' {
       weekProjects: WeekProjects | null
       credits: CreditsNow | null
       counted: Counted | null
+      mainCache: ColdCache | null
       turnAgents: TurnAgent[]
       turnText: string | null
       rowDrawn: boolean
