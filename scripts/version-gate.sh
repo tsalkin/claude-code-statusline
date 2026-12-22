@@ -29,7 +29,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 versions="$HOME/.local/share/claude/versions"
-sorted=$(ls "$versions" 2>/dev/null | sort -t. -k1,1n -k2,2n -k3,3n)
+sorted=$("$ROOT/scripts/cc-versions.sh")
 new=${1:-$(echo "$sorted" | tail -1)}
 old=${2:-$(echo "$sorted" | head -1)}
 mods="statusline-band report-check"

@@ -869,6 +869,19 @@ if [ -d "$HOME/.local/share/claude/versions" ] && command -v strings >/dev/null 
     fi
 fi
 
+# The installed versions: numbers only, by number (22.12: the folder `bundles`,
+# new in 2.1.352, came first and the gate took it for the oldest version).
+vh=$(mktemp -d)
+mkdir -p "$vh/.local/share/claude/versions/bundles"
+touch "$vh/.local/share/claude/versions/2.1.100" "$vh/.local/share/claude/versions/2.1.99" "$vh/.local/share/claude/versions/2.1.100.tmp"
+vlist=$(HOME=$vh "$REPO/scripts/cc-versions.sh" | tr '\n' ' ')
+rm -rf "$vh"
+if [ "$vlist" = "2.1.99 2.1.100 " ] && ! grep -lE 'ls [^|]*\$versions' "$REPO"/scripts/*.sh >/dev/null; then
+    [ "$UPDATE" = "1" ] || echo "ok       cc-versions"; pass=$((pass + 1))
+else
+    echo "FAIL     cc-versions: '$vlist', or a script lists the versions folder itself"; fail=$((fail + 1))
+fi
+
 # Every script with a shebang is executable as committed. scripts/fleet-versions.sh
 # went in as 100644 on 25.11 and failed «permission denied» when run by its path on
 # 10.12 (the second time the execute bit bit this kit: CANI 28.09). The index mode,

@@ -20,7 +20,7 @@
 
 versions="$HOME/.local/share/claude/versions"
 case "${1:-}" in
-    "") bin=$(ls -d "$versions"/* 2>/dev/null | sort -t. -k1,1n -k2,2n -k3,3n | tail -1) ;;
+    "") v=$("$(dirname "$0")/cc-versions.sh" | tail -1); bin=${v:+$versions/$v} ;;
     */*) bin=$1 ;;
     *) bin="$versions/$1" ;;
 esac

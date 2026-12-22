@@ -29,7 +29,7 @@ mod="${1:-}" file="${2:-}"
 [ -f "$mod/hooks/$file" ] || { echo "test-one: no $mod/hooks/$file" >&2; exit 2; }
 
 versions="$HOME/.local/share/claude/versions"
-v="${3:-$(ls "$versions" 2>/dev/null | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)}"
+v="${3:-$("$(dirname "$0")/cc-versions.sh" | tail -1)}"
 bin="$versions/$v"
 [ -x "$bin" ] || { echo "test-one: no binary $bin" >&2; exit 2; }
 
