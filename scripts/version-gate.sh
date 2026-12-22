@@ -12,7 +12,8 @@
 # Steps: the line's golden tests (tests/run.sh, which also runs check-engine),
 # `claude plugin test` of each mod on the new and the old binary, `tsc` of each
 # mod on the types the last loader wrote, `claude plugin validate --strict` of
-# each mod folder. Exit 1 on the first red step, after printing which.
+# each mod folder. They run as three parts at the same time (22.12: 21 s); each
+# part stops at its first red step, and the gate exits 1 naming every one.
 #
 # Run the mod API diff next to it: scripts/mod-api-diff.py <old> <new>.
 #
@@ -44,13 +45,8 @@ if [ -x "$guard" ] && why=$("$guard" 2>/dev/null); then
 fi
 
 step() { echo; echo "== $*"; }
-fail() { echo "version-gate: RED — $*" >&2; exit 1; }
+fail() { echo "version-gate: RED — $*"; exit 1; }
 
-step "line: tests/run.sh"
-bash "$ROOT/tests/run.sh" | tail -2
-[ "${PIPESTATUS[0]}" -eq 0 ] || fail "tests/run.sh"
-
-# Lowest version a mod declares in engines["claude-code"] (">=X"), or empty.
 floor_of() {
     python3 -I -c 'import json,re,sys
 e=json.load(open(sys.argv[1])).get("engines",{}).get("claude-code","")
@@ -59,34 +55,76 @@ m=re.match(r">=\s*([0-9.]+)",e); print(m.group(1) if m else "")' "$1/.claude-plu
 # 0 when version $1 >= version $2.
 ver_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" = "$2" ]; }
 
-for m in $mods; do
-    dir="$ROOT/experiments/$m"
-    floor=$(floor_of "$dir")
-    for v in "$new" "$old"; do
-        # A local folder loads whatever its engines range says, so an engine
-        # below the range fails the tests by design: test the floor instead.
-        if [ -n "$floor" ] && ! ver_ge "$v" "$floor"; then
-            echo; echo "== $m: $v is below its engines range >=$floor, tested on $new only"
-            continue
-        fi
-        step "$m: plugin test on $v"
-        out=$(cd "$dir" && "$versions/$v" plugin test 2>&1)
-        code=$?
-        echo "$out" | tail -3
-        [ $code -eq 0 ] || fail "$m plugin test on $v"
-    done
-    step "$m: validate --strict on $new"
-    "$versions/$new" plugin validate --strict "$dir" 2>&1 | tail -1
-    [ "${PIPESTATUS[0]}" -eq 0 ] || fail "$m validate --strict"
-    # The types are ignored by git: a fresh worktree has none, and tsc without
-    # them is red and leaves .js files in hooks/. Stop before that, with the fix.
-    if ! ls "$dir"/.claude-plugin/types/claude-code/* >/dev/null 2>&1; then
-        fail "$m has no mod types in $dir/.claude-plugin/types (ignored by git; in a fresh worktree copy them from the main working copy)"
+
+# Three parts that do not depend on each other run at the same time, each in a
+# subshell with its own log; the logs are printed in order at the end. The old
+# binary gets its own copy of a mod: either binary rewrites the mod's types on
+# load, and tsc of the new one must not read them half-written.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/version-gate.XXXXXX") || exit 2
+trap 'rm -rf "$tmp"' EXIT
+
+part_line() {
+    step "line: tests/run.sh"
+    bash "$ROOT/tests/run.sh" | tail -2
+    [ "${PIPESTATUS[0]}" -eq 0 ] || fail "tests/run.sh"
+}
+
+# plugin_test <mod> <dir> <version>
+plugin_test() {
+    floor=$(floor_of "$2")
+    # A local folder loads whatever its engines range says, so an engine
+    # below the range fails the tests by design: test the floor instead.
+    if [ -n "$floor" ] && ! ver_ge "$3" "$floor"; then
+        echo; echo "== $1: $3 is below its engines range >=$floor, tested on $new only"
+        return
     fi
-    step "$m: tsc on $(grep -h -m1 -o 'Written by Claude Code [0-9.]*' "$dir"/.claude-plugin/types/*/* 2>/dev/null | head -1)"
-    (cd "$dir" && npx -y -p typescript tsc -p .) || fail "$m tsc"
-    echo "tsc clean"
+    step "$1: plugin test on $3"
+    out=$(cd "$2" && "$versions/$3" plugin test 2>&1)
+    code=$?
+    echo "$out" | tail -3
+    [ $code -eq 0 ] || fail "$1 plugin test on $3"
+}
+
+part_new() {
+    for m in $mods; do
+        dir="$ROOT/experiments/$m"
+        plugin_test "$m" "$dir" "$new"
+        step "$m: validate --strict on $new"
+        "$versions/$new" plugin validate --strict "$dir" 2>&1 | tail -1
+        [ "${PIPESTATUS[0]}" -eq 0 ] || fail "$m validate --strict"
+        # The types are ignored by git: a fresh worktree has none, and tsc without
+        # them is red and leaves .js files in hooks/. Stop before that, with the fix.
+        if ! ls "$dir"/.claude-plugin/types/claude-code/* >/dev/null 2>&1; then
+            fail "$m has no mod types in $dir/.claude-plugin/types (ignored by git; in a fresh worktree copy them from the main working copy)"
+        fi
+        step "$m: tsc on $(grep -h -m1 -o 'Written by Claude Code [0-9.]*' "$dir"/.claude-plugin/types/*/* 2>/dev/null | head -1)"
+        (cd "$dir" && npx -y -p typescript tsc -p .) || fail "$m tsc"
+        echo "tsc clean"
+    done
+}
+
+part_old() {
+    for m in $mods; do
+        cp -R "$ROOT/experiments/$m" "$tmp/$m" || fail "$m: no copy for $old"
+        plugin_test "$m" "$tmp/$m" "$old"
+    done
+}
+
+parts="line new old"
+for p in $parts; do
+    ( "part_$p" ) >"$tmp/$p.log" 2>&1 &
+    eval "pid_$p=$!"
 done
+red=""
+for p in $parts; do
+    eval "wait \$pid_$p" || red="$red $p"
+    cat "$tmp/$p.log"
+done
+if [ -n "$red" ]; then
+    echo >&2
+    grep -h '^version-gate: RED' "$tmp"/*.log >&2 || echo "version-gate: RED — part$red ended without a word" >&2
+    exit 1
+fi
 
 echo
 echo "version-gate: green on $new (old: $old)"
