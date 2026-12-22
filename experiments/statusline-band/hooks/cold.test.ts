@@ -34,12 +34,12 @@ describe('what a rewrite of the cache costs', () => {
 
   test('the words: from 100k, once the cache is out, the share where it does not round to 0', () => {
     const c = cold(346_000)
-    expect(coldHint(c, NOW, 28.75, 1, WORDS.en)).toBe('cache cold: next reply re-caches 346k ≈ 0.2% of the week, /clear costs less')
-    expect(coldHint(c, NOW, null, 1, WORDS.en)).toBe('cache cold: next reply re-caches 346k, /clear costs less')
+    expect(coldHint(c, NOW, 28.75, 1, WORDS.en)).toBe('cache cold: next message re-caches 346k ≈ 0.2% of the week, /clear costs less')
+    expect(coldHint(c, NOW, null, 1, WORDS.en)).toBe('cache cold: next message re-caches 346k, /clear costs less')
     expect(coldHint(c, NOW - 2, 28.75, 1, WORDS.en)).toBeUndefined()
     expect(coldHint(cold(99_999), NOW, 28.75, 1, WORDS.en)).toBeUndefined()
     // 100k on a plan with a point four times dearer: 0.01, no share said.
-    expect(coldHint(cold(100_000), NOW, 115, 1, WORDS.en)).toBe('cache cold: next reply re-caches 100k, /clear costs less')
+    expect(coldHint(cold(100_000), NOW, 115, 1, WORDS.en)).toBe('cache cold: next message re-caches 100k, /clear costs less')
     expect(coldHint(null, NOW, 28.75, 1, WORDS.en)).toBeUndefined()
   })
 
@@ -79,7 +79,7 @@ describe('the hint under the prompt in a cold session', () => {
     await $.session.measure(measured(NOW + HOUR, 346_000))
     expect(await line($)).not.toContain('cache cold')
     await clock.advance(HOUR + MIN)
-    expect(await line($)).toContain('? for shortcuts cache cold: next reply re-caches 346k')
+    expect(await line($)).toContain('? for shortcuts cache cold: next message re-caches 346k')
     expect(await line($, { ...HINT, isWorking: true })).not.toContain('cache cold')
     expect(await line($, { ...HINT, isShellMode: true })).not.toContain('cache cold')
     // Another mod's word stays first.
@@ -100,6 +100,6 @@ describe('the hint under the prompt in a cold session', () => {
     }))
     await $.session.start({ cwd: '/work', surface: null, isInteractive: true })
     // 57.5 dollars a point as use counts now, 28.75 at the usual count: 0.34 of a point, half of it counts.
-    expect(await line($)).toBe('? for shortcuts кеш остыл: ответ запишет заново 600k ≈ 0,2\u00a0% недели, дешевле /clear')
+    expect(await line($)).toBe('? for shortcuts кеш остыл: ответ запишет заново 600k ≈ 0,2\u00a0% недели, /clear дешевле')
   })
 })
