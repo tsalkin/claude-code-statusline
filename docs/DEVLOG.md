@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — 0.29.0 pushed; BL-49 and BL-48 in `main` (`9985cc3`, pace-band 0.29.1)
+
+The owner pushed `6491bea` (checked by `git ls-remote`). While the push was waited for, BL-49 was rebased on `main` and BL-48 on top of BL-49, and one full gate ran on the two together: the tree that was then fast-forwarded into `main` is the tree that was checked. Green on 2.1.357/2.1.355; about five minutes under `nice` at a load average near 280. The commit names in the two entries below are from before the rebase: `0ab785d` is now `3725d2e`, `84ff586` is `0c28079`, `0a11085` is `9985cc3`, `54ddf08` is `8208521`.
+
+*Not seen live yet:* right after the merge the speed file had one line, written by a session opened before it.
+
 ## 2026-12-24 — the /pace picture, drawn from the mod's own tree (BL-48, branch `bl48-screenshots`, `84ff586`; Redaktsiya's words `0a11085`)
 
 **What.** `pace-pane.png` was the owner's capture with words older than 0.15.0 («14% to spare»). Now `scripts/line-shot.py` copies the mod into a temporary folder, runs `scripts/pane-shot.test.ts` there in Claude Code's test kit, takes the tree of the pane (`ui.drawn()`) and draws it. Every word, bar and colour is the mod's; only the figures are made up, and they agree with `pace-last-turn.png`. The colours of the context rows are a sample too: taken from the old capture, since the kit has no theme. The pane as text in the mod's README is the same output (`--text`). The other two pictures came out byte for byte as before.
