@@ -14,7 +14,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Checked.** Seen whole at 80 and 110 in English after the fix; four breaks of four caught by the hint's test (room not passed, the row before it not counted, the limits' words always added, the pill not counted). Redaktsiya changed the two Russian forms (`кеш остыл: 346k заново, /clear дешевле`, `кеш остыл: 346k, /clear`): seen whole at 125 and 80. Not seen: a session that went cold by itself.
 
-**The gate's catch.** The first full run was red, five tests of the first session's hint: they hand no `hint`, `hint.startsWith` threw, and a throw in this hook takes every word of the hint down. One test file had been run after each edit; the whole mod's set takes 20 s and would have shown it at once. Now a missing line counts as empty. Gate green on 2.1.357/2.1.355, 138/138 and 529.
+**The gate's catch.** The first full run was red, five tests of the first session's hint: they hand no `hint`, `hint.startsWith` threw, and a throw in this hook takes every word of the hint down. One test file had been run after each edit; the whole mod's set takes 20 s and would have shown it at once. `version-gate.sh` now names the red tests with their reason, and `test-one.sh` names the command for the whole mod. Now a missing line counts as empty. Gate green on 2.1.357/2.1.355, 138/138 and 529.
 
 ## 2026-12-24 — 0.29.0 pushed; BL-49 and BL-48 in `main` (`9985cc3`, pace-band 0.29.1)
 

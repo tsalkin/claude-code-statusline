@@ -43,5 +43,6 @@ echo "== $file: plugin test on $v"
 (cd "$tmp" && nice -n 20 "$bin" plugin test) || red=1
 echo "== $file: validate --strict on $v"
 out=$(cd "$tmp" && nice -n 20 "$bin" plugin validate --strict . 2>&1) || { red=1; printf '%s\n' "$out" | grep -E 'TS[0-9]+|✘|warning' >&2; }
-[ "$red" = 0 ] && echo "test-one: green" || echo "test-one: RED"
+# One file green says nothing of the others: a hook they share went red at the gate (24.12).
+[ "$red" = 0 ] && echo "test-one: green — this file only; before the gate the whole mod, ~20 s: (cd $mod && nice -n 20 $bin plugin test)" || echo "test-one: RED"
 exit "$red"

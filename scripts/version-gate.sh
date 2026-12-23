@@ -81,6 +81,8 @@ plugin_test() {
     step "$1: plugin test on $3"
     out=$(cd "$2" && "$versions/$3" plugin test 2>&1)
     code=$?
+    # The red ones by name and reason: the tail alone sent the reader to run it again (24.12).
+    [ $code -eq 0 ] || echo "$out" | grep -A6 '^(fail)' | cut -c1-240 | head -60
     echo "$out" | tail -3
     [ $code -eq 0 ] || fail "$1 plugin test on $3"
 }
