@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — README pictures of the present line, drawn and not captured (BL-48, branch `bl48-screenshots`, `54ddf08`)
+
+**What.** `docs/screenshots/line.png` (two states: early in a session, and the 5-hour limit ahead of its time) replaces `macos.png`; `pace-last-turn.png` redrawn. Both come from `scripts/line-shot.py`: the real `statusline.sh` in a throw-away home on sample figures, its colours drawn by headless Chrome. The Windows screenshot stays with its caveat until one is taken on the Surface. Captions are with Redaktsiya (`podpisi-k-snimkam-readme`); not in `main`, so not in the push of «3504 А».
+
+**Why not a capture.** A live session was tried first (2.1.357, one short prompt). The owner's plan sends no 5-hour limit, so a live line has no `5h`, which most readers do have. And the speed text on the line came in Russian under `STATUSLINE_LANG=en`: `pace-band-speed.txt` is one file for every session and holds ready words, in the language of the session that wrote it last (BL-49).
+
+**Pitfall.** Headless Chrome writes the picture in about a second, then hangs ten more at teardown and exits with 2 ("Teardown watchdog expired"). The proof is the whole PNG on disk, not the exit code; the script stops its own Chrome.
+
+**CANI.** (1) The live probe typed `/pace` into a question Claude Code had put in place of the prompt («Teach auto mode about your environment?»), and Enter took «Yes»: `/auto-mode-setup` opened. Its next question was closed by Esc; `~/.claude/settings.json` was not written (mtime 01:34, before the probe). `scripts/command-look.py` now types nothing while such a question is on the screen and stops. Checked: its test for the question matches the saved screen with the question and not the one without; the normal look runs (`/pace line`). A live look with the question on screen was not repeated. (2) `scripts/multi-write-guard.py` refused a tool's own text for two files in its temporary folder; writes under a `mkdtemp`/`TemporaryDirectory` variable no longer count, two project files beside one still do (self-test, both ways).
+
 ## 2026-12-24 — the first screen in `main` with Redaktsiya's words (`18afa7f`; BL-40…BL-43, pace-band 0.29.0)
 
 **For those who have the plugin.** The limits now count what is used, not what is left: `5h used 30% 2h10m · 7d 12%` where the line said `H:70% 2h10m W:88%`. `STATUSLINE_LIMITS=left` brings the old view back; the colours and their thresholds still go by what remains. Also new: `ctx` before the context bar, `cache 91%` for `◈91%`, no `⚡auto` when Claude Code names no effort level, `limits after the first reply` on the first screen, the session time from the first minute. `/pace line` explains the line on screen.
