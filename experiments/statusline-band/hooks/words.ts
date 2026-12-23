@@ -168,6 +168,9 @@ export type Words = {
   hintAhead: (window: string, pct: string, atReset?: string) => string
   // The same place, in a session whose prompt cache expired: what the next message costs (cold.ts).
   hintCold: (tokens: string, ofWeek?: string) => string
+  // The same for a narrow terminal: without the share, then the size and the way out alone.
+  hintColdShort: (tokens: string) => string
+  hintColdLeast: (tokens: string) => string
   // The same place, in the first session after the install.
   hintFirst: string
   // /pace line: a phrase for each sign of the status line (legend.ts); no line
@@ -310,6 +313,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} may run out ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · ~${atReset}% at reset`),
     hintCold: (tokens, ofWeek) => `cache cold: next message re-caches ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek}% of the week`}, /clear costs less`,
+    hintColdShort: tokens => `cache cold: ${tokens} to re-cache, /clear costs less`,
+    hintColdLeast: tokens => `cache cold ${tokens}, /clear`,
     hintFirst: '/pace line explains the status line, /pace shows your limits',
     legend: {
       model: 'which model is responding',
@@ -479,6 +484,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} может кончиться ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
     hintCold: (tokens, ofWeek) => `кеш остыл: ответ запишет заново ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek} % недели`}, /clear дешевле`,
+    hintColdShort: tokens => `кеш остыл: заново ${tokens}, /clear дешевле`,
+    hintColdLeast: tokens => `кеш остыл ${tokens}, /clear`,
     hintFirst: '/pace line — что значат знаки строки, /pace — лимиты',
     legend: {
       model: 'какая модель отвечает',

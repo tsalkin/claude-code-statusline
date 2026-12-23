@@ -949,6 +949,10 @@ let mainModelId: string | undefined
 let mainEffort: string | undefined
 // The row's width as last drawn; a render may not write state, a module may.
 let rowColumns = 100
+// The hint row's own columns: " · " between its parts; two on the left, and the
+// tail is cut two or three before the right end (seen at 150, 80 and 50, 24.12).
+const HINT_SEP = 3
+const HINT_EDGES = 5
 // The row's text as last drawn, without the last turn: what /pace line explains.
 let rowText: string | null = null
 // The first session after the mod was installed: the hint line names /pace and
@@ -1974,8 +1978,19 @@ export const register: Register = (on, options) => {
     if (isFirst) parts.unshift(w.hintFirst)
     else if (parts.length > 0) parts.push('/pace')
     // The price of the message being typed comes first; a turn under way has paid it.
-    const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w)
-    if (cold !== undefined) parts.unshift(cold)
+    // What stands before it in the row: the engine's line, another mod's word.
+    const before = [e.props.hint, e.props.tail ?? ''].filter(s => s !== '').reduce((n, s) => n + widthOf(s) + HINT_SEP, 0)
+    const room = rowColumns - HINT_EDGES - before
+    const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w, room)
+    if (cold !== undefined) {
+      // The rest only while it fits whole: a longer tail costs the price its last sign, given to "…".
+      const rest = parts.splice(0)
+      parts.push(cold)
+      for (const p of rest) {
+        if (widthOf([...parts, p].join(' · ')) > room) break
+        parts.push(p)
+      }
+    }
     if (parts.length === 0) return next(e)
     const mine = parts.join(' · ')
     // Another mod's word stays first.

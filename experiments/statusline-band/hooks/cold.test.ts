@@ -43,6 +43,18 @@ describe('what a rewrite of the cache costs', () => {
     expect(coldHint(null, NOW, 28.75, 1, WORDS.en)).toBeUndefined()
   })
 
+  test('a narrow terminal: the longest form that fits, the shortest where none does', () => {
+    const c = cold(346_000)
+    const at = (room: number, w = WORDS.en) => coldHint(c, NOW, 28.75, 1, w, room)
+    expect(at(77)).toBe('cache cold: next message re-caches 346k ≈ 0.2% of the week, /clear costs less')
+    expect(at(76)).toBe('cache cold: 346k to re-cache, /clear costs less')
+    expect(at(47)).toBe('cache cold: 346k to re-cache, /clear costs less')
+    expect(at(46)).toBe('cache cold 346k, /clear')
+    expect(at(3)).toBe('cache cold 346k, /clear')
+    expect(at(50, WORDS.ru)).toBe('кеш остыл: заново 346k, /clear дешевле')
+    expect(at(23, WORDS.ru)).toBe('кеш остыл 346k, /clear')
+  })
+
   test('nothing cached, or a conversation just rewritten: nothing to say', () => {
     expect(coldOf(undefined, 'claude-opus-5-6')).toBeNull()
     expect(coldOf({ ttl: '1h', recacheTokens: 300_000 }, 'claude-opus-5-6')).toBeNull()
@@ -84,6 +96,15 @@ describe('the hint under the prompt in a cold session', () => {
     expect(await line($, { ...HINT, isShellMode: true })).not.toContain('cache cold')
     // Another mod's word stays first.
     expect(await line($, { ...HINT, tail: 'notes 3' })).toContain('notes 3 · cache cold')
+    // The engine's line takes the row (100 columns until the status line says its own): the size and
+    // the way out stay in what is left, 23 columns at 80 with the mode and the agents on the line.
+    expect(await line($, { ...HINT, hint: 'x'.repeat(69) })).toContain('x cache cold 346k, /clear')
+    // The limits' words follow only where they fit whole.
+    const ahead = { kind: 'seven_day', percentUsed: 60, resetsAt: new Date(NOW + 5 * 24 * HOUR).toISOString() }
+    await $.session.measure({ ...measured(NOW, 346_000), rateLimits: [ahead], changed: ['promptCache', 'rateLimits'] })
+    expect(await line($, { ...HINT, hint: 'x'.repeat(69) })).toMatch(/x cache cold 346k, \/clear$/)
+    expect(await line($, { ...HINT, hint: '' })).toMatch(/\/clear costs less · 7d /)
+    expect(await line($, { ...HINT, hint: 'x'.repeat(40) })).toContain('x cache cold: 346k to re-cache, /clear costs less')
     // The answer warmed the cache again.
     await $.session.measure(measured(NOW + 3 * HOUR, 350_000))
     expect(await line($)).not.toContain('cache cold')

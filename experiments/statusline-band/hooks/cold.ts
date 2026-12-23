@@ -45,9 +45,13 @@ export function rewritePoints(c: ColdCache, k: number | null, weight: number): n
 }
 
 // The hint's words, or nothing while the cache is warm or the rewrite is small.
-// A share that would read as 0 is left out.
-export function coldHint(c: ColdCache | null, now: number, k: number | null, weight: number, w: Words): string | undefined {
+// A share that would read as 0 is left out. `room`: the columns left for it; the
+// terminal cuts the tail, and at 80 columns the cut took the price and the way
+// out (24.12), so the longest form that fits goes, the shortest where none does.
+export function coldHint(c: ColdCache | null, now: number, k: number | null, weight: number, w: Words, room = Infinity): string | undefined {
   if (c === null || now < c.expiresAt || c.tokens < COLD_FROM) return undefined
   const points = rewritePoints(c, k, weight)
-  return w.hintCold(fmtTokens(c.tokens, w), points === undefined || points < 0.05 ? undefined : fmtPct(points, w))
+  const tokens = fmtTokens(c.tokens, w)
+  const forms = [w.hintCold(tokens, points === undefined || points < 0.05 ? undefined : fmtPct(points, w)), w.hintColdShort(tokens), w.hintColdLeast(tokens)]
+  return forms.find(f => [...f].length <= room) ?? forms.at(-1)
 }
