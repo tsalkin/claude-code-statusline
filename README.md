@@ -28,7 +28,7 @@ myproject | git:(main)
 - `⏱ 25m` — how long the session has been running.
 - `myproject`, `git:(main)` — the project and the branch.
 
-The same command brings `/pace`, a pane that shows whether your limits will last. To add the prompt cache, the session name and the PR to the line, run `/pace-statusline:setup`. On an older Claude Code, the line needs `setup` to appear at all. More in [Install](#install).
+`/pace line` explains each sign of your line inside Claude Code. The same command brings `/pace`, a pane that shows whether your limits will last. To add the prompt cache, the session name and the PR to the line, run `/pace-statusline:setup`. On an older Claude Code, the line needs `setup` to appear at all. More in [Install](#install).
 
 ## About the name
 
