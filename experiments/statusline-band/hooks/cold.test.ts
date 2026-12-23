@@ -97,14 +97,18 @@ describe('the hint under the prompt in a cold session', () => {
     // Another mod's word stays first.
     expect(await line($, { ...HINT, tail: 'notes 3' })).toContain('notes 3 · cache cold')
     // The engine's line takes the row (100 columns until the status line says its own): the size and
-    // the way out stay in what is left, 23 columns at 80 with the mode and the agents on the line.
-    expect(await line($, { ...HINT, hint: 'x'.repeat(69) })).toContain('x cache cold 346k, /clear')
+    // the way out stay in what is left. 71 columns are left after "?" and 24 more, 46 with a mode's
+    // pill before the same: the engine leaves the pill out of the line it hands.
+    const auto = '(shift+tab to cycle) · ← 2 agents'
+    expect(await line($, { ...HINT, hint: `?${'x'.repeat(24)}` })).toContain('x cache cold: next message re-caches 346k, /clear costs less')
+    expect(await line($, { ...HINT, hint: 'x'.repeat(25) })).toContain('x cache cold 346k, /clear')
+    expect(await line($, { ...HINT, hint: auto })).toContain('agents cache cold 346k, /clear')
     // The limits' words follow only where they fit whole.
     const ahead = { kind: 'seven_day', percentUsed: 60, resetsAt: new Date(NOW + 5 * 24 * HOUR).toISOString() }
     await $.session.measure({ ...measured(NOW, 346_000), rateLimits: [ahead], changed: ['promptCache', 'rateLimits'] })
-    expect(await line($, { ...HINT, hint: 'x'.repeat(69) })).toMatch(/x cache cold 346k, \/clear$/)
-    expect(await line($, { ...HINT, hint: '' })).toMatch(/\/clear costs less · 7d /)
-    expect(await line($, { ...HINT, hint: 'x'.repeat(40) })).toContain('x cache cold: 346k to re-cache, /clear costs less')
+    expect(await line($, { ...HINT, hint: 'x'.repeat(45) })).toMatch(/x cache cold 346k, \/clear$/)
+    expect(await line($)).toMatch(/\/clear costs less$/)
+    expect(await line($, { ...HINT, hint: '?' })).toMatch(/\/clear costs less · 7d /)
     // The answer warmed the cache again.
     await $.session.measure(measured(NOW + 3 * HOUR, 350_000))
     expect(await line($)).not.toContain('cache cold')

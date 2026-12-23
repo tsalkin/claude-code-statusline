@@ -949,10 +949,14 @@ let mainModelId: string | undefined
 let mainEffort: string | undefined
 // The row's width as last drawn; a render may not write state, a module may.
 let rowColumns = 100
-// The hint row's own columns: " · " between its parts; two on the left, and the
-// tail is cut two or three before the right end (seen at 150, 80 and 50, 24.12).
+// The hint row's own columns, against the footer's (seen at 150, 110, 80 and 50,
+// 24.12): " · " between its parts, one spare at the end, and the permission
+// mode's pill, which the engine draws and leaves out of `hint`. No component or
+// getter tells which pill it is, so the widest is counted, `⏵⏵ bypass
+// permissions on `; the default mode, whose line opens with "?", has none.
 const HINT_SEP = 3
-const HINT_EDGES = 5
+const HINT_EDGE = 1
+const HINT_PILL = 25
 // The row's text as last drawn, without the last turn: what /pace line explains.
 let rowText: string | null = null
 // The first session after the mod was installed: the hint line names /pace and
@@ -1978,9 +1982,10 @@ export const register: Register = (on, options) => {
     if (isFirst) parts.unshift(w.hintFirst)
     else if (parts.length > 0) parts.push('/pace')
     // The price of the message being typed comes first; a turn under way has paid it.
-    // What stands before it in the row: the engine's line, another mod's word.
-    const before = [e.props.hint, e.props.tail ?? ''].filter(s => s !== '').reduce((n, s) => n + widthOf(s) + HINT_SEP, 0)
-    const room = rowColumns - HINT_EDGES - before
+    // What stands before it in the row: the mode's pill, the engine's line, another mod's word.
+    const pill = e.props.hint.startsWith('?') ? 0 : HINT_PILL
+    const before = [e.props.hint, e.props.tail ?? ''].filter(s => s !== '').reduce((n, s) => n + widthOf(s) + HINT_SEP, pill)
+    const room = rowColumns - HINT_EDGE - before
     const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w, room)
     if (cold !== undefined) {
       // The rest only while it fits whole: a longer tail costs the price its last sign, given to "…".
