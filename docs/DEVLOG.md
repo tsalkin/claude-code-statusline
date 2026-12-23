@@ -2,6 +2,21 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — BL-40: the limits as used, named by a word (branch `bl40-limits-used`, `2fd1220`; not in `main`)
+
+**What.** `5h used 30% 2h10m · 7d 12%` (`5ч расход 30% 2ч10м · 7д 12%`) for `H:70% 2h10m W:88%`, owner «3477 А». `STATUSLINE_LIMITS=left` gives the old view, byte for byte on two fixtures.
+
+**Choices.**
+- «расход», not the option's example «потрачено»: `/pace` says «расход» for the same figure, the owner's own correction of 23.10. The word is Redaktsiya's to settle (letter of 24.12).
+- The word stands before the number: `30% used 2h10m` reads as time used.
+- `STATUSLINE_LIMIT_OK`/`WARN` still count what remains, so a saved config keeps its meaning; the colours do not move.
+- The number is rounded, as `/pace` does: 29.4 used is 29 %. The old code cut the remainder down, 70.6 → 70.
+- The labelled block is 12 columns wider in English. At 60–70 columns the effort gives way to it; narrower still, the word goes first, then the limits.
+
+**Checked.** Line tests 125/125 (seven new). Three breaks on purpose, all caught: no rounding, colours by the used figure, the word kept in a narrow terminal. *Not checked:* the full gate, the live screen.
+
+**CANI, the same night.** The memory advised the zsh qualifier `(N)` for an empty mask. The tool's shell runs with `nobareglobqual`, so it never worked here; the note is corrected, the hub told.
+
 ## 2026-12-24 — Sl-I4: what pace-band does next, January to June 2027 (`docs/research/2026-12-24_sl-i4_next-half-year.md`)
 
 **What.** One agent, Opus 5.6 · high (owner «3478 Б»), 16 minutes. 28 issues of Claude Code, 12 candidates, a plan with a stop on 15.03: no word from a stranger by then, the functions «for others» stop.
