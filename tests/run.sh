@@ -666,6 +666,20 @@ new_case week-only-short; make_git
 jq 'del(.rate_limits.five_hour) | .rate_limits.seven_day.used_percentage = 93' "$FIX/rich.json" > "$CASE_ROOT/payload.json"
 check week-only-short "$(render "$CASE_ROOT/payload.json")"
 
+# 59a-59g. The limits as used, named by a word (owner 3477 А). `left` is the view
+# before it, byte for byte. A fraction rounds as in /pace, 29.5 → 30; the colour goes
+# by what remains: 49.5 used is 50 left, yellow. A terminal too narrow for the whole
+# block loses the word first (62), then the limits (50).
+new_case limits-left; make_git
+check limits-left "$(render full.json STATUSLINE_LIMITS=left)"
+check limits-left-rich "$(render rich.json STATUSLINE_LIMITS=left)"
+check limits-left-ru "$(render rich.json STATUSLINE_LIMITS=left STATUSLINE_LANG=ru)"
+jq '.rate_limits.five_hour.used_percentage = 29.5 | .rate_limits.seven_day.used_percentage = 49.5' "$FIX/rich.json" > "$CASE_ROOT/payload.json"
+check limits-round "$(render "$CASE_ROOT/payload.json")"
+check limits-narrow-word "$(render rich.json COLUMNS=62)"
+check limits-narrow-gone "$(render rich.json COLUMNS=50)"
+check limits-narrow-ru "$(render rich.json COLUMNS=62 STATUSLINE_LANG=ru)"
+
 # 41. Both word tables: every row has a key, an English and a Russian word, and the
 # keys are unique. A word added in one language only goes red here.
 words_bad=""

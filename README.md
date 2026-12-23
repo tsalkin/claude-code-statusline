@@ -23,7 +23,7 @@ Live, on the author's machines — macOS (Ghostty) and Windows 11 (Git Bash). Th
 Every block, with all optional modules on:
 
 ```
-[Opus 5 (1M context)] | ⚡high✦(≠xhigh) | ▰▰▰▱▱▱ 42% (165K/390K) | ◈95% →14:32 ✗tools | H:20% 3h0m ⇡40% W:25% 2d0h | ⏱ 1h 20m
+[Opus 5 (1M context)] | ⚡high✦(≠xhigh) | ▰▰▰▱▱▱ 42% (165K/390K) | ◈95% →14:32 ✗tools | 5h used 80% 3h0m ⇡40% · 7d 75% 2d0h | ⏱ 1h 20m
 ⬆ /gsd-update | v1.2 Auth rewrite · executing · session tokens (3/7) | ⚑ #12 fix login +1 /5 | ✎ Fix the login flow | myproject | git:(main) | PR #1234 ✓ | ⑂ feature-x
 ```
 
@@ -58,9 +58,9 @@ In the terminal every block is colored (green → yellow → red as things get e
 | `→14:32` | `prompt_cache.expires_at` | When the warm cache goes cold: step away past this time and the next request pays for the whole context again. A clock time, not a countdown — the line is not redrawn while you are away. |
 | `compact ~14:26` | `prompt_cache.ttl`, the context, the settings | Instead of `→`, for a session Claude Code compacts when idle (2.1.290+): 200K tokens or more (`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`) on a one-hour cache is compacted about six minutes before the cache would go cold, so it never does. Worked out from that rule, hence the `~`: the payload says nothing of it. `"idleCompaction": false` in the settings brings `→` back, and so does auto-compact turned off (`/config`, `DISABLE_AUTO_COMPACT`). Since 2.1.314 Claude Code compacts every session on a one-hour cache this way; before that it turned idle compaction on account by account, and the line cannot see whether it was on for yours: if on an older Claude Code your sessions are not compacted when idle, set `STATUSLINE_SHOW_IDLE_COMPACT=0`. Near a usage limit Claude Code skips the compaction, and the payload does not say that either. |
 | `✗tools` | `prompt_cache.last_miss_cause` | Why the last cache miss happened, for 15 minutes after it: `tools` (the tool list changed — an MCP server came or went), `system` (system prompt changed), `ttl` (the cache expired), `server`. `+1` = one more cause. |
-| `H:70% 2h10m` | `rate_limits.five_hour.*` | 5-hour budget **remaining** and time to reset. Absent on an account with no 5-hour limit (verified Ultra): the weekly block shows alone. |
+| `5h used 30% 2h10m` | `rate_limits.five_hour.*` | How much of the 5-hour limit is **used**, and the time to its reset. The word stands once, at the first window. `STATUSLINE_LIMITS=left` shows what remains instead: `H:70% 2h10m W:88%`. Absent on an account with no 5-hour limit (verified Ultra): the weekly block shows alone. |
 | `⇡40%` | `rate_limits.*` | **Pace**: you have used 40 points more of the window than the share of its time that has passed — at this rate the limit runs out before the reset. Shown from 5 points up, in red. Idea from [claude-pace](https://github.com/Astro-Han/claude-pace). |
-| `W:88%` / `W:25% 2d0h` | `rate_limits.seven_day.*` | 7-day budget remaining; the time to its reset once it is no longer green. |
+| `7d 12%` / `7d 75% 2d0h` | `rate_limits.seven_day.*` | How much of the 7-day limit is used; the time to its reset once it is no longer green. |
 | `⏱ 1h 20m` | transcript file age | How long this session has been running. |
 
 **Remote-control badge.** A green `📡 RC` right after the model means this session is currently reachable via Remote Control (claude.ai or the phone app). The status-line payload has no remote-control field, so the script looks for this session's `session_id` in Claude Code's session registry, `~/.claude/sessions/*.json` (or `$CLAUDE_CONFIG_DIR/sessions` if you set that variable), and shows the badge when that record has a non-empty `bridgeSessionId`. That field is **undocumented**: a future Claude Code version may rename or drop it, and then the badge simply stays silent — nothing breaks. Switching Remote Control on and off was checked live on Claude Code 2.1.278 (22.09.2026): the badge goes out on disconnect and comes back on reconnect. To hide the badge, set `STATUSLINE_SHOW_RC=0`.
@@ -83,7 +83,7 @@ The optional modules render **only** when their files exist (GSD) or a command i
 
 ### Narrow terminals
 
-Claude Code tells the script the terminal width (`$COLUMNS`). When a line does not fit, blocks are dropped, least important first, until it does: line 1 loses the session time, then the cache, the model, the effort, the RC badge, the limits; line 2 loses the last turn, the GSD update notice, the worktree, the GSD state, the tasks, the project, the session name, the PR. The context bar and the branch stay. A dropped block comes back if a later drop left room for it. A GSD state too long for the line is not dropped whole: it is cut with `…` to the room left, when that is at least 16 columns, and less important blocks (the last turn, the worktree) give way to it. `STATUSLINE_FIT=0` switches this off.
+Claude Code tells the script the terminal width (`$COLUMNS`). When a line does not fit, blocks are dropped, least important first, until it does: line 1 loses the session time, then the cache, the model, the effort, the RC badge, the word `used`, the limits; line 2 loses the last turn, the GSD update notice, the worktree, the GSD state, the tasks, the project, the session name, the PR. The context bar and the branch stay. A dropped block comes back if a later drop left room for it. A GSD state too long for the line is not dropped whole: it is cut with `…` to the room left, when that is at least 16 columns, and less important blocks (the last turn, the worktree) give way to it. `STATUSLINE_FIT=0` switches this off.
 
 ### Subagent rows
 
@@ -174,14 +174,14 @@ See [`examples/config.sh`](examples/config.sh) for every setting with its defaul
 | `STATUSLINE_SHOW_MODEL_CHECK` | `(≠model)`, on the line and in the subagent rows |
 | `STATUSLINE_SHOW_CONTEXT` | context bar |
 | `STATUSLINE_SHOW_CACHE` | `◈` prompt cache |
-| `STATUSLINE_SHOW_LIMITS` | `H:` / `W:` |
+| `STATUSLINE_SHOW_LIMITS` | `5h` / `7d` |
 | `STATUSLINE_SHOW_TIME` | `⏱` |
 | `STATUSLINE_SHOW_GSD` | all GSD blocks |
 | `STATUSLINE_SHOW_TASKS` | `⚑` tasks |
 | `STATUSLINE_SHOW_PROJECT` | project name |
 | `STATUSLINE_SHOW_GIT` | `git:(branch)` |
 | `STATUSLINE_SHOW_WORKTREE` | `⑂ worktree` |
-| `STATUSLINE_SHOW_PACE` | `⇡` pace on `H:`/`W:` |
+| `STATUSLINE_SHOW_PACE` | `⇡` pace on `5h`/`7d` |
 | `STATUSLINE_SHOW_CACHE_EXPIRY` | `→14:32` cache expiry |
 | `STATUSLINE_SHOW_IDLE_COMPACT` | `compact ~14:26` instead, for a session compacted when idle |
 | `STATUSLINE_SHOW_MISS_CAUSE` | `✗tools` cache-miss cause |
@@ -195,10 +195,10 @@ See [`examples/config.sh`](examples/config.sh) for every setting with its defaul
 
 ### Language
 
-The line's own words — `H:`/`W:`, the units of time, `cold` and the cause of a cache miss, `inh` in subagent rows — come in English or Russian. `STATUSLINE_LANG=auto` (the default) takes the kit's language when the [pace-band](experiments/statusline-band/) mod sets one (`/pace en`, `/pace ru`, or `/config` → `pace-band.language`), so one switch changes the line and `/pace` together without touching Claude Code's own language; otherwise it follows Claude Code's `language` setting (`/config` → Language). Both are read from `~/.claude/settings.json`: Russian when it names Russian (`Russian`, `ru`, `ru-RU`), English otherwise. `en` or `ru` pins the line alone. Models, branches, session names and task text are shown as they come.
+The line's own words — `5h`/`7d`, `used`, the units of time, `cold` and the cause of a cache miss, `inh` in subagent rows — come in English or Russian. `STATUSLINE_LANG=auto` (the default) takes the kit's language when the [pace-band](experiments/statusline-band/) mod sets one (`/pace en`, `/pace ru`, or `/config` → `pace-band.language`), so one switch changes the line and `/pace` together without touching Claude Code's own language; otherwise it follows Claude Code's `language` setting (`/config` → Language). Both are read from `~/.claude/settings.json`: Russian when it names Russian (`Russian`, `ru`, `ru-RU`), English otherwise. `en` or `ru` pins the line alone. Models, branches, session names and task text are shown as they come.
 
 ```
-[Opus 5.5] | ⚡high | ▰▰▱▱▱▱ 30% (60K/200K) | ◈91% →14:43 ✗инстр+1 | Ч:20% 3ч0м ⇡40% Н:25% 2д0ч | ⏱ 0м
+[Opus 5.5] | ⚡high | ▰▰▱▱▱▱ 30% (60K/200K) | ◈91% →14:43 ✗инстр+1 | 5ч расход 80% 3ч0м ⇡40% · 7д 75% 2д0ч | ⏱ 0м
 ```
 
 ### Thresholds
@@ -208,7 +208,8 @@ The line's own words — `H:`/`W:`, the units of time, `cold` and the cause of a
 | `STATUSLINE_BAR_LEN` | `6` | Context bar length |
 | `STATUSLINE_CTX_WARN` | `50` | Context bar % → yellow at or above |
 | `STATUSLINE_CTX_CRIT` | `80` | Context bar % → red at or above |
-| `STATUSLINE_LIMIT_OK` | `50` | Limit remaining % → green above |
+| `STATUSLINE_LIMITS` | `used` | Limits as used; `left` shows what remains, `H:70% W:88%` |
+| `STATUSLINE_LIMIT_OK` | `50` | Limit remaining % → green above, whichever way it is shown |
 | `STATUSLINE_LIMIT_WARN` | `20` | Limit remaining % → yellow above, red otherwise |
 | `STATUSLINE_CACHE_GOOD` | `90` | Cache hit % → green at or above, yellow below |
 | `STATUSLINE_PACE_WARN` | `5` | Pace (used % minus elapsed % of the window) → `⇡` at or above |
@@ -221,7 +222,7 @@ The line's own words — `H:`/`W:`, the units of time, `cold` and the cause of a
 
 ## Privacy
 
-The plugin runs only its own bash scripts — `statusline.sh`, `subagent-statusline.sh` and the installer behind `setup` — and downloads or runs nothing else. It reads the payload Claude Code hands it on stdin and the local files named below, never reads Claude Code's stored login, and sends nothing over the network. Usage limits come from `rate_limits` in that payload (Claude Code 2.1.80 or later); on an older Claude Code the `H:`/`W:` block is just not shown.
+The plugin runs only its own bash scripts — `statusline.sh`, `subagent-statusline.sh` and the installer behind `setup` — and downloads or runs nothing else. It reads the payload Claude Code hands it on stdin and the local files named below, never reads Claude Code's stored login, and sends nothing over the network. Usage limits come from `rate_limits` in that payload (Claude Code 2.1.80 or later); on an older Claude Code the `5h`/`7d` block is just not shown.
 
 The installer (`scripts/install.sh`, also behind `/pace-statusline:setup`) writes `settings.json` after a backup copy and, for a plugin install, `launch.sh` in the plugin's data directory. Other files the script writes: `~/.claude/.effort-check.json` (10-minute cache of the effort check) and, only with the GSD context-monitor hook installed, `claude-ctx-<session>.json` in `$TMPDIR` (falling back to `/tmp`) — the directory the hook reads through Node's `os.tmpdir()`. With the pace-band mod installed it also reads `pace-band-turn-<session>.txt` from that directory, which the mod writes, and writes `pace-band-line-<session>.json` there (the session's name and prompt cache, for the fleet section of `/pace`; only when it changed; `STATUSLINE_SHARE_FLEET=0` turns it off).
 

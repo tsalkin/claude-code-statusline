@@ -60,7 +60,8 @@ STATUSLINE_CONFIG="${STATUSLINE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/claude
 : "${STATUSLINE_BAR_LEN:=6}"
 : "${STATUSLINE_CTX_WARN:=50}"           # context used % → yellow at or above
 : "${STATUSLINE_CTX_CRIT:=80}"           # context used % → red at or above
-: "${STATUSLINE_LIMIT_OK:=50}"           # limit remaining % → green above
+: "${STATUSLINE_LIMITS:=used}"           # limits as used ("5h used 30%"); left = as remaining, "H:70% W:88%"
+: "${STATUSLINE_LIMIT_OK:=50}"           # limit remaining % → green above, whichever way it is shown
 : "${STATUSLINE_LIMIT_WARN:=20}"         # limit remaining % → yellow above, red otherwise
 : "${STATUSLINE_CACHE_GOOD:=90}"         # prompt-cache hit % → green at or above
 : "${STATUSLINE_PACE_WARN:=5}"           # used % minus elapsed % of the window → "⇡" at or above
@@ -155,6 +156,9 @@ H|h|ч
 M|m|м
 HOUR|H:|Ч:
 WEEK|W:|Н:
+FIVE|5h|5ч
+SEVEN|7d|7д
+USED|used|расход
 COLD|cold|остыл
 COMPACT|compact|сжатие
 TOOLS|tools|инстр
@@ -500,17 +504,27 @@ fresh_week() {
 }
 
 build_limits() {  # $1=five_used% $2=week_used% $3=five_reset $4=week_reset
-    local fl wl fc wc t5="" p5="" t7="" p7="" h w
-    # remaining % = int(100 - used), truncated toward zero; "?" for a non-number
-    read -r fl wl < <(awk -v f="$1" -v w="$2" 'function left(u) {
-        return (u ~ /^-?[0-9]+(\.[0-9]*)?$/) ? int(100 - u) : "?" }
-        BEGIN { print left(f), left(w) }')
+    local fl wl fu wu fc wc t5="" p5="" t7="" p7="" h w sep=" "
+    # remaining % = int(100 - used), truncated toward zero; used % rounded, as /pace
+    # rounds it; "?" for a non-number. The colours always go by what remains.
+    read -r fl wl fu wu < <(awk -v f="$1" -v w="$2" 'function num(u) { return u ~ /^-?[0-9]+(\.[0-9]*)?$/ }
+        function left(u) { return num(u) ? int(100 - u) : "?" }
+        function used(u) { return num(u) ? int(u + 0.5) : "?" }
+        BEGIN { print left(f), left(w), used(f), used(w) }')
     if [ -n "$3$4" ]; then
         IFS='|' read -r t5 p5 t7 p7 <<< "$(limit_times "$1" "$3" "$2" "$4")"
     fi
     fc=$(usage_color "$fl"); wc=$(usage_color "$wl")
-    h="${fc}${W_HOUR}${fl}%${t5:+ $t5}"
-    w="${wc}${W_WEEK}${wl}%"
+    if [ "$STATUSLINE_LIMITS" = "left" ]; then
+        h="${fc}${W_HOUR}${fl}%${t5:+ $t5}"
+        w="${wc}${W_WEEK}${wl}%"
+    else
+        # The direction is said once, at the first window shown (owner 3477 А).
+        sep=" · "
+        h="${fc}${W_FIVE} ${W_USED} ${fu}%${t5:+ $t5}"
+        w="${wc}${W_SEVEN} ${wu}%"
+        [ -z "$1" ] && w="${wc}${W_SEVEN} ${W_USED} ${wu}%"
+    fi
     # The weekly countdown only once the week is no longer green: days away rarely matter.
     [ -n "$t7" ] && ! [ "$wl" -gt "$STATUSLINE_LIMIT_OK" ] 2>/dev/null && w="$w $t7"
     # Pace: burning the window faster than time passes it. Red whatever the remaining %.
@@ -523,7 +537,7 @@ build_limits() {  # $1=five_used% $2=week_used% $3=five_reset $4=week_reset
     [ -n "$sp" ] && w="$w $sp"
     # An account with no 5-hour limit (verified Ultra) gets no five_hour: the week alone.
     if [ -z "$1" ]; then echo "${w}\033[0m"; return; fi
-    echo "${h}\033[0m ${w}\033[0m"
+    echo "${h}\033[0m${sep}${w}\033[0m"
 }
 
 limits_part=""
@@ -953,6 +967,9 @@ add1 "$rc_part" 3
 [ "$STATUSLINE_SHOW_EFFORT" = "1" ] && add1 "$effort_part" 4
 [ "$STATUSLINE_SHOW_CONTEXT" = "1" ] && add1 "${bar} ${used_int}% (${context_display})" 0
 add1 "$cache_part" 6
+# In a terminal too narrow for the limits they first give up the word "used", then go.
+limits_at=-1; limits_short="${limits_part/ $W_USED / }"
+[ "$limits_short" != "$limits_part" ] && limits_at=${#line1_parts[@]}
 add1 "$limits_part" 1
 [ "$STATUSLINE_SHOW_TIME" = "1" ] && add1 "⏱ ${session_time}" 7
 
@@ -1015,6 +1032,11 @@ fit() {
             [ "${keep[$i]}" = 1 ] && [ "${ranks[$i]}" -gt "$top" ] && top=${ranks[$i]} && drop=$i
         done
         [ "$drop" -lt 0 ] && break
+        if [ "$1" = "1" ] && [ "$drop" -eq "$limits_at" ]; then
+            parts[$drop]="$limits_short"; limits_at=-1
+            cols_of "$limits_short"; widths[$drop]=$cols
+            continue
+        fi
         keep[$drop]=0; dropped+=("$drop")
     done
     if [ "$total" -le "$fit_width" ]; then

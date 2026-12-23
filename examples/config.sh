@@ -25,14 +25,15 @@
 # STATUSLINE_SHOW_PR=1
 # STATUSLINE_LINKS=1            # 0 = PR as plain text, no OSC 8 link
 
-# --- Language of the line's own words (H:/W:, units, cache words) ---
+# --- Language of the line's own words (5h/7d, used, units, cache words) ---
 # STATUSLINE_LANG=auto          # auto = the kit's language (/pace en|ru), else Claude Code's; en | ru pins the line
 
 # --- Thresholds ---
 # STATUSLINE_BAR_LEN=6
 # STATUSLINE_CTX_WARN=50
 # STATUSLINE_CTX_CRIT=80
-# STATUSLINE_LIMIT_OK=50
+# STATUSLINE_LIMITS=used        # used = "5h used 30%"; left = what remains, "H:70% W:88%"
+# STATUSLINE_LIMIT_OK=50        # both count what remains, whichever way it is shown
 # STATUSLINE_LIMIT_WARN=20
 # STATUSLINE_CACHE_GOOD=90
 # STATUSLINE_PACE_WARN=5        # "⇡" when used % runs this far ahead of elapsed % of the window

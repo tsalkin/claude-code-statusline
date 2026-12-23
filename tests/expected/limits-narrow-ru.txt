@@ -1,0 +1,2 @@
+[92m▰▰[0;2;32m▱▱▱▱[0m 30% (60K/200K) | [31m5ч 80% 3ч0м [31m⇡40%[0m · [33m7д 75% 2д0ч[0m
+myproject | git:(main) | ]8;;https://github.com/tsalkin/claude-code-statusline/pull/1234[32mPR #1234 ✓[0m]8;;
