@@ -2,6 +2,12 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-23 — Claude Code 2.1.356: gate green, nothing to change, no letter to the hub
+
+- The owner asked what is new, what it means here, and what is urgent for the fleet. The only new version is 2.1.356 (npm `latest`; `stable` is 2.1.352); its notes say only «Bug fixes and reliability improvements». Everything up to 2.1.355 is reviewed here and by the hub (`claude-code-watch.md:9`).
+- Gate `version-gate.sh 2.1.356 2.1.355` green (statusline-band 502, report-check 11, both binaries). Mod API: 0 changed declaration lines. Names in the binaries: the same environment variables, beta headers and model names; no new `tengu_` flag found (the search's «new» names were neighbouring text glued to names that 2.1.355 has too).
+- Apps, 22.12: claude.ai Projects can message each other (beta; Pro, Max, Ultra; the first message asks «Allow once / Always allow»). That is between cloud projects on claude.ai/code, not between local sessions: it does not replace the pool's letters and knocks. Platform, 22.12: Resumable Messages (beta `resumption-2026-10-08`), an API feature; the line and the mods call no API. Neither is urgent; `cc-watch.py --delta`, which the hub reviews by, lists both.
+
 ## 2026-12-22 — pace-band 0.28.0: the price of the next message in a cold session (BL-35)
 
 **What.** Once the prompt cache of a session expired and the next message writes 100k tokens or more again, the hint line under the prompt says so before it is sent: `cache cold: next message re-caches 346k ≈ 0.2% of the week, /clear costs less`. Quiet while a turn runs, in shell mode, and after a compaction until the next answer tells the new size. `hooks/cold.ts`; the figures are the engine's own `promptCache` (Claude Code 2.1.333+).
