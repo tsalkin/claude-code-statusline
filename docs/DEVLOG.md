@@ -2,6 +2,28 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-23 — pace-band 0.28.1: a reset key on a week little used; the marks on two closed weeks; the unpushed code read
+
+**Why now.** The owner presses the one-time reset on 25.12 at 15:29 GMT+8 (hub letter `tyazhyolye-raboty-do-sbrosa`), two days into a week counted by half: 3 % used on 23.12 17:19. The mod knew a key only by a fall of ten points or more (`RESET_DROP`), set when keys came at 99 %. Pressed at 8 %, the fresh 0 was dropped as a stale answer, and `/pace` would have kept 8 % until the use grew past it. The same ten points guarded against late answers with the old figure.
+
+**What changed** (`f2f8301`, `hooks/pace.ts`). `isKey`: also a fresh reading of 2 or less, two points or more down, where the week passed that figure over an hour ago (longer than an answer is on its way). `oldFigureRise`: a late answer is held from nearly all the key gave back, where that is under ten. Tests: 9 in `reset-key.test.ts`, 2 in `offers.test.ts` (the key of 25.12 inside the offer: steady work is foretold as it comes). Red on the old code; gate green on 2.1.357/2.1.356 (513); three reverse steps red.
+
+**Sessions opened before 23.12 17:23 run the older mod.** One newer session with an answer after the key is enough for all: the figure lives in the shared store. *Check on 25.12 after 15:29:* `pace:seven_day.keys` has the key, `/pace` reads near 0.
+
+**The code since `origin/main`** (0.27.1–0.28.1: `cold.ts`, `offers.ts`, `others.ts`, the changes in `pace.ts`, `register.tsx`, `words.ts`, `statusline.sh`) read whole against the figures' meaning: nothing to fix found beyond the key above.
+
+**The marks of 15.12** (`docs/research/sl-i1/closed-weeks.ts`, new: every hour of days 2–7 with the mod's own functions, the offer counted; 2 s):
+
+| Week reset | fact | mean miss d2–d6, G1 / 72 h | range covers | firm «runs out», hours | soft, G1 / 72 h |
+|---|---|---|---|---|---|
+| 16.12 | 191 of 199 | 36.3 / 58.0 | no range (one week of history) | 0 | 95 / 86 |
+| 23.12 | 95 | 58.6 / 32.8 | 88 % of 143 h, mean width 103 | 15 | 94 / 92 |
+
+- Mark 1 (G1 no worse on two of three weeks and lower in sum): one week each, the sum is 94.9 against 90.8, G1 behind. **30.12 decides**; until then nothing changes. G1 lost on 23.12 because last week's shape was the intensive's.
+- Mark 2 (cover 70–95 %): holds, but the range is so wide it says little.
+- Mark 3 (the firm signal never false): **broken**, 17.12 13:00 – 18.12 03:00, low edge 100–129 against 95. The offer blurs it: the last ten points came at half count, so the same work at the usual count would have been about 105, over the limit.
+- Limits of this check: both ways are given the offer's dates for hours before anyone knew them; day 1 is left out (no forecast is shown there); the week of 30.12 will hold a reset key and the offer.
+
 ## 2026-12-23 — the week's fact against the forecast; the limit's weights on a third week; Claude Code 2.1.357
 
 **Claude Code 2.1.357** (npm `latest`; `stable` 2.1.352; notes: «Bug fixes and reliability improvements»). Gate `version-gate.sh 2.1.357 2.1.356` green (line 117, statusline-band 502, report-check 11, both binaries); mod API: 0 changed declaration lines. Environment variables, beta headers and model names in the binaries: the same sets; every name that looked new was looked up in both files, none is new. Nothing newer than 22.12 on claude.com/changelog and in the platform notes. Read again for the fleet: the breaking changes of 5.6 (400 on edited earlier turns, `schema_enforcement_failed`, thinking always on in Sonnet 5.6) went out in the hub's letters of 22.12; the experimental advisor of Claude Code turns off on 05.01.2027, and no fleet project uses it (`fleet-grep.sh`: only the SDK's own `types.py` in tsalkin-ai and transcripts). Nothing urgent, no letter about the version.
@@ -21,7 +43,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 - This week says nothing on Fable: $19 of it.
 - The offer does count by half: 27.9 list dollars a point before 22.12 03:00, 53.4 inside. 5.6 models were 95 % of the dollars inside, so a 5.6 dollar weighs about as much as a 5.5 one (26.7 against 27.9, on 9 points only).
 
-**Not done:** G1 against the 72-hour forecast and the range's cover on this week: `replay.ts` and `methods.py` know no offer, and the week's last 33 hours are inside it.
+G1 against the 72-hour forecast and the range's cover on this week: the entry above.
 
 ## 2026-12-23 — Claude Code 2.1.356: gate green, nothing to change, no letter to the hub
 
