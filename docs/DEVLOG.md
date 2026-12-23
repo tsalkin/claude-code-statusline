@@ -2,6 +2,19 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — BL-41: the first screen and the marks without README (branch `bl41-first-screen`, not in `main`)
+
+**What.** `ctx` before the bar and `cache 95%` for `◈95%` (`контекст`, `кеш` in Russian). No `effort` in the payload: no block, where the script used to put «auto». Before a session's first reply: «limits after the first reply». The session time from the first minute. Without `jq`: the command for this system.
+
+**Choices.**
+- *The phrase about limits* shows when the context is empty and no window came. With an API key or a cloud provider named in the environment it stays away: limits would never come. A Console sign-in without such a variable still sees it until the first reply; not checked live.
+- *Narrow terminals.* The word `ctx` goes after the session time, before any other block, and comes back when a block dropped later left room. `cache` has no short form: the line is 9 columns longer in English, so at 100 columns the full fixture loses the cache block where it kept `◈95%` before.
+- `◈` is gone from the line: one sign fewer to explain.
+
+**Checked.** Line tests 131/131, six breaks caught. Not checked: the gate, a live screen, whether Claude Code hands `ANTHROPIC_API_KEY` to the script. The words wait for Redaktsiya, with BL-40's.
+
+**Tests in parts (CANI).** `tests/run.sh --only <pattern>` runs the cases whose name matches, 22 seconds for the first-screen group against 200 for the set. The set stays the proof.
+
 ## 2026-12-24 — BL-40: the limits as used, named by a word (branch `bl40-limits-used`, `2fd1220`; not in `main`)
 
 **What.** `5h used 30% 2h10m · 7d 12%` (`5ч расход 30% 2ч10м · 7д 12%`) for `H:70% 2h10m W:88%`, owner «3477 А». `STATUSLINE_LIMITS=left` gives the old view, byte for byte on two fixtures.
