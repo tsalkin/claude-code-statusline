@@ -27,6 +27,6 @@ Arguments: `$ARGUMENTS`
 4. Run the installer with `--dry-run` (plus `--subagents` if you asked and they said yes) and show its output.
    - If it reports that a status line is already set to something else, show that command to the user and ask whether to replace it. Only with an explicit yes add `--force`; say that a backup is kept.
 5. Run the same command without `--dry-run`. Report the lines it printed: what changed and where the backup is.
-6. Tell the user: the status line appears with the next assistant message; the subagent rows, if they are on, appear the next time subagents run. Settings (blocks, thresholds) are environment variables or `~/.config/claude-code-statusline/config.sh` — see the README at https://github.com/tsalkin/claude-code-statusline.
+6. Tell the user: the status line appears with the next assistant message; the subagent rows, if they are on, appear the next time subagents run. If the pace-band mod is on, `/pace line` explains each sign of the line. Settings (blocks, thresholds) are environment variables or `~/.config/claude-code-statusline/config.sh` — see the README at https://github.com/tsalkin/claude-code-statusline.
 
 Never edit `settings.json` by hand in this skill, and never run the installer without `--dry-run` before the user has seen the dry run.

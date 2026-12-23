@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import type { ContextSlice, LimitWindow } from '../types'
+import { LEGEND_KEYS } from './legend'
 import { WORDS, langFrom } from './words'
 import { PACE_COLORS, fmtClock, fmtPct, fmtRate, fmtSpan, fmtTokens, forecastOf, layoutBar, limitBar, paletteOf, withReading } from './pace'
 
@@ -167,6 +168,10 @@ describe('words', () => {
         .sort()
     expect(shape(WORDS.ru)).toEqual(shape(WORDS.en))
     expect(Object.keys(WORDS.ru.windows).sort()).toEqual(Object.keys(WORDS.en.windows).sort())
+    for (const w of [WORDS.en, WORDS.ru]) {
+      expect(Object.keys(w.legend).sort()).toEqual([...LEGEND_KEYS].sort())
+      expect(Object.values(w.legend).filter(v => v.trim() === '')).toEqual([])
+    }
     for (const w of [WORDS.en, WORDS.ru]) {
       for (const [key, value] of Object.entries(w)) {
         if (typeof value === 'string') expect(`${key}=${value}`).not.toBe(`${key}=`)

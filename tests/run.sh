@@ -880,6 +880,19 @@ if command -v python3 >/dev/null 2>&1; then
     fi
 fi
 
+# /pace line (hooks/legend.ts) must read every line expected here: its test runs on
+# hooks/legend.parity.ts. Left behind: regenerate with tests/gen-legend-parity.py.
+if [ -z "$ONLY" ] && [ "$UPDATE" = "0" ] && command -v python3 >/dev/null 2>&1; then
+    parity_out="$TMP/legend.parity.ts"
+    if python3 -I "$REPO/tests/gen-legend-parity.py" "$parity_out" >/dev/null 2>&1 \
+        && cmp -s "$parity_out" "$REPO/experiments/statusline-band/hooks/legend.parity.ts"; then
+        echo "ok       legend-parity"; pass=$((pass + 1))
+    else
+        echo "FAIL     legend-parity: hooks/legend.parity.ts is not the lines of tests/expected — python3 tests/gen-legend-parity.py"
+        fail=$((fail + 1))
+    fi
+fi
+
 # Fleet: with the mod's turn file there, the line writes this session's name and
 # prompt cache for /pace, as JSON that stays valid with a quote, a backslash and a
 # tab in the name; no turn file, or STATUSLINE_SHARE_FLEET=0: nothing written.

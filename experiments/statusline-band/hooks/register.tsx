@@ -19,6 +19,7 @@ import { CREDITS_KEY, creditsText, creditsView, expandPath, parseCreditArgs, par
 import type { CreditReading, SpendRow } from './credits'
 import { STORE_CAS_SINCE, engineAtLeast, updateShared } from './shared'
 import type { SharedUpdate } from './shared'
+import { legendOf } from './legend'
 import { WORDS, langFrom } from './words'
 import type { Lang, Words } from './words'
 
@@ -939,6 +940,35 @@ let mainModelId: string | undefined
 let mainEffort: string | undefined
 // The row's width as last drawn; a render may not write state, a module may.
 let rowColumns = 100
+// The row's text as last drawn, without the last turn: what /pace line explains.
+let rowText: string | null = null
+// The first session after the mod was installed: the hint line names /pace and
+// /pace line until one of them is run.
+let isFirst = false
+
+// Nothing kept by the mod yet and never greeted: a new install. Someone who had
+// the mod before has a limit window stored; an API key never gets one, hence the
+// mark. A store that refuses says nothing: better no word than one every time.
+async function firstSession($: EngineInterface): Promise<boolean> {
+  try {
+    for (const key of ['pace:hello', 'pace:five_hour', 'pace:seven_day']) if ((await $.store.get(key)) !== undefined) return false
+    await $.store.set('pace:hello', await $.clock.now())
+    return true
+  } catch {
+    return false
+  }
+}
+
+// What /pace line answers: each sign of the row on screen with its phrase.
+async function legendText($: EngineInterface, w: Words): Promise<string> {
+  const text = (await read($, ownLineOn)) ? ((await read($, ownLineText)) ?? rowText) : rowText
+  if (text === null || text.trim() === '') return w.legendNone
+  const folder = (await $.session.cwd()).replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
+  const turn = (await read($, rowDrawn)) ? await read($, turnText) : null
+  const { rows } = legendOf(turn === null ? text : `${text}\n${turn}`, folder)
+  if (rows.length === 0) return w.legendForeign
+  return rows.map(r => `${r.sign} — ${w.legend[r.key]}`).join('\n')
+}
 
 // A `statusLine` command in the settings draws the row itself: then the mod
 // draws no line of its own, never two.
@@ -1352,6 +1382,7 @@ export const register: Register = (on, options) => {
     await update($, claudeLang, () => fresh)
     const w = await wordsFor($, options.language)
     await $.command.register({ name: 'pace', description: w.command, argumentHint: w.commandHint })
+    isFirst = rowAsked && (await firstSession($))
     await loadLimits($)
     const u = await $.session.usage()
     const current = figuresOf(u)
@@ -1482,6 +1513,9 @@ export const register: Register = (on, options) => {
     const columns = e.presentation.columns ?? 100
     // /pace credits …: the API credits, a command of its own (credits.ts).
     const words = arg.split(/\s+/)
+    isFirst = false
+    // /pace line: an answer in the transcript, the pane left as it is.
+    if (arg === 'line') return { text: await legendText($, await wordsFor($, options.language)) }
     if (words[0] === 'credits') {
       const text = await creditsCommand($, words.slice(1), await wordsFor($, options.language))
       if (!(await read($, paneOpen))) await openPane($, columns)
@@ -1910,7 +1944,8 @@ export const register: Register = (on, options) => {
     const parts = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept))
       .map(f => hintOf(f, t, w))
       .filter((p): p is string => p !== undefined)
-    if (parts.length > 0) parts.push('/pace')
+    if (isFirst) parts.push(w.hintFirst)
+    else if (parts.length > 0) parts.push('/pace')
     // The price of the message being typed comes first; a turn under way has paid it.
     const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w)
     if (cold !== undefined) parts.unshift(cold)
@@ -1934,6 +1969,7 @@ export const register: Register = (on, options) => {
       // No command draws the row: the line the mod ran stands in for one.
       const own = e.props.text === null && !e.props.isManaged && (await read($, ownLineOn)) ? await read($, ownLineText) : null
       const text = own ?? e.props.text
+      rowText = text
       const turn = await read($, turnText)
       if (turn === null || !(await read($, rowDrawn))) return own === null ? next(e) : next({ ...e, props: { ...e.props, text } })
       return next({ ...e, props: { ...e.props, text: withTurn(text, turn, e.props.columns) } })

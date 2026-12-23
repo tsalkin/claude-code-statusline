@@ -3,6 +3,8 @@
 // `Words` is one type for both tables, so a word added to one and not the other
 // fails the type check; pace.test.ts also checks that none is empty.
 
+import type { LegendKey } from './legend'
+
 export type Lang = 'en' | 'ru'
 
 // Claude Code takes any language name or code ("Russian", "ru", "ru-RU"); anything
@@ -166,6 +168,13 @@ export type Words = {
   hintAhead: (window: string, pct: string, atReset?: string) => string
   // The same place, in a session whose prompt cache expired: what the next message costs (cold.ts).
   hintCold: (tokens: string, ofWeek?: string) => string
+  // The same place, in the first session after the install.
+  hintFirst: string
+  // /pace line: a phrase for each sign of the status line (legend.ts); no line
+  // on screen; a line another tool draws.
+  legend: Readonly<Record<LegendKey, string>>
+  legendNone: string
+  legendForeign: string
   ctx: string
   out: string
   outMaybe: string
@@ -301,12 +310,48 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} may run out ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · ~${atReset}% at reset`),
     hintCold: (tokens, ofWeek) => `cache cold: next message re-caches ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek}% of the week`}, /clear costs less`,
+    hintFirst: '/pace shows your limits, /pace line explains the status line',
+    legend: {
+      model: 'the model that answers',
+      modelCheck: 'the settings name a model of another family',
+      remote: 'the session is open to Remote Control (claude.ai or a phone)',
+      effort: 'the effort level (/effort)',
+      thinking: 'extended thinking is on',
+      effortCheck: 'the settings ask for this level, the session runs below it',
+      context: 'how close the conversation is to compaction; in brackets, the tokens in it',
+      contextPoint: 'how close the conversation is to compaction; in brackets, the tokens in it / the tokens at 100%',
+      cacheWarm: 'share of the prompt read from the cache: the higher, the cheaper the reply',
+      cacheCold: 'the prompt cache expired: the next message writes this many tokens to it again',
+      cacheUntil: 'the cache goes cold at this time',
+      idleCompact: 'left idle, the conversation is compacted at about this time',
+      miss: 'why the cache was missed last time: tools or system prompt changed, ttl expired, server; +1 is one more cause',
+      fiveUsed: 'used of the 5-hour limit',
+      weekUsed: 'used of the weekly limit',
+      fiveLeft: 'left of the 5-hour limit',
+      weekLeft: 'left of the weekly limit',
+      resets: 'until that limit resets',
+      ahead: 'used this many points ahead of time: at this rate the limit runs out before it resets',
+      speed: 'how fast the week is being spent now, how many times the allowance that is, and what is left of today',
+      later: 'Claude Code gets the limits with the first reply, on a subscription only',
+      time: 'how long the session has run',
+      gsdNotice: 'GSD has an update, or its hooks are out of date',
+      gsd: 'where the GSD plan stands: milestone, status, phase, or the task in progress',
+      tasks: 'the most urgent task; + more urgent ones, / open in all',
+      name: "the session's name",
+      project: 'the project folder',
+      branch: 'the git branch',
+      pr: "the branch's pull request: ✓ approved, ✗ changes requested, … waiting for review",
+      worktree: 'a git worktree',
+      turn: 'what the last turn cost: time, money, how far it moved the context and the 5-hour limit',
+    },
+    legendNone: 'No status line on the screen yet: try again after the next reply',
+    legendForeign: 'This status line is drawn by another tool: /pace line explains only the pace-statusline one',
     ctx: 'ctx',
     out: 'out',
     outMaybe: 'may run out',
     compact: 'compact',
-    command: 'Limits forecast and context by category (toggles a pane); en, ru or auto sets the language; a number of seconds, the refresh; both at once in either order',
-    commandHint: '[en|ru|auto] [seconds]',
+    command: 'Limits forecast and context by category (toggles a pane); en, ru or auto sets the language; a number of seconds, the refresh; both at once in either order; line explains the status line',
+    commandHint: '[line] [en|ru|auto] [seconds]',
     languageNames: { auto: 'auto, as Claude Code', en: 'English', ru: 'Russian' },
     languageSet: name => `Language of the status line and /pace: ${name}`,
     languageRefused: reason => `Language not changed: ${reason}`,
@@ -314,7 +359,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     refreshOff: 'The band and /pace refresh only on Claude Code\'s events',
     refreshRefused: reason => `Refresh not changed: ${reason}`,
     languageUsage:
-      '/pace opens or closes the pane; /pace en, /pace ru or /pace auto sets the language of the status line and /pace; /pace 5 to /pace 3600 refreshes the band and /pace every so many seconds while the session is idle, /pace 0 turns that off; both at once in either order, as /pace en 20; /pace credits <dollars> [DD.MM] records your API credit balance from Claude Console',
+      '/pace opens or closes the pane; /pace line explains the status line sign by sign; /pace en, /pace ru or /pace auto sets the language of the status line and /pace; /pace 5 to /pace 3600 refreshes the band and /pace every so many seconds while the session is idle, /pace 0 turns that off; both at once in either order, as /pace en 20; /pace credits <dollars> [DD.MM] records your API credit balance from Claude Console',
     creditsHead: usd => `API credits  ≈ ${usd} left`,
     creditsReading: (usd, ago) => `Console showed ${usd} ${ago}`,
     creditsSpent: usd => `${usd} spent since (from journals)`,
@@ -434,12 +479,48 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} может кончиться ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
     hintCold: (tokens, ofWeek) => `кеш остыл: ответ запишет заново ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek} % недели`}, /clear дешевле`,
+    hintFirst: '/pace — лимиты, /pace line — что значат знаки строки',
+    legend: {
+      model: 'какая модель отвечает',
+      modelCheck: 'в настройках задана модель другого семейства',
+      remote: 'сессия доступна через Remote Control (claude.ai или телефон)',
+      effort: 'уровень усилий (/effort)',
+      thinking: 'включено расширенное мышление',
+      effortCheck: 'в настройках задан этот уровень, сессия работает на более низком',
+      context: 'насколько разговор близок к сжатию; в скобках — сколько в нём токенов',
+      contextPoint: 'насколько разговор близок к сжатию; в скобках — сколько в нём токенов / сколько их будет на 100 %',
+      cacheWarm: 'какая часть запроса взята из кеша: чем больше, тем дешевле ответ',
+      cacheCold: 'кеш остыл: следующее сообщение запишет в него заново столько токенов',
+      cacheUntil: 'в это время кеш остынет',
+      idleCompact: 'если сессия простаивает, примерно в это время разговор сожмётся',
+      miss: 'почему кеш не сработал в последний раз: сменились инструменты или системный промпт, вышел срок, сервер; +1 — ещё одна причина',
+      fiveUsed: 'израсходовано из пятичасового лимита',
+      weekUsed: 'израсходовано из недельного лимита',
+      fiveLeft: 'осталось от пятичасового лимита',
+      weekLeft: 'осталось от недельного лимита',
+      resets: 'столько до сброса этого лимита',
+      ahead: 'на столько пунктов расход опережает время: в таком темпе лимит кончится раньше сброса',
+      speed: 'как быстро сейчас расходуется неделя, во сколько раз это быстрее допустимого и сколько осталось на сегодня',
+      later: 'Claude Code получает лимиты с первым ответом и только по подписке',
+      time: 'сколько идёт сессия',
+      gsdNotice: 'у GSD есть обновление или устарели хуки',
+      gsd: 'где находится план GSD: веха, статус, фаза или текущая задача',
+      tasks: 'самая срочная задача; + сколько ещё срочных, / сколько всего открытых',
+      name: 'имя сессии',
+      project: 'папка проекта',
+      branch: 'ветка git',
+      pr: 'пулл-реквест ветки: ✓ одобрен, ✗ просят правок, … ждёт обзора',
+      worktree: 'рабочая копия git (worktree)',
+      turn: 'чего стоил последний ход: время, деньги, на сколько сдвинул контекст и пятичасовой лимит',
+    },
+    legendNone: 'Строки статуса на экране пока нет: повторите после следующего ответа',
+    legendForeign: 'Эту строку статуса рисует другой инструмент: /pace line объясняет только строку pace-statusline',
     ctx: 'контекст',
     out: 'кончится',
     outMaybe: 'может кончиться',
     compact: 'сжать',
-    command: 'Прогноз лимитов и контекст по категориям (открывает и закрывает панель); en, ru или auto — язык; число секунд — обновление; оба сразу в любом порядке',
-    commandHint: '[en|ru|auto] [секунды]',
+    command: 'Прогноз лимитов и контекст по категориям (открывает и закрывает панель); en, ru или auto — язык; число секунд — обновление; оба сразу в любом порядке; line — что значат знаки строки статуса',
+    commandHint: '[line] [en|ru|auto] [секунды]',
     languageNames: { auto: 'авто, как у Claude Code', en: 'английский', ru: 'русский' },
     languageSet: name => `Язык строки статуса и /pace: ${name}`,
     languageRefused: reason => `Язык не изменён: ${reason}`,
@@ -447,7 +528,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     refreshOff: 'Полоса и /pace обновляются только по событиям Claude Code',
     refreshRefused: reason => `Обновление не изменено: ${reason}`,
     languageUsage:
-      '/pace открывает и закрывает панель; /pace en, /pace ru или /pace auto задаёт язык строки статуса и /pace; /pace 5…3600 — обновлять полосу и /pace каждые столько секунд, пока сессия простаивает, /pace 0 — не обновлять; оба сразу в любом порядке, как /pace ru 20; /pace credits <сумма> [ДД.ММ] — записать остаток кредитов API из Claude Console',
+      '/pace открывает и закрывает панель; /pace line объясняет знаки строки статуса; /pace en, /pace ru или /pace auto задаёт язык строки статуса и /pace; /pace 5…3600 — обновлять полосу и /pace каждые столько секунд, пока сессия простаивает, /pace 0 — не обновлять; оба сразу в любом порядке, как /pace ru 20; /pace credits <сумма> [ДД.ММ] — записать остаток кредитов API из Claude Console',
     creditsHead: usd => `кредиты API  осталось ≈ ${usd}`,
     creditsReading: (usd, ago) => `в Console ${ago}: ${usd}`,
     creditsSpent: usd => `потрачено после: ${usd} по журналам`,
