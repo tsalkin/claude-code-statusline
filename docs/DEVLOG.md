@@ -2,6 +2,23 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — Sl-I4: what pace-band does next, January to June 2027 (`docs/research/2026-12-24_sl-i4_next-half-year.md`)
+
+**What.** One agent, Opus 5.6 · high (owner «3478 Б»), 16 minutes. 28 issues of Claude Code, 12 candidates, a plan with a stop on 15.03: no word from a stranger by then, the functions «for others» stop.
+
+**The turn it makes.** People do not ask when the week ends; they ask what it went on and whether a percent got cheaper. They count the price of 1 % by hand. The mod has that figure (`kOf`, `hooks/pace.ts:347`) and shows it nowhere by itself. A forecast is common: 104 of 764 limit mods by the agent's rough filter.
+
+**Checked by the main session.**
+- Six issues by `gh api` (#102667, #116550, #103376, #101847, #101685, #105122): dates, votes and replies as in the report.
+- The list of mods: 10 069 of kind `mod`, ours not among them. The «104 of 764» is a filter by words; mine, wider, gave 164 of 1257: the order holds, the figures are not exact.
+- The hand counts of «1 %»: a plain search over the saved comments finds 35 by 25 people; the report's 27 by 18 is the same thing sifted.
+- `model_scoped` is in the 2.1.357 binary and not in the mods' types. BL-12 was in the code since 0.21.3: closed.
+- The report's start time was wrong (01:16 for 01:48), corrected; Sl-I2's too. The refused ccusage search (422): not looked into by the agent; the repository is `ccusage/ccusage` now, the old name redirects, so the old name in the search is the likely cause.
+
+**Not checked by anyone:** whether claude.ai's own usage page foretells the day the limit ends (two people say so), whether the live `/usage` gives agents in percent of the week, the prices of the work.
+
+**Was Opus enough:** yes for this digest. It argued against its own three functions and named what would overturn the plan.
+
 ## 2026-12-24 — CANI: the owner's word cited without the option's text; `scripts/cited-decisions.py`; Sl-I4's prompt
 
 - **What.** Our answer to the hub (23.12) said the owner had named Fable for Sl-I4 in «2863 Б». The option names no model; Fable stood in the WantMore plan, our own text. The hub read the question and found it before the owner chose (№3478: Opus, «Б»).
