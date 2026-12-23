@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — the speed in the line's own language (BL-49, branch `bl49-speed-language`, `0ab785d`, pace-band 0.29.1)
+
+**What was wrong.** `pace-band-speed.txt` is one file for every session and held ready words, so an English line said «сегодня хватит на 4ч» when a Russian session wrote last.
+
+**What.** The mod adds a second line with figures, `<%/h>|<times the allowance>|<over|lasts|minutes left today|>`; `statusline.sh` says them with its own word table. The first line keeps the text. Why a second line and not new fields: the line and the mod are two plugins and update apart. An older line reads the first line only and shows what it always did; a new line with an older mod finds no figures and shows the text. Figures that are not figures fall back to the text too.
+
+**Two tables of one text.** The words now live in `hooks/words.ts` and in `statusline.sh`; `tests/speed-words.py` holds them equal, no-break spaces included.
+
+**Checked.** Red first (five new cases of the line, the word check, two of the mod's tests), then green; four breaks caught, each by the check meant for it: figures ignored, hours rounded down, a word changed in one table, the session's decimal mark in the figures. Gate green on 2.1.357/2.1.355, 138/138. `/pace line` reads the new lines in both languages. *Not looked at live:* it waits in the branch for the push of «3504 А».
+
 ## 2026-12-24 — README pictures of the present line, drawn and not captured (BL-48, branch `bl48-screenshots`, `54ddf08`)
 
 **What.** `docs/screenshots/line.png` (two states: early in a session, and the 5-hour limit ahead of its time) replaces `macos.png`; `pace-last-turn.png` redrawn. Both come from `scripts/line-shot.py`: the real `statusline.sh` in a throw-away home on sample figures, its colours drawn by headless Chrome. The Windows screenshot stays with its caveat until one is taken on the Surface. Captions are with Redaktsiya (`podpisi-k-snimkam-readme`); not in `main`, so not in the push of «3504 А».
