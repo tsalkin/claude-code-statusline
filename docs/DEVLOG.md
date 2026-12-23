@@ -2,6 +2,20 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — BL-44, on paper: does «over today's norm» warn of anything (`docs/research/sl-i4/norm-days.ts`)
+
+**Asked.** The plan's own measure (Sl-I4, section 5): the days over the norm in weeks that did not run out; more than half, and the number frightens for nothing. The three closed weeks of the store, each day by the norm the mod had for it, a reset key not known before it was pressed.
+
+| Week, reset | Demand | Days over the norm in working hours | Over by a quarter | Over the norm in calendar days |
+|---|---|---|---|---|
+| 09.12 | 193 % | 4 of 8 | 4 | 4 |
+| 16.12 | 191 % | 3 of 8 | 2 | 5 |
+| 23.12 | 95 % | 4 of 8 | 4 | 5 |
+
+**Read.** Half the days over in the one week that lasted, 7 of 16 in the two that would not have without a key: the day over the norm does not tell one kind of week from the other. On 16–19.12 every day was over, by 30–66 %, and the week still closed at 95 %: the days after spent less. *For BL-44:* the norm is a budget to plan by, not an alarm. No warning colour and no notification on the day over it; say what it costs instead, the norm of the days left (18.12: 20.8 against 12.5, and the next day's norm is 10.6). The norm in working hours, not calendar days: fewer days over in the week that lasted (4 against 5).
+
+**Not known.** One week that lasted is too few for the measure itself; the plan asks four weeks. The half-count offer (from 22.12) is in neither norm. Again after each reset: `nice -n 20 bun run docs/research/sl-i4/norm-days.ts`.
+
 ## 2026-12-24 — BL-42: `/pace line`, the status line sign by sign (branch `bl42-pace-line`, `b9f5761`; not in `main`)
 
 **What.** pace-band 0.29.0. `/pace line` answers in the transcript: each sign of the line on screen and a phrase, in the mod's language, no model request. In the first session after an install the hint under the prompt reads «/pace line explains the status line, /pace shows your limits», until the line is explained or `/pace` opened; whoever had the mod before (a limit window in the store) never sees it. Both READMEs, the mod's README and the last step of `setup` name the command.
