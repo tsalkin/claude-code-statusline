@@ -2,6 +2,82 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — BL-44, on paper: does «over today's norm» warn of anything (`docs/research/sl-i4/norm-days.ts`)
+
+**Asked.** The plan's own measure (Sl-I4, section 5): the days over the norm in weeks that did not run out; more than half, and the number frightens for nothing. The three closed weeks of the store, each day by the norm the mod had for it, a reset key not known before it was pressed.
+
+| Week, reset | Demand | Days over the norm in working hours | Over by a quarter | Over the norm in calendar days |
+|---|---|---|---|---|
+| 09.12 | 193 % | 4 of 8 | 4 | 4 |
+| 16.12 | 191 % | 3 of 8 | 2 | 5 |
+| 23.12 | 95 % | 4 of 8 | 4 | 5 |
+
+**Read.** Half the days over in the one week that lasted, 7 of 16 in the two that would not have without a key: the day over the norm does not tell one kind of week from the other. On 16–19.12 every day was over, by 30–66 %, and the week still closed at 95 %: the days after spent less. *For BL-44:* the norm is a budget to plan by, not an alarm. No warning colour and no notification on the day over it; say what it costs instead, the norm of the days left (18.12: 20.8 against 12.5, and the next day's norm is 10.6). The norm in working hours, not calendar days: fewer days over in the week that lasted (4 against 5).
+
+**Not known.** One week that lasted is too few for the measure itself; the plan asks four weeks. The half-count offer (from 22.12) is in neither norm. Again after each reset: `nice -n 20 bun run docs/research/sl-i4/norm-days.ts`.
+
+## 2026-12-24 — BL-42: `/pace line`, the status line sign by sign (branch `bl42-pace-line`, `b9f5761`; not in `main`)
+
+**What.** pace-band 0.29.0. `/pace line` answers in the transcript: each sign of the line on screen and a phrase, in the mod's language, no model request. In the first session after an install the hint under the prompt reads «/pace line explains the status line, /pace shows your limits», until the line is explained or `/pace` opened; whoever had the mod before (a limit window in the store) never sees it. Both READMEs, the mod's README and the last step of `setup` name the command.
+
+**Choices.**
+- *The row's text is the source, not the script.* A `--explain` in `statusline.sh` would explain the blocks that could be there; the text gives the ones the person sees, after the fit to the width, whoever ran the script (a `statusLine` command or the mod). Another tool's line: said so, nothing guessed.
+- *Held to the script by a test.* `tests/gen-legend-parity.py` takes every line of the status line from `tests/expected` into `hooks/legend.parity.ts`; the mod's test reads each to the last character. A new sign without a phrase is red: `tests/run.sh` compares the file, `plugin test` reads it.
+
+**What bit.** `7d 65%` with no countdown before it: the window's name read as the time to reset («7d»). The parity test found it on its first run.
+
+**Checked.** On `4ae1cf7`: line 132/132, mod 525/525 on 2.1.357, `words-check`; four breaks caught. Live on 2.1.357 at 80 columns: the command. The words are Redaktsiya's (letter `pace-line-frazy`).
+
+**The hint, seen live (24.12, 04:00): two faults no test had.**
+- *Cut.* At 80 columns some 27 characters are left for the tail: «7d ⇡2.6 · /pace shows …», the command for the line never seen. `/pace line` now comes first, ahead of the figures. And a try before the first reply («no line yet») took the hint away with nothing explained: it stays now.
+- *A race.* No hint in five starts of eight: the store held `pace:seven_day` and no `pace:hello`. The first measurement stored the limits before the session start came to ask «anything kept?», and a new install read as an old one. `recordLimits` now notes, before its first write, whether the store held a window. After it: three starts of three, `pace:hello` there.
+
+On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `validate --strict`); four breaks caught, by the hint's own cases. *A first session again, at will (CANI):* `scripts/first-session-look.sh [out] [columns]`, run from the branch's copy. The store goes by the mod's name, so a copy of the mod under another name starts empty; the owner's store is not touched.
+
+**`scripts/command-look.py`** sets the pty's own size, as `screen-look.py` does (it drew at 80 columns while saying 150), and takes the columns as its last argument.
+
+**`scripts/future-time.py --staged` (CANI).** The check was red in the very command that went on to commit. It now stands in the way: `.git/hooks/pre-commit` (local) runs it on the lines being committed.
+
+**`scripts/reverse-check.sh` (CANI).** It said «caught» without naming the red case, and said it too when the test command had not run at all (exit 127). Now it prints the `FAIL` lines of `tests/run.sh`, the end of the output when no case is named, and refuses on 126 and 127.
+
+## 2026-12-24 — BL-43: one command on top of the README (branch `bl43-readme-install`, `9759261`; not in `main`)
+
+**What.** «Quick start» first in both READMEs: the install in one shell command, `jq`, an example of the line without setup and what each part says. `setup` no longer asks about subagent rows on Claude Code 2.1.326 or later with pace-band on. The catalog's description says the line appears by itself.
+
+**Seen live (2.1.357, one Sonnet turn).** No `subagentStatusLine`: the mod drew `general-purpose · sonnet-5-6 ⚡inh · ▱▱▱▱ 0%`. `claude plugin list --json` gives `pace-band@tsalkin`, `enabled: true` after a clean install on 2.1.357 and 2.1.356, so setup can read it. BL-41's first screen: the whole phrase at 110 columns, dropped whole at 80.
+
+**A false alarm.** The old probe (`docs/drafts/agentrow-probe/bin/drive.py`) sets `COLUMNS=150` and leaves the pty at 80, and the line came out cut, «лимиты после…». A probe of widths must set the size of the pty itself (`TIOCSWINSZ`) and leave `COLUMNS` out, or give both one figure. `scripts/screen-look.py` had the same flaw; it now sets 150 in both.
+
+**Left.** The screenshots show the old look (`H:`, `W:`): a caveat above them now, new ones after the release (BL-48). Not checked: setup itself in a live session, the full gate.
+
+## 2026-12-24 — BL-41: the first screen and the marks without README (branch `bl41-first-screen`, not in `main`)
+
+**What.** `ctx` before the bar and `cache 95%` for `◈95%` (`контекст`, `кеш` in Russian). No `effort` in the payload: no block, where the script used to put «auto». Before a session's first reply: «limits after the first reply». The session time from the first minute. Without `jq`: the command for this system.
+
+**Choices.**
+- *The phrase about limits* shows when the context is empty and no window came. With an API key or a cloud provider named in the environment it stays away: limits would never come. A Console sign-in without such a variable still sees it until the first reply; not checked live.
+- *Narrow terminals.* The word `ctx` goes after the session time, before any other block, and comes back when a block dropped later left room. `cache` has no short form: the line is 9 columns longer in English, so at 100 columns the full fixture loses the cache block where it kept `◈95%` before.
+- `◈` is gone from the line: one sign fewer to explain.
+
+**Checked.** Line tests 131/131, six breaks caught. Not checked: the gate, a live screen, whether Claude Code hands `ANTHROPIC_API_KEY` to the script. The words wait for Redaktsiya, with BL-40's.
+
+**Tests in parts (CANI).** `tests/run.sh --only <pattern>` runs the cases whose name matches, 22 seconds for the first-screen group against 200 for the set. The set stays the proof.
+
+## 2026-12-24 — BL-40: the limits as used, named by a word (branch `bl40-limits-used`, `2fd1220`; not in `main`)
+
+**What.** `5h used 30% 2h10m · 7d 12%` (`5ч расход 30% 2ч10м · 7д 12%`) for `H:70% 2h10m W:88%`, owner «3477 А». `STATUSLINE_LIMITS=left` gives the old view, byte for byte on two fixtures.
+
+**Choices.**
+- «расход», not the option's example «потрачено»: `/pace` says «расход» for the same figure, the owner's own correction of 23.10. The word is Redaktsiya's to settle (letter of 24.12).
+- The word stands before the number: `30% used 2h10m` reads as time used.
+- `STATUSLINE_LIMIT_OK`/`WARN` still count what remains, so a saved config keeps its meaning; the colours do not move.
+- The number is rounded, as `/pace` does: 29.4 used is 29 %. The old code cut the remainder down, 70.6 → 70.
+- The labelled block is 12 columns wider in English. At 60–70 columns the effort gives way to it; narrower still, the word goes first, then the limits.
+
+**Checked.** Line tests 125/125 (seven new). Three breaks on purpose, all caught: no rounding, colours by the used figure, the word kept in a narrow terminal. *Not checked:* the full gate, the live screen.
+
+**CANI, the same night.** The memory advised the zsh qualifier `(N)` for an empty mask. The tool's shell runs with `nobareglobqual`, so it never worked here; the note is corrected, the hub told.
+
 ## 2026-12-24 — Sl-I4: what pace-band does next, January to June 2027 (`docs/research/2026-12-24_sl-i4_next-half-year.md`)
 
 **What.** One agent, Opus 5.6 · high (owner «3478 Б»), 16 minutes. 28 issues of Claude Code, 12 candidates, a plan with a stop on 15.03: no word from a stranger by then, the functions «for others» stop.

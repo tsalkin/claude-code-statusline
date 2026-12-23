@@ -9,24 +9,25 @@
 # and only the drawn screen showed it (DEVLOG 27.11, "Live probe").
 #
 #   uv run --with pyte python3 -I scripts/command-look.py \
-#       <kit dir> <mod dir> <claude binary> <out dir> [/command] [rows]
+#       <kit dir> <mod dir> <claude binary> <out dir> [/command] [rows] [columns]
 #
 #   kit dir      the folder claude starts in (a branch's worktree, say)
 #   mod dir      the mod's folder, e.g. <kit>/experiments/statusline-band
 #   binary       ~/.local/share/claude/versions/<version>
 #   out dir      gets raw.log, 1-start.txt (before), 2-command.txt (after)
-#   /command     default /pace;  rows  default 75 (150 columns)
+#   /command     default /pace;  rows  default 75;  columns  default 150
 #
 # Run it from a session: CLAUDE_CODE_CHILD_SESSION is dropped, or no transcript
 # is written (memory probe-without-user-settings). The mod runs for real: it may
 # write to its store as any session would.
-import os, pty, select, signal, sys, time
+import fcntl, os, pty, select, signal, struct, sys, termios, time
 
 import pyte
 
 kit, mod, binary, out_dir = sys.argv[1:5]
 command = sys.argv[5] if len(sys.argv) > 5 else '/pace'
-cols, rows = 150, int(sys.argv[6]) if len(sys.argv) > 6 else 75
+rows = int(sys.argv[6]) if len(sys.argv) > 6 else 75
+cols = int(sys.argv[7]) if len(sys.argv) > 7 else 150
 os.makedirs(out_dir, exist_ok=True)
 env = {k: v for k, v in os.environ.items() if k not in ('CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_PLUGIN_DIRS')}
 env.update(COLUMNS=str(cols), LINES=str(rows), TERM='xterm-256color', CLAUDE_CODE_PLUGIN_DIRS=mod)
@@ -36,6 +37,8 @@ raw = open(os.path.join(out_dir, 'raw.log'), 'wb', buffering=0)
 
 pid, fd = pty.fork()
 if pid == 0:
+    # the pty's own size, or Claude Code draws at 80 columns while COLUMNS says 150 (24.12)
+    fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
     os.chdir(kit)
     os.execve(binary, ['claude', '--setting-sources', 'project,local'], env)
 
