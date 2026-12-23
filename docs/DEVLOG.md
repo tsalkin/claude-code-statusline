@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — the /pace picture, drawn from the mod's own tree (BL-48, branch `bl48-screenshots`, `84ff586`; Redaktsiya's words `0a11085`)
+
+**What.** `pace-pane.png` was the owner's capture with words older than 0.15.0 («14% to spare»). Now `scripts/line-shot.py` copies the mod into a temporary folder, runs `scripts/pane-shot.test.ts` there in Claude Code's test kit, takes the tree of the pane (`ui.drawn()`) and draws it. Every word, bar and colour is the mod's; only the figures are made up, and they agree with `pace-last-turn.png`. The colours of the context rows are a sample too: taken from the old capture, since the kit has no theme. The pane as text in the mod's README is the same output (`--text`). The other two pictures came out byte for byte as before.
+
+**Why the kit and not a live pane.** A live session shows the account's own limits, and the owner's plan has no 5-hour one.
+
+**Pitfalls.** The kit does not take `TZ`: the pane writes the machine's local time, so the sample's clock is local too. `console.log` of a test comes out on stderr; the first look merged the streams and hid that, and the script searched stdout. The sample file is outside the mod's folder, or the gate would run it as a test.
+
+**CANI.** One refusal: a path mask without quotes (`docs/*.png`), the eighth of its kind; the guard stopped it before it ran, and the memory does not hold the habit. No new rule: the guard is the carrier.
+
 ## 2026-12-24 — the speed in the line's own language (BL-49, branch `bl49-speed-language`, `0ab785d`, pace-band 0.29.1)
 
 **What was wrong.** `pace-band-speed.txt` is one file for every session and held ready words, so an English line said «сегодня хватит на 4ч» when a Russian session wrote last.
