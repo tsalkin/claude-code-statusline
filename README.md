@@ -41,11 +41,11 @@ The plugin is called **pace-statusline**; the repository keeps its first name, `
 
 ## What it looks like
 
-Live, on the author's machines — macOS (Ghostty) and Windows 11 (Git Bash). The third line is Claude Code's own.
+The script's own output on sample figures: early in a session, and later, when the 5-hour limit is being spent faster than its time passes (the red `⇡35%`).
 
-The screenshots show an earlier look: `H:` and `W:` are what is left of the 5-hour and weekly limits.
+![The status line twice: early in a session, and with the 5-hour limit ahead of its time](docs/screenshots/line.png)
 
-![Status line on macOS](docs/screenshots/macos.png)
+Live on Windows 11 (Git Bash), in an earlier look: `H:` and `W:` are what is left of the 5-hour and weekly limits. The third line is Claude Code's own.
 
 ![Status line on Windows 11, Git Bash](docs/screenshots/windows.png)
 
