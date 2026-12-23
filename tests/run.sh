@@ -4,6 +4,10 @@
 #
 #   tests/run.sh            run all cases, exit 1 on any mismatch
 #   tests/run.sh --update   rewrite the expected files (review the diff before committing!)
+#   tests/run.sh --only 'first|narrow' [--update]
+#                           only the cases whose new_case name matches: seconds, for the
+#                           red-green and the reverse step. Never the proof of a finished
+#                           change: that is the whole set. No match is an error.
 #
 # STATUSLINE_SCRIPT=path overrides the script under test.
 #
@@ -16,7 +20,15 @@ SUB_SCRIPT="${STATUSLINE_SUB_SCRIPT:-$HERE/../subagent-statusline.sh}"
 FIX="$HERE/fixtures"
 EXP="$HERE/expected"
 UPDATE=0
-[ "$1" = "--update" ] && UPDATE=1
+ONLY="" ONLY_HITS=0 CASE_ON=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --update) UPDATE=1 ;;
+        --only)   ONLY="${2:-}"; [ -n "$ONLY" ] || { echo "run.sh: --only needs a pattern" >&2; exit 2; }; shift ;;
+        *)        echo "run.sh: unknown argument $1" >&2; exit 2 ;;
+    esac
+    shift
+done
 
 tmp_base="${TMPDIR:-/tmp}"
 TMP=$(mktemp -d "${tmp_base%/}/statusline-test.XXXXXX")
@@ -52,6 +64,10 @@ fi
 
 # new_case <name>: fresh sandbox; sets CASE_ROOT and WORK (the project directory)
 new_case() {
+    CASE_ON=1
+    if [ -n "$ONLY" ]; then
+        if [[ "$1" =~ $ONLY ]]; then ONLY_HITS=$((ONLY_HITS + 1)); else CASE_ON=0; fi
+    fi
     CASE_ROOT="$TMP/$1"
     WORK="$CASE_ROOT/work/myproject"
     mkdir -p "$CASE_ROOT/home/.claude" "$WORK"
@@ -64,6 +80,7 @@ make_settings() { cp "$FIX/settings.json" "$CASE_ROOT/home/.claude/settings.json
 # render <fixture> [VAR=value ...]  → prints the status line
 # <fixture> is a name in tests/fixtures or an absolute path.
 render() {
+    [ "$CASE_ON" = 1 ] || return 0
     local fixture="$1" src; shift
     case "$fixture" in /*) src="$fixture" ;; *) src="$FIX/$fixture" ;; esac
     sed "s#__ROOT__#$CASE_ROOT#g" "$src" \
@@ -81,6 +98,7 @@ render_sub() { RENDER_SCRIPT="$SUB_SCRIPT" render "$@"; }
 
 # check <name> <actual output>
 check() {
+    [ "$CASE_ON" = 1 ] || return 0
     local name="$1" actual="$2" want="$EXP/$1.txt"
     if [ "$UPDATE" = "1" ]; then
         printf '%s\n' "$actual" > "$want"
@@ -765,7 +783,8 @@ lang_settings '{"model": "opus", "effortLevel": "high", "modelSettings": {"claud
 own_a="$(own_effort 'claude-opus-5-6[1m]')"; own_b="$(own_effort claude-opus-5-5)"
 sleep 1; lang_settings '{"model": "opus", "effortLevel": "high", "modelSettings": {"claude-opus-5-5": {"effortLevel": "medium"}}}'
 own_c="$(own_effort claude-opus-5-5)"
-if [ "$own_a|$own_b|$own_c" = "|≠high|" ]; then
+if [ "$CASE_ON" = 0 ]; then :
+elif [ "$own_a|$own_b|$own_c" = "|≠high|" ]; then
     [ "$UPDATE" = "1" ] || echo "ok       effort-own"; pass=$((pass + 1))
 else
     echo "FAIL     effort-own: [$own_a|$own_b|$own_c], want [|≠high|]"; fail=$((fail + 1))
@@ -1017,6 +1036,7 @@ new_case no-jq
 out=$(for os in darwin25 msys linux-gnu; do TEST_PATH=/nonexistent render full.json OSTYPE=$os; echo "exit=$?"; done)
 check no-jq "$out"
 
+[ -n "$ONLY" ] && [ "$ONLY_HITS" = 0 ] && { echo "run.sh: no case matches $ONLY" >&2; exit 2; }
 total=$((pass + fail))
 [ "$UPDATE" = "1" ] && exit 0
 echo "---"
