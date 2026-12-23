@@ -51,8 +51,8 @@ describe('what a rewrite of the cache costs', () => {
     expect(at(47)).toBe('cache cold: 346k to re-cache, /clear costs less')
     expect(at(46)).toBe('cache cold 346k, /clear')
     expect(at(3)).toBe('cache cold 346k, /clear')
-    expect(at(50, WORDS.ru)).toBe('кеш остыл: заново 346k, /clear дешевле')
-    expect(at(23, WORDS.ru)).toBe('кеш остыл 346k, /clear')
+    expect(at(50, WORDS.ru)).toBe('кеш остыл: 346k заново, /clear дешевле')
+    expect(at(23, WORDS.ru)).toBe('кеш остыл: 346k, /clear')
   })
 
   test('nothing cached, or a conversation just rewritten: nothing to say', () => {

@@ -484,8 +484,8 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} может кончиться ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
     hintCold: (tokens, ofWeek) => `кеш остыл: ответ запишет заново ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek} % недели`}, /clear дешевле`,
-    hintColdShort: tokens => `кеш остыл: заново ${tokens}, /clear дешевле`,
-    hintColdLeast: tokens => `кеш остыл ${tokens}, /clear`,
+    hintColdShort: tokens => `кеш остыл: ${tokens} заново, /clear дешевле`,
+    hintColdLeast: tokens => `кеш остыл: ${tokens}, /clear`,
     hintFirst: '/pace line — что значат знаки строки, /pace — лимиты',
     legend: {
       model: 'какая модель отвечает',
