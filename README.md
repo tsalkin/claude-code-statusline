@@ -6,6 +6,32 @@ Bash scripts, `bash` + `jq`, MIT-licensed. Installs as a Claude Code plugin or f
 
 *Russian: [README.ru.md](README.ru.md)*
 
+## Quick start
+
+One command in your shell:
+
+```bash
+claude plugin install pace-statusline --marketplace tsalkin/claude-code-statusline
+```
+
+It needs `jq` (`brew install jq`, `sudo apt install jq` or `winget install jqlang.jq`). On Claude Code 2.1.332 or later, the line appears in your next session by itself:
+
+```
+[Opus 5.6] | ⚡high | ctx ▰▰▱▱▱▱ 30% (60K/200K) | 5h used 30% 2h10m · 7d 12% | ⏱ 25m
+myproject | git:(main)
+```
+
+- `[Opus 5.6]`, `⚡high` — the model that answers and its reasoning effort.
+- `ctx … 30% (60K/200K)` — the context is 30% full; at 100%, Claude Code compacts the conversation.
+- `5h used 30% 2h10m` — 30% of the 5-hour limit is used, and it resets in 2 hours 10 minutes.
+- `7d 12%` — 12% of the weekly limit is used.
+- `⏱ 25m` — how long the session has been running.
+- `myproject`, `git:(main)` — the project and the branch.
+
+The same command brings `/pace`, a pane that shows whether your limits will last. To add the prompt cache, the session name and the PR to the line, run `/pace-statusline:setup`. On an older Claude Code, the line needs `setup` to appear at all. More in [Install](#install).
+
+## About the name
+
 The plugin is called **pace-statusline**; the repository keeps its first name, `claude-code-statusline`. Claude Code reserves plugin names that start with `claude-` for Anthropic's own.
 
 > Sibling repos: **[claude-code-playbook](https://github.com/tsalkin/claude-code-playbook)** — operating conventions for the agent · **[claude-memory-hygiene](https://github.com/tsalkin/claude-memory-hygiene)** — keeps the memory index under budget.
@@ -15,6 +41,8 @@ The plugin is called **pace-statusline**; the repository keeps its first name, `
 ## What it looks like
 
 Live, on the author's machines — macOS (Ghostty) and Windows 11 (Git Bash). The third line is Claude Code's own.
+
+The screenshots are older than the current look: `H:` and `W:` there are the 5-hour and the weekly limit, shown as what is left.
 
 ![Status line on macOS](docs/screenshots/macos.png)
 
@@ -99,17 +127,26 @@ Claude Code's agent panel shows a row per running subagent. `subagent-statusline
 
 ### As a Claude Code plugin
 
+From your shell, with one command:
+
+```bash
+claude plugin install pace-statusline --marketplace tsalkin/claude-code-statusline
+```
+
+Or inside Claude Code:
+
 ```
 /plugin marketplace add tsalkin/claude-code-statusline
 /plugin install pace-statusline@tsalkin
-/pace-statusline:setup
 ```
+
+Then, for the full line, run `/pace-statusline:setup`.
 
 On Claude Code 2.1.331 or later the install also brings the [pace-band](#companion-pace-pace-band) mod (`/pace`), switched on. It is optional: `/plugin disable pace-band@tsalkin` turns it off, `/plugin uninstall pace-band@tsalkin` removes it, and later updates of the line won't bring it back. If you already have the line, its next update on Claude Code 2.1.331 or later adds pace-band, switched on. An older Claude Code installs the line alone. [report-check](#companion-report-check) is never installed this way: it changes what Claude reads in agents' reports, so it comes only when you install it by name.
 
 On Claude Code 2.1.332 or later, in a terminal, the line shows up with no setup: while pace-band is on and your settings name no `statusLine` command, the mod draws the installed line itself. That line leaves out the blocks a mod gets no data for: the prompt cache (`cache`, its expiry and the cause of a miss), the session name, the PR and the extended-thinking mark `✦`. For the full line, or on an older Claude Code, run `/pace-statusline:setup`. Once `statusLine` is set, pace-band steps aside: one line, never two.
 
-A plugin cannot write `statusLine` itself — Claude Code takes it only from your own settings. The `setup` command does it for you: it shows what it will change, asks, backs up `settings.json`, and writes `statusLine` (and, if you want them, the subagent rows). The commands point at a small launcher in the plugin's data directory, which finds the installed version on every run, so plugin updates need no second setup. `/pace-statusline:setup remove` takes it out again.
+A plugin cannot write `statusLine` itself — Claude Code takes it only from your own settings. The `setup` command does it for you: it shows what it will change, asks, backs up `settings.json`, and writes `statusLine`. It offers the subagent rows only where pace-band does not draw them already. The commands point at a small launcher in the plugin's data directory, which finds the installed version on every run, so plugin updates need no second setup. `/pace-statusline:setup remove` takes it out again.
 
 **Installed it before 2026-10-03, as `claude-code-statusline@claude-code-statusline`?** The plugin and its marketplace were renamed for the plugin directory. Remove the old one (`/plugin uninstall claude-code-statusline@claude-code-statusline`, then `/plugin marketplace remove claude-code-statusline`), add and install it again with the commands above, and run `/pace-statusline:setup`: it recognises the old launcher as its own and replaces it without `--force`.
 

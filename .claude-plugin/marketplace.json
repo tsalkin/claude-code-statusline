@@ -9,7 +9,7 @@
     {
       "name": "pace-statusline",
       "source": "./",
-      "description": "Two-line status line for long Claude Code sessions, plus subagent rows. Run /pace-statusline:setup after installing."
+      "description": "Two-line status line for long Claude Code sessions, plus subagent rows. Appears by itself on Claude Code 2.1.332 or later; /pace-statusline:setup turns on the full line."
     },
     {
       "name": "pace-band",
