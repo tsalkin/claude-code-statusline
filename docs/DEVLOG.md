@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — the first screen in `main` with Redaktsiya's words (`18afa7f`; BL-40…BL-43, pace-band 0.29.0)
+
+**For those who have the plugin.** The limits now count what is used, not what is left: `5h used 30% 2h10m · 7d 12%` where the line said `H:70% 2h10m W:88%`. `STATUSLINE_LIMITS=left` brings the old view back; the colours and their thresholds still go by what remains. Also new: `ctx` before the context bar, `cache 91%` for `◈91%`, no `⚡auto` when Claude Code names no effort level, `limits after the first reply` on the first screen, the session time from the first minute. `/pace line` explains the line on screen.
+
+**The words.** Redaktsiya answered all four letters. On the line only the `jq` message changed. The `/pace line` phrases have one form («сколько», «когда», «почему»). One error of meaning was hers to find: the README said «the context is 30 % full», and the figure is the way to compaction. Put in from her tables by a script, so the no-break spaces are hers.
+
+**Two additions of ours at her hints:** a line under the README's example about the first screen (her sentence in Russian; in English, the sentence she gave for the table), and the last turn's row («what it added to the context and to 5-hour usage», after her `legend.turn`).
+
+**Checked.** Gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `validate --strict`). `/pace line` seen live at 80 columns: the long phrases wrap whole. The phrases for a cache miss and the last turn were not on that screen. In a probe without user settings the line speaks Russian and the mod English: the script reads `~/.claude/settings.json` itself, the mod is not given it. Not so in a usual session.
+
 ## 2026-12-24 — BL-44, on paper: does «over today's norm» warn of anything (`docs/research/sl-i4/norm-days.ts`)
 
 **Asked.** The plan's own measure (Sl-I4, section 5): the days over the norm in weeks that did not run out; more than half, and the number frightens for nothing. The three closed weeks of the store, each day by the norm the mod had for it, a reset key not known before it was pressed.
@@ -16,7 +26,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Not known.** One week that lasted is too few for the measure itself; the plan asks four weeks. The half-count offer (from 22.12) is in neither norm. Again after each reset: `nice -n 20 bun run docs/research/sl-i4/norm-days.ts`.
 
-## 2026-12-24 — BL-42: `/pace line`, the status line sign by sign (branch `bl42-pace-line`, `b9f5761`; not in `main`)
+## 2026-12-24 — BL-42: `/pace line`, the status line sign by sign (`b9f5761`, in `main` 24.12)
 
 **What.** pace-band 0.29.0. `/pace line` answers in the transcript: each sign of the line on screen and a phrase, in the mod's language, no model request. In the first session after an install the hint under the prompt reads «/pace line explains the status line, /pace shows your limits», until the line is explained or `/pace` opened; whoever had the mod before (a limit window in the store) never sees it. Both READMEs, the mod's README and the last step of `setup` name the command.
 
@@ -40,7 +50,7 @@ On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `
 
 **`scripts/reverse-check.sh` (CANI).** It said «caught» without naming the red case, and said it too when the test command had not run at all (exit 127). Now it prints the `FAIL` lines of `tests/run.sh`, the end of the output when no case is named, and refuses on 126 and 127.
 
-## 2026-12-24 — BL-43: one command on top of the README (branch `bl43-readme-install`, `9759261`; not in `main`)
+## 2026-12-24 — BL-43: one command on top of the README (`9759261`, in `main` 24.12)
 
 **What.** «Quick start» first in both READMEs: the install in one shell command, `jq`, an example of the line without setup and what each part says. `setup` no longer asks about subagent rows on Claude Code 2.1.326 or later with pace-band on. The catalog's description says the line appears by itself.
 
@@ -50,7 +60,7 @@ On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `
 
 **Left.** The screenshots show the old look (`H:`, `W:`): a caveat above them now, new ones after the release (BL-48). Not checked: setup itself in a live session, the full gate.
 
-## 2026-12-24 — BL-41: the first screen and the marks without README (branch `bl41-first-screen`, not in `main`)
+## 2026-12-24 — BL-41: the first screen and the marks without README (`147acf8`, in `main` 24.12)
 
 **What.** `ctx` before the bar and `cache 95%` for `◈95%` (`контекст`, `кеш` in Russian). No `effort` in the payload: no block, where the script used to put «auto». Before a session's first reply: «limits after the first reply». The session time from the first minute. Without `jq`: the command for this system.
 
@@ -63,7 +73,7 @@ On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `
 
 **Tests in parts (CANI).** `tests/run.sh --only <pattern>` runs the cases whose name matches, 22 seconds for the first-screen group against 200 for the set. The set stays the proof.
 
-## 2026-12-24 — BL-40: the limits as used, named by a word (branch `bl40-limits-used`, `2fd1220`; not in `main`)
+## 2026-12-24 — BL-40: the limits as used, named by a word (`2fd1220`, in `main` 24.12)
 
 **What.** `5h used 30% 2h10m · 7d 12%` (`5ч расход 30% 2ч10м · 7д 12%`) for `H:70% 2h10m W:88%`, owner «3477 А». `STATUSLINE_LIMITS=left` gives the old view, byte for byte on two fixtures.
 
