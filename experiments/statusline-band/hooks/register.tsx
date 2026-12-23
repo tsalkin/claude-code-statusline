@@ -192,6 +192,7 @@ async function setLanguage($: EngineInterface, arg: Lang | 'auto', current: unkn
 // session's start holds what it kept, hours old in a resumed one. Only a fresh
 // reading can say a reset key gave the limit back (withReading, owner 1780 А).
 async function recordLimits($: EngineInterface, readings: readonly SessionRateLimit[], fresh: boolean) {
+  wasEmpty ??= await noWindowKept($).catch(() => false)
   const t = await $.clock.now()
   const cas = await engineAtLeast($, STORE_CAS_SINCE)
   // The session an answer came to, for the key journal (owner 2279 В).
@@ -946,12 +947,23 @@ let rowText: string | null = null
 // /pace line until one of them is run.
 let isFirst = false
 
+// The limit windows alone tell an old install from a new one. The first
+// measurement often stores them before the session start gets here (24.12, live:
+// five starts of eight), so it notes first whether the store held any.
+let wasEmpty: boolean | undefined
+async function noWindowKept($: EngineInterface): Promise<boolean> {
+  for (const key of ['pace:five_hour', 'pace:seven_day']) if ((await $.store.get(key)) !== undefined) return false
+  return true
+}
+
 // Nothing kept by the mod yet and never greeted: a new install. Someone who had
 // the mod before has a limit window stored; an API key never gets one, hence the
 // mark. A store that refuses says nothing: better no word than one every time.
 async function firstSession($: EngineInterface): Promise<boolean> {
   try {
-    for (const key of ['pace:hello', 'pace:five_hour', 'pace:seven_day']) if ((await $.store.get(key)) !== undefined) return false
+    if ((await $.store.get('pace:hello')) !== undefined) return false
+    const isEmpty = await noWindowKept($)
+    if (!(wasEmpty ?? isEmpty)) return false
     await $.store.set('pace:hello', await $.clock.now())
     return true
   } catch {

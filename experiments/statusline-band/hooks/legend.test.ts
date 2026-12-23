@@ -164,6 +164,15 @@ describe('the first session after the install', () => {
     })
   }
 
+  test('the first limits stored before the session start is over: still the first session', async ($, on) => {
+    const kept = engine(on)
+    const five = { kind: 'five_hour' as const, percentUsed: 5, resetsAt: new Date(NOW + 4 * HOUR).toISOString() }
+    await $.session.measure({ context: { window: 200_000, percent: 10 }, rateLimits: [five], changed: ['rateLimits'] } as Parameters<Engine['session']['measure']>[0])
+    expect(kept).toContain('pace:five_hour')
+    await start($)
+    expect(await mount($, 'PromptHint', HINT)).toContain(WORDS.en.hintFirst)
+  })
+
   test('a headless run neither greets nor marks', async ($, on) => {
     const kept = engine(on)
     await start($, false)
