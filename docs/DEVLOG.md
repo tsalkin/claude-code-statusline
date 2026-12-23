@@ -2,6 +2,13 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — CANI: the owner's word cited without the option's text; `scripts/cited-decisions.py`; Sl-I4's prompt
+
+- **What.** Our answer to the hub (23.12) said the owner had named Fable for Sl-I4 in «2863 Б». The option names no model; Fable stood in the WantMore plan, our own text. The hub read the question and found it before the owner chose (№3478: Opus, «Б»).
+- **Class.** A guess passed on as a checked fact: the second time after 22.12, so words in the memory were not enough.
+- **Now.** `python3 -I scripts/cited-decisions.py <files>` prints beside every «NNNN Б» the text of that option; red where the question or the option is missing or the answer was another letter. It judges no meaning, the reader compares. Self-test in `tests/run.sh`; run it before a letter or a question that leans on the owner's word (`CLAUDE.local.md`).
+- **Sl-I4's prompt** (`docs/research/2026-12-24_sl-i4_next-half-year_PROMPT.md`): the owner's two choices as the options' own texts, not retold.
+
 ## 2026-12-24 — Sl-I2: the line through a newcomer's eyes (`docs/research/2026-12-24_sl-i2_new-user.md`)
 
 **What.** One agent (`ispolnitel`, the subscription, owner «3192 Б»), 10.5 minutes: the first install from `57968f1` on 2.1.357 and 2.1.356, every sign of the line on three fixtures, ten look-alikes with links, twelve edits. They are BL-40…BL-43.

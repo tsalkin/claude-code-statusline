@@ -692,6 +692,13 @@ else
     echo "FAIL     words-check: $(printf '%s' "$words_out" | head -3)"; fail=$((fail + 1))
 fi
 
+# The owner's decisions cited in a text, beside the option's own words (scripts/cited-decisions.py).
+if python3 -I "$HERE/../scripts/cited-decisions.py" --self-test >/dev/null 2>&1; then
+    [ "$UPDATE" = "1" ] || echo "ok       cited-decisions"; pass=$((pass + 1))
+else
+    echo "FAIL     cited-decisions: self-test"; fail=$((fail + 1))
+fi
+
 # Times written by eye, later than the clock (scripts/future-time.py).
 if python3 -I "$HERE/../scripts/future-time.py" --self-test >/dev/null 2>&1; then
     [ "$UPDATE" = "1" ] || echo "ok       future-time"; pass=$((pass + 1))
