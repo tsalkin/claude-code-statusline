@@ -140,7 +140,30 @@ export function forecastOf(w: LimitWindow, now: number, usual?: Usual, past?: { 
 // between two sessions' answers (those differ by a fraction of a point).
 export const RESET_DROP = 10
 
-// After a key, a fresh answer RESET_DROP or more above the store is held for
+// A key pressed on a week little used cannot fall that far (the one-time reset
+// of 25.12.2026 came two days into a week counted by half). There a fresh
+// reading near zero is the key too, where the week left that figure behind
+// longer ago than an answer can be on its way.
+const LOW_USED = 2
+const LOW_DROP = 2
+const LATE_ANSWER = HOUR
+
+function isKey(w: LimitWindow, used: number, now: number): boolean {
+  const drop = w.used - used
+  if (drop >= RESET_DROP) return true
+  if (used > LOW_USED || drop < LOW_DROP) return false
+  const passed = w.points[w.points.findLastIndex(p => p.used <= used) + 1]
+  return passed !== undefined && now - passed.t >= LATE_ANSWER
+}
+
+// How far above the store an answer from before the last key reads: ten
+// points, or nearly all the key gave back where that was less.
+function oldFigureRise(keys: readonly KeyMark[] | undefined): number {
+  const key = lastKeyOf(keys)
+  return key === undefined ? RESET_DROP : Math.max(LOW_DROP, Math.min(RESET_DROP, key.from - key.to - 1))
+}
+
+// After a key, a fresh answer that far above the store (oldFigureRise) is held for
 // this long (owner 2279 В): a response formed before the key, pushed after the
 // first answer past it (R-Sl1 observation 2). Ten points in half an hour is
 // some 270 dollars of work at the week's K, which the fleet does not spend.
@@ -181,19 +204,20 @@ export function returnedOf(w: LimitWindow): number {
 // The history is shifted down by the fall, so the rates run on through it;
 // after it, a kept reading far above is the session's answer from before, and
 // for KEY_HOLD a fresh one too (owner 2279 В). Each key and each held answer
-// goes into the window's key journal with `by`, the session it came to.
+// goes into the window's key journal with `by`, the session it came to. On a
+// week little used the key is known by a reading near zero (isKey).
 export function withReading(saved: LimitWindow | undefined, kind: string, used: number, resetsAt: number, now: number, fresh = false, by?: string): LimitWindow {
   const same = saved !== undefined && Math.abs(saved.resetsAt - resetsAt) < MINUTE
   const returned = same ? returnedOf(saved) : 0
   const keys = same ? saved.keys : undefined
   if (same && used < saved.used) {
     const drop = saved.used - used
-    if (!fresh || drop < RESET_DROP) return saved
+    if (!fresh || !isKey(saved, used, now)) return saved
     const points = [...saved.points.map(p => ({ t: p.t, used: p.used - drop })), { t: now, used }].slice(-600)
     return { kind, used, resetsAt, points, returned: returned + drop, keys: journal(keys, { t: now, from: saved.used, to: used }, by) }
   }
-  if (same && !fresh && returned > 0 && used - saved.used >= RESET_DROP) return saved
-  if (same && fresh && used - saved.used >= RESET_DROP) {
+  if (same && !fresh && returned > 0 && used - saved.used >= oldFigureRise(keys)) return saved
+  if (same && fresh && used - saved.used >= oldFigureRise(keys)) {
     const key = lastKeyOf(keys)
     if (key !== undefined && now - key.t < KEY_HOLD) return { ...saved, keys: journal(keys, { t: now, from: saved.used, to: used, held: true }, by) }
   }

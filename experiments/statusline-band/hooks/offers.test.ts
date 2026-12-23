@@ -2,7 +2,7 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import type { LimitWindow } from '../types'
 import { OFFERS, afterCounted, atUsualCount, clockHours, countedMs, hoursAhead, weightAt } from './offers'
-import { allowanceOf, forecastOf, hourChart, kOf, paceNow, paceViewOf, usualRate, weekRange } from './pace'
+import { allowanceOf, forecastOf, hourChart, kOf, paceNow, paceViewOf, usualRate, weekRange, withReading } from './pace'
 
 // BL-39: the year-end offer counts use half from 22.12 03:00 to 04.01 08:00
 // (GMT+8). The same work must give the same forecast on both sides of an edge.
@@ -153,4 +153,29 @@ describe('pace now across an edge', () => {
     expect(per.cells.map(c => c.char)).toEqual([per.cells[0]!.char, per.cells[0]!.char, per.cells[2]!.char, per.cells[2]!.char])
     expect(per.cells[0]!.char).not.toBe(per.cells[2]!.char)
   })
+})
+
+// The one-time reset of 25.12.2026 15:29 (GMT+8), inside the offer.
+describe('a reset key inside the offer', () => {
+  const KEY = Date.parse('2026-12-25T15:29:00+08:00')
+  const RESET = R23 + WEEK
+  for (const rate of [0.2, 0.8]) {
+    test(`${rate} points an hour: steady work is foretold as it comes, less what the key gave back`, () => {
+      const before = worked(RESET, rate, KEY)
+      const gone = before.used
+      let w = withReading(before, 'seven_day', 0, RESET, KEY, true)
+      near(w.returned, gone)
+      for (let t = KEY + HOUR; t <= KEY + 20 * HOUR; t += HOUR) w = withReading(w, 'seven_day', (countedMs(KEY, t) / HOUR) * rate, RESET, t, true)
+      const now = KEY + 20 * HOUR
+      const prev = worked(RESET - WEEK, rate)
+      const weeks = [worked(RESET - 3 * WEEK, rate), worked(RESET - 2 * WEEK, rate)]
+      const usual = usualRate(w, prev, now)!
+      near(usual.perHour, rate * 0.5, 0.01)
+      const f = forecastOf(w, now, usual, { prev, weeks })!
+      const comes = (countedMs(KEY, RESET) / HOUR) * rate
+      near(f.atReset, comes, 0.5)
+      near(f.range?.[0], comes, 0.5)
+      near(f.range?.[1], comes, 0.5)
+    })
+  }
 })

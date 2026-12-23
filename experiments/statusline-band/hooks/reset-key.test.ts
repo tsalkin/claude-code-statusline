@@ -236,3 +236,71 @@ describe('the window before had a reset key', () => {
     expect(Math.abs(withKey.then - 15) + Math.abs(withKey.diff + 3)).toBeLessThan(1e-9)
   })
 })
+
+// The one-time reset of 25.12.2026 falls on a week two days old and counted by
+// half: the use can stand under ten points, where a fall of ten cannot happen.
+describe('a reset key on a week little used', () => {
+  // Eight points by the end of day 2, a reading every 6 hours.
+  const low = (): LimitWindow => ({
+    kind: 'seven_day',
+    used: 8,
+    resetsAt: RESET,
+    points: Array.from({ length: 8 }, (_, i) => ({ t: START + (i + 1) * 6 * HOUR, used: i + 1 })),
+  })
+  const AT = START + 2 * DAY + HOUR
+  const keyed = (to = 0) => withReading(low(), 'seven_day', to, RESET, AT, true, 'a')
+
+  test('a fresh reading near zero, where the week was days ago, is the key', () => {
+    for (const to of [0, 1, 2]) {
+      const w = keyed(to)
+      expect(w.used).toBe(to)
+      expect(w.returned).toBe(8 - to)
+      expect(w.keys).toEqual([{ t: AT, from: 8, to, by: 'a' }])
+      expect(usedAt(w, START, AT)).toBe(to - 8)
+    }
+  })
+
+  test('from three points too', () => {
+    const w = { ...low(), used: 3, points: low().points.slice(0, 3) }
+    expect(withReading(w, 'seven_day', 0, RESET, AT, true).returned).toBe(3)
+  })
+
+  test('a kept reading near zero is stale: no key', () => {
+    const w = low()
+    expect(withReading(w, 'seven_day', 0, RESET, AT)).toBe(w)
+  })
+
+  test('a fresh one a little below, but not near zero, is a race', () => {
+    const w = low()
+    expect(withReading(w, 'seven_day', 5, RESET, AT, true)).toBe(w)
+  })
+
+  test('near zero, where the week was within the hour, is a race at its start', () => {
+    const w: LimitWindow = { kind: 'seven_day', used: 3, resetsAt: RESET, points: [{ t: START + 5 * MIN, used: 0 }, { t: START + 10 * MIN, used: 1 }, { t: START + 40 * MIN, used: 3 }] }
+    expect(withReading(w, 'seven_day', 0, RESET, START + 45 * MIN, true)).toBe(w)
+  })
+
+  test('one point down is no key', () => {
+    const w: LimitWindow = { ...low(), used: 1, points: low().points.slice(0, 1) }
+    expect(withReading(w, 'seven_day', 0, RESET, AT, true)).toBe(w)
+  })
+
+  test('soon after it, a late answer with the old figure is held, though under ten points', () => {
+    const held = withReading(keyed(), 'seven_day', 8, RESET, AT + 2 * MIN, true, 'b')
+    expect(held.used).toBe(0)
+    expect(held.keys!.at(-1)).toEqual({ t: AT + 2 * MIN, from: 0, to: 8, by: 'b', held: true })
+    const w = withReading(held, 'seven_day', 1, RESET, AT + 3 * MIN, true, 'a')
+    expect([w.used, w.returned]).toEqual([1, 8])
+  })
+
+  test('a resumed session with the old figure does not bring it back, hours later either', () => {
+    const w = withReading(keyed(), 'seven_day', 1, RESET, AT + HOUR, true, 'a')
+    expect(withReading(w, 'seven_day', 8, RESET, AT + 5 * HOUR)).toBe(w)
+  })
+
+  test('use after it goes on as use', () => {
+    const w = withReading(keyed(), 'seven_day', 2, RESET, AT + 20 * MIN, true, 'a')
+    expect([w.used, w.returned]).toEqual([2, 8])
+    expect(withReading(w, 'seven_day', 9, RESET, AT + 5 * HOUR, true, 'a').used).toBe(9)
+  })
+})
