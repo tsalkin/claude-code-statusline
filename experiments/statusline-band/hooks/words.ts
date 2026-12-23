@@ -314,7 +314,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     legend: {
       model: 'the model that answers',
       modelCheck: 'the settings name a model of another family',
-      remote: 'the session is open to Remote Control (claude.ai or a phone)',
+      remote: 'the session can be steered from a phone or a browser (Remote Control)',
       effort: 'the effort level (/effort)',
       thinking: 'extended thinking is on',
       effortCheck: 'the settings ask for this level, the session runs below it',
@@ -483,7 +483,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     legend: {
       model: 'какая модель отвечает',
       modelCheck: 'в настройках задана модель другого семейства',
-      remote: 'сессия доступна через Remote Control (claude.ai или телефон)',
+      remote: 'сессией можно управлять с телефона или из браузера (Remote Control)',
       effort: 'уровень усилий (/effort)',
       thinking: 'включено расширенное мышление',
       effortCheck: 'в настройках задан этот уровень, сессия работает на более низком',

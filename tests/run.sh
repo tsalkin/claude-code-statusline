@@ -882,7 +882,7 @@ fi
 
 # /pace line (hooks/legend.ts) must read every line expected here: its test runs on
 # hooks/legend.parity.ts. Left behind: regenerate with tests/gen-legend-parity.py.
-if [ -z "$ONLY" ] && [ "$UPDATE" = "0" ] && command -v python3 >/dev/null 2>&1; then
+if [ "$UPDATE" = "0" ] && command -v python3 >/dev/null 2>&1; then
     parity_out="$TMP/legend.parity.ts"
     if python3 -I "$REPO/tests/gen-legend-parity.py" "$parity_out" >/dev/null 2>&1 \
         && cmp -s "$parity_out" "$REPO/experiments/statusline-band/hooks/legend.parity.ts"; then
