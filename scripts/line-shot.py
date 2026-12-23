@@ -5,7 +5,7 @@
 #   python3 -I scripts/line-shot.py --text     prints the lines only, to look before drawing
 #
 # Why not a capture of a live terminal (BL-48, 24.12): the owner's plan has no 5-hour limit,
-# so a live line has no `5h`; and his sessions write the pace into one shared file in Russian.
+# so a live line has no `5h`; and the owner's sessions write the pace into one shared file in Russian.
 # Sample figures also keep the account's own out of a public repository.
 #
 # SPDX-License-Identifier: MIT
