@@ -21,7 +21,7 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Taken from the report, not checked again:** the look-alikes' stars, dates and default direction; the prices of the edits. **Not seen by anyone:** the live first screen, setup's questions, Windows, an API key. No user of ours has complained: the repo has no issues (the agent's `gh api`).
 
-**Open:** which way the limits read, question №3477. «Left» has stood since the first commit (`714be31`, 22.09); no owner's decision about it was found in DEVLOG or the README.
+**Decided 24.12, owner «3477 А»:** the limits read as used, named by a word, the old view as a setting (BL-40, not started). «Left» has stood since the first commit (`714be31`, 22.09); no owner's decision about it was found in DEVLOG or the README.
 
 ## 2026-12-23 — pace-band 0.28.1: a reset key on a week little used; the marks on two closed weeks; the unpushed code read
 
