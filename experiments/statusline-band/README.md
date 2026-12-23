@@ -6,9 +6,9 @@ A [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/): companion to
 
 A pane, opened and closed by `/pace` (`/pace line` explains the status line on screen part by part; `/pace en|ru|auto` sets the language, see [Language](#language); `/pace <seconds>` the refresh, see [Refresh](#refresh); both at once in either order, `/pace en 20` or `/pace 20 en`; a parameter, once it is set, opens the pane too when it is closed, and never closes it):
 
-![The /pace pane: each limit against its time, the week by day, the fleet and the context by category](../../docs/screenshots/pace-pane.png)
+![The /pace pane: usage against elapsed time for each limit, the week by day, the fleet, and context by category](../../docs/screenshots/pace-pane.png)
 
-Sample figures; the same as text:
+Sample figures. The same pane as text:
 
 ```
 5h ━━━━━━━━━━━━━━━━━━━━━━━━┃━━━━━━━━━━━━━━━  45% used · 60% elapsed · 15% under schedule
