@@ -2,6 +2,20 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — Sl-I2: the line through a newcomer's eyes (`docs/research/2026-12-24_sl-i2_new-user.md`)
+
+**What.** One agent (`ispolnitel`, the subscription, owner «3192 Б»), 10.5 minutes: the first install from `57968f1` on 2.1.357 and 2.1.356, every sign of the line on three fixtures, ten look-alikes with links, twelve edits. They are BL-40…BL-43.
+
+**Checked again by the main session.**
+- The two directions in one line: `full.json` in a clean `HOME` gives `42% (420K/1000K)` (used) beside `H:70% W:88%` (left), and `words.ts` says `% used` with `5h`/`7d`. In Russian the week is `Н:`, which looks like the English hour `H:` (`statusline.sh:156–157`).
+- `⚡auto` on the first screen is our stand-in for an absent `effort.level` (`statusline.sh:189`), not a mode.
+- One command installs both plugins from the real GitHub into a clean config, exit 0 on 2.1.357: `claude plugin install pace-statusline --marketplace tsalkin/claude-code-statusline`.
+- Four complaints cited from other projects exist under those titles (ccstatusline #391, #124; claude-hud #240, #897).
+
+**Taken from the report, not checked again:** the look-alikes' stars, dates and default direction; the prices of the edits. **Not seen by anyone:** the live first screen, setup's questions, Windows, an API key. No user of ours has complained: the repo has no issues (the agent's `gh api`).
+
+**Open:** which way the limits read, question №3477. «Left» has stood since the first commit (`714be31`, 22.09); no owner's decision about it was found in DEVLOG or the README.
+
 ## 2026-12-23 — pace-band 0.28.1: a reset key on a week little used; the marks on two closed weeks; the unpushed code read
 
 **Why now.** The owner presses the one-time reset on 25.12 at 15:29 GMT+8 (hub letter `tyazhyolye-raboty-do-sbrosa`), two days into a week counted by half: 3 % used on 23.12 17:19. The mod knew a key only by a fall of ten points or more (`RESET_DROP`), set when keys came at 99 %. Pressed at 8 %, the fresh 0 was dropped as a stale answer, and `/pace` would have kept 8 % until the use grew past it. The same ten points guarded against late answers with the old figure.
