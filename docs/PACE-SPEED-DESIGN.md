@@ -51,7 +51,7 @@ K (dollars per 1%): from first sightings of the weekly % against the fleet's (ba
 
 ### Where
 
-- **The line** (`statusline.sh`): `⚡1.4%/h ×2.0 8h30m` (the last: hours until today's budget is spent) while a run is on and speed exceeds the allowance; `STATUSLINE_SHOW_SPEED` (default 1). The mod writes `<tmp>/pace-band-speed.txt` (machine-wide; one line `speed ratio untilOverspendMin untilLimitMin at`), the line reads it only when fresh (<2 min).
+- **The line** (`statusline.sh`): `⚡1.4%/h ×2.0 8h30m` (the last: hours until today's budget is spent) while a run is on and speed exceeds the allowance; `STATUSLINE_SHOW_SPEED` (default 1). The mod writes `<tmp>/pace-band-speed.txt` (machine-wide: the first line `<epoch s>|<fast|over>|<text>`, the second the figures `<%/h>|<times the allowance>|<over|lasts|minutes left today|>`, since 0.29.1, so that each line says them in its own language, BL-49), the line reads it only when fresh (<2 min).
 - **The band:** when a run is on and the overspend is less than 3 h of such work away: "at this pace overspend in 2h10m". The "runs out" warning moves to the 72-h forecast.
 - **/pace:** the block below and two charts — the week (cumulative against the even line and last week's curve) and the last 24 h by hour (%/h against the allowance).
 

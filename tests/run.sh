@@ -551,6 +551,38 @@ check speed-escape "$(render full.json)"
 new_case speed-off; make_git; speed_file "$((NOW - 30))|fast|⚡1.4%/h 2× · 4h left today\n"
 check speed-off "$(render full.json STATUSLINE_SHOW_SPEED=0)"
 
+# 46i2-46i7. One file for every session, so its words may be another session's
+# language (BL-49, 24.12): a second line holds the figures,
+# "<%/h>|<times the allowance>|<over|lasts|minutes left today|>", and the line says
+# them in its own words. The first line stays for a line older than this one.
+# 46i2-46i3. Written by a Russian session, read by an English line; and the reverse
+new_case speed-lang-en; make_git
+speed_file "$((NOW - 30))|fast|⚡1,4 %/ч ×2 · сегодня хватит на 4ч\n1.4|2|240\n"
+check speed-lang-en "$(render full.json)"
+new_case speed-lang-ru; make_git
+speed_file "$((NOW - 30))|fast|⚡0.77%/h 3.5× · 1h 58m left today\n0.77|3.5|118\n"
+check speed-lang-ru "$(render full.json STATUSLINE_LANG=ru)"
+
+# 46i4. Every tail in both languages: spent, lasting, spans around the hour, none
+new_case speed-lang-tails; make_git
+check speed-lang-tails "$(for tail in over lasts 0 59 60 61 119 120 149 150 1439 ''; do
+    speed_file "$((NOW - 30))|over|x\n12|14|$tail\n"
+    for lang in en ru; do render full.json STATUSLINE_LANG=$lang | head -1; done
+done)"
+
+# 46i5. Figures that are not figures: the first line's text, as before
+new_case speed-lang-bad; make_git
+check speed-lang-bad "$(for nums in '1.4|2' '1.4|2|soon' '1,4|2|240' '1.4||240' '\x1b[31m|2|240' '1.4|2|240|9' ''; do
+    speed_file "$((NOW - 30))|fast|⚡1.4%/h 2× · text\n$nums\n"
+    render full.json | head -1
+done)"
+
+# 46i6. No figures without a first line that is fresh; the cleared file shows nothing
+new_case speed-lang-stale; make_git
+check speed-lang-stale "$(for first in "$((NOW - 300))|fast|x" ''; do
+    speed_file "$first\n1.4|2|240\n"; render full.json | head -1
+done)"
+
 # 46j-46n. The week as the pace-band mod last read it across the fleet, in
 # <TMPDIR>/pace-band-week.txt, "<epoch s>|<used %>|<resets at>" (owner 1534 А, 28.11:
 # an idle session showed 45 used while the week stood at 49). full.json: 12, reset 1790400000.
@@ -731,6 +763,16 @@ if [ -z "$words_bad" ]; then
     [ "$UPDATE" = "1" ] || echo "ok       word-tables"; pass=$((pass + 1))
 else
     echo "FAIL     word-tables:$words_bad"; fail=$((fail + 1))
+fi
+
+# The speed's words are in two places since BL-49: the mod's (hooks/words.ts, the
+# file's first line and what an older line shows) and this line's table. Same words.
+if command -v python3 >/dev/null 2>&1; then
+    if speed_words=$(python3 -I "$HERE/speed-words.py" "$SCRIPT" "$HERE/../experiments/statusline-band/hooks/words.ts" 2>&1); then
+        [ "$UPDATE" = "1" ] || echo "ok       speed-words"; pass=$((pass + 1))
+    else
+        echo "FAIL     speed-words: $speed_words"; fail=$((fail + 1))
+    fi
 fi
 
 # The texts people read, before a letter to the editors (tests/words-check.py):

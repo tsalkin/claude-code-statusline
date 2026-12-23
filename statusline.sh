@@ -178,6 +178,10 @@ SYSTEM|system|сист
 TTL|ttl|срок
 SERVER|server|сервер
 PHASE|ph|ф
+SPEED|⚡{rate}%/h {ratio}×|⚡{rate} %/ч ×{ratio}
+TODAY|{span} left today|сегодня хватит на {span}
+OVER|over today's budget|бюджет дня исчерпан
+LASTS|budget lasts all day|до конца дня хватит
 WORDS
 
 mtime() {  # file modification time, epoch seconds
@@ -465,22 +469,60 @@ print('|'.join(out))
 PYEOF
 }
 
+# The speed file's figures in this line's words, into speed_own; fails on anything
+# but figures. Spans as the mod writes them (fmtSpan in hooks/pace.ts): minutes only
+# under two hours, longer ones rounded to the hour. No subshell.
+speed_words() {
+    local rate ratio tail span h num='^[0-9]{1,6}(\.[0-9]{1,2})?$'
+    speed_own=""
+    [[ "$1" == *"|"*"|"* ]] || return 1
+    IFS='|' read -r rate ratio tail <<< "$1"
+    [[ "$rate" =~ $num && "$ratio" =~ $num ]] || return 1
+    case "$tail" in
+        "")    ;;
+        over)  tail=" · $W_OVER" ;;
+        lasts) tail=" · $W_LASTS" ;;
+        *)  [[ "$tail" =~ ^[0-9]{1,5}$ ]] || return 1
+            tail=$((10#$tail)); h=$(((tail + 30) / 60))
+            if [ "$tail" -lt 60 ]; then span="${tail}${W_M}"
+            elif [ "$tail" -lt 120 ]; then
+                span="1${W_H}"; [ "$tail" -gt 60 ] && span="$span $((tail - 60))${W_M}"
+            elif [ "$h" -lt 24 ]; then span="${h}${W_H}"
+            else
+                span="$((h / 24))${W_D}"; [ $((h % 24)) -gt 0 ] && span="$span $((h % 24))${W_H}"
+            fi
+            tail=" · ${W_TODAY/\{span\}/$span}" ;;
+    esac
+    if [ "$ui_lang" = ru ]; then rate=${rate/./,}; ratio=${ratio/./,}; fi
+    speed_own="${W_SPEED/\{rate\}/$rate}"
+    speed_own="${speed_own/\{ratio\}/$ratio}$tail"
+}
+
 # The speed of the work going on, written by the pace-band mod to
 # <tmp>/pace-band-speed.txt as one line, "<epoch s>|<fast|over>|<text>", while
 # the fleet works faster than the week allows (docs/PACE-SPEED-DESIGN.md). One
 # file for every session: they all spend the same week. Shown only when written
 # in the last 2 minutes; read with builtins, stripped as the turn file is.
+# <text> is in the language of the session that wrote it. Since pace-band 0.29.1 a
+# second line holds the same as figures, "<%/h>|<times the allowance>|<tail>", the
+# tail being over, lasts, the minutes left today or nothing: with it the words are
+# this line's own (BL-49).
 speed_text() {
     [ "$STATUSLINE_SHOW_SPEED" = "1" ] || return 0
-    local f="${TMPDIR:-/tmp}" line="" at tone text
+    local f="${TMPDIR:-/tmp}" line="" figures="" at tone text
     f="${f%/}/pace-band-speed.txt"
     [ -f "$f" ] || return 0
-    IFS= read -r line < "$f" || [ -n "$line" ] || return 0
+    { IFS= read -r line; IFS= read -r figures; } < "$f"
+    [ -n "$line" ] || return 0
     IFS='|' read -r at tone text <<< "$line"
     [[ "$at" =~ ^[0-9]+$ ]] || return 0
     [ $((NOW - at)) -le 120 ] && [ $((at - NOW)) -le 60 ] || return 0
-    text="${text//\\/}"; text="${text//[[:cntrl:]]/}"
-    [ ${#text} -gt 40 ] && text="${text:0:39}…"
+    if speed_words "$figures"; then
+        text=$speed_own
+    else
+        text="${text//\\/}"; text="${text//[[:cntrl:]]/}"
+        [ ${#text} -gt 40 ] && text="${text:0:39}…"
+    fi
     [ -n "$text" ] || return 0
     if [ "$tone" = "over" ]; then printf '\033[31m%s' "$text"; else printf '\033[33m%s' "$text"; fi
 }

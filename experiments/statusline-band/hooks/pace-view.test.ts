@@ -205,7 +205,7 @@ describe('pace now in /pace and the band', () => {
     engine(on, { kind: 'seven_day', used: 19, resetsAt: RESET, points: [{ t: START, used: 0 }, { t: NOW - HOUR, used: 19 }] }, files)
     await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
     await $.session.measure(measured(19))
-    expect(files[`${DIR}/pace-band-speed.txt`]).toMatch(new RegExp(`^${Math.floor(NOW / 1000)}\\|fast\\|⚡1\\.4%/h 2×( · \\S.* left today)?\\n$`))
+    expect(files[`${DIR}/pace-band-speed.txt`]).toMatch(new RegExp(`^${Math.floor(NOW / 1000)}\\|fast\\|⚡1\\.4%/h 2×( · \\S.* left today)?\\n1\\.4\\|2\\|(\\d+|lasts)\\n$`))
   })
 
   test('the line\u2019s file: red once today\u2019s budget is spent; cleared once the run ends', async ($, on) => {
@@ -216,12 +216,24 @@ describe('pace now in /pace and the band', () => {
     await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
     await $.session.measure(measured(40))
     expect(files[`${DIR}/pace-band-speed.txt`]).toContain('|over|⚡1.4%/h ')
-    expect(files[`${DIR}/pace-band-speed.txt`]).toContain(" · over today's budget")
+    expect(files[`${DIR}/pace-band-speed.txt`]).toContain(" · over today's budget\n1.4|")
+    expect(files[`${DIR}/pace-band-speed.txt`]).toMatch(/\|over\n$/)
     delete files[`${DIR}/pace-band-fleet-s-other.json`]
     // The next read of the fleet, 30 s on.
     await clock.advance(31_000)
     await $.session.measure(measured(40))
     expect(files[`${DIR}/pace-band-speed.txt`]).toBe('\n')
+  })
+
+  test('the line\u2019s file: the figures are the same whatever this session\u2019s language (BL-49)', async ($, on) => {
+    const files: Record<string, string> = { ...RUN }
+    engine(on, { kind: 'seven_day', used: 19, resetsAt: RESET, points: [{ t: START, used: 0 }, { t: NOW - HOUR, used: 19 }] }, files)
+    on('settings.read', () => ({ value: { language: 'Russian' } }))
+    await $.session.start({ cwd: '/work', surface: 'terminal', isInteractive: true })
+    await $.session.measure(measured(19))
+    const [text, figures] = files[`${DIR}/pace-band-speed.txt`]!.split('\n')
+    expect(text).toContain('⚡1,4')
+    expect(figures).toMatch(/^1\.4\|2\|(\d+|lasts)$/)
   })
 
   test('the line\u2019s file: none from a headless session', async ($, on) => {

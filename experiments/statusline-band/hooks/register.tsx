@@ -298,22 +298,30 @@ async function measureK($: EngineInterface) {
 // The line's ⚡: while the fleet works faster than the week allows, one line
 // for statusline.sh in <tmp>/pace-band-speed.txt, "<epoch s>|<fast|over>|<text>";
 // the line shows it while it is under 2 minutes old. One file for every
-// session (they all spend the same week): the last to measure writes it. An
-// interactive session only, as with the turn's file.
+// session (they all spend the same week): the last to measure writes it, and
+// its language need not be the reader's. So a second line has the same as
+// figures, "<%/h>|<times the allowance>|<over|lasts|minutes left today|>", and
+// the line says them in its own words (BL-49); a line older than that reads the
+// first and shows its text. An interactive session only, as with the turn's file.
 export const SPEED_FILE = 'pace-band-speed.txt'
 let speedShown = false
 // Whether this session is interactive, for writers outside register's closure.
 let interactive_ = false
 let speedFor: { interactive: boolean; language: unknown } = { interactive: false, language: undefined }
 
-export function speedLineOf(v: PaceView | undefined, t: number, w: Words): { tone: 'fast' | 'over'; text: string } | undefined {
+export function speedLineOf(v: PaceView | undefined, t: number, w: Words): { tone: 'fast' | 'over'; text: string; figures: string } | undefined {
   const run = v?.run
   if (v === undefined || run === undefined) return undefined
   const allowance = allowanceOf(v.forecast, t)
   if (allowance <= 0 || run.speed <= allowance) return undefined
   const over = v.budget !== undefined && v.budget.today >= v.budget.budget
   const tail = over ? w.lineOver : run.pace.lastsDay ? w.lineLasts : run.pace.toBudget !== undefined ? w.lineLeft(fmtSpan(run.pace.toBudget * 3_600_000, w)) : ''
-  return { tone: over ? 'over' : 'fast', text: `${w.lineSpeed(fmtRate(run.speed, w), fmtRate(run.speed / allowance, w))}${tail}` }
+  const left = over ? 'over' : run.pace.lastsDay ? 'lasts' : run.pace.toBudget !== undefined ? `${Math.max(0, Math.round(run.pace.toBudget * 60))}` : ''
+  return {
+    tone: over ? 'over' : 'fast',
+    text: `${w.lineSpeed(fmtRate(run.speed, w), fmtRate(run.speed / allowance, w))}${tail}`,
+    figures: `${fmtRate(run.speed)}|${fmtRate(run.speed / allowance)}|${left}`,
+  }
 }
 
 async function writeSpeed($: EngineInterface) {
@@ -323,7 +331,7 @@ async function writeSpeed($: EngineInterface) {
     const line = speedLineOf(await weekView($, t), t, await wordsFor($, speedFor.language))
     if (line === undefined && !speedShown) return
     const path = `${await tmpDir($)}/${SPEED_FILE}`
-    await $.fs.write(path, line === undefined ? '\n' : `${Math.floor(t / 1000)}|${line.tone}|${line.text}\n`)
+    await $.fs.write(path, line === undefined ? '\n' : `${Math.floor(t / 1000)}|${line.tone}|${line.text}\n${line.figures}\n`)
     speedShown = line !== undefined
   } catch {
     // A temporary directory that refuses the write: the line shows no ⚡.
