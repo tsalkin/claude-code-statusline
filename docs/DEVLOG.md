@@ -18,9 +18,11 @@ Engineering log: what changed, why, and what bit us. Newest first.
 - *Cut.* At 80 columns some 27 characters are left for the tail: «7d ⇡2.6 · /pace shows …», the command for the line never seen. `/pace line` now comes first, ahead of the figures. And a try before the first reply («no line yet») took the hint away with nothing explained: it stays now.
 - *A race.* No hint in five starts of eight: the store held `pace:seven_day` and no `pace:hello`. The first measurement stored the limits before the session start came to ask «anything kept?», and a new install read as an old one. `recordLimits` now notes, before its first write, whether the store held a window. After it: three starts of three, `pace:hello` there.
 
-On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `validate --strict`); four breaks caught, by the hint's own cases. *How to see a first session again:* the store goes by the mod's name, so a copy of the mod under another name (`plugin.json`, and `plugin:` of the atoms in `register.tsx`) starts empty; then `scripts/command-look.py`; remove the copy's file from `~/.claude/plugins/store`. The owner's store is not touched.
+On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `validate --strict`); four breaks caught, by the hint's own cases. *A first session again, at will (CANI):* `scripts/first-session-look.sh [out] [columns]`, run from the branch's copy. The store goes by the mod's name, so a copy of the mod under another name starts empty; the owner's store is not touched.
 
 **`scripts/command-look.py`** sets the pty's own size, as `screen-look.py` does (it drew at 80 columns while saying 150), and takes the columns as its last argument.
+
+**`scripts/future-time.py --staged` (CANI).** The check was red in the very command that went on to commit. It now stands in the way: `.git/hooks/pre-commit` (local) runs it on the lines being committed.
 
 **`scripts/reverse-check.sh` (CANI).** It said «caught» without naming the red case, and said it too when the test command had not run at all (exit 127). Now it prints the `FAIL` lines of `tests/run.sh`, the end of the output when no case is named, and refuses on 126 and 127.
 
