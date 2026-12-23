@@ -6,24 +6,43 @@ A [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/): companion to
 
 A pane, opened and closed by `/pace` (`/pace line` explains the status line on screen part by part; `/pace en|ru|auto` sets the language, see [Language](#language); `/pace <seconds>` the refresh, see [Refresh](#refresh); both at once in either order, `/pace en 20` or `/pace 20 en`; a parameter, once it is set, opens the pane too when it is closed, and never closes it):
 
-![The /pace pane: two limit windows against their time, and the context by category](../../docs/screenshots/pace-pane.png)
+![The /pace pane: each limit against its time, the week by day, the fleet and the context by category](../../docs/screenshots/pace-pane.png)
 
-The same as text:
+Sample figures; the same as text:
 
 ```
-5h ━━━━━━━━┃━━━━━━━━━━━━━━━━━━━━━━━━━━━━  12% used · 72% elapsed · 60% under schedule
-   → at 5%/h (last 40m) lasts to reset Sun 00:40, ~19% used by then
-7d ━━━━━━━━━━━━━━━━━━━━┃━━━━━━━━━━━━━━━━━  19% used · 50% elapsed · 31% under schedule
-   → at 1.2%/h (last 1h 30m) runs out Tue 21:06, 15h before reset
+5h ━━━━━━━━━━━━━━━━━━━━━━━━┃━━━━━━━━━━━━━━━  45% used · 60% elapsed · 15% under schedule
+   → at 16%/h (last 1h) lasts to reset 18:01, ~77% used by then
+7d ━━━━━━━━━━━━━━━━━┃━━━━━━━━━━━━━━━━━━━━━━  32% used · 42% elapsed · 9.7% under schedule
+   → 0.46%/h (average): lasts until reset Sat 18:00, forecast ~77% used by then
+   now 1.9%/h (2.7× the 0.69%/h allowance), working since 13:05
+   used 11% today out of a 17% daily budget · 3h more at this pace
+   even line after 8h at this pace
+   16h more at this pace, then usual pace to reset
+   1d 12h nonstop at this pace uses up the weekly limit
 
-fleet  3 sessions · last hour $9.50 · 5h window $10.50
-  tsalkin-ai              $7.00 74%     $7.00   now   cache cold, 175k to re-cache
-▸ Fix the login flow      $2.50 26%     $2.50   20m ago   cache → 14:32
-  yadro                   $0.00 0%      $1.00   1h 30m ago   cache cold, 60k to re-cache
+   week    ▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▃▃▃▃▃
+   24      ▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▅▅▄▄▄▅█  hourly over the last 24h, peak 2.5%
 
-context  95.7k of 1M · 10%
-█████████████████████████████████████████
-■ system prompt 3.7k 0.4%   ■ messages 46.2k 4.6%   ■ free 871k 87%
+   by day, from 04:00 · ┊ daily share at an even pace until reset: 17.5%
+   Sat 05.12 ███▉  ┊         4.8% of 7.5%
+   Sun 06.12 ███▎       ┊    4.1% of 14.7%
+   Mon 07.12 ██████████▏  ┊  12.7% of 16.6%
+   Tue 08.12 ████████▎    ┊  10.3% of 17.5% · 7.2% left
+   Wed 09.12              ┊  share 17.5%
+   Thu 10.12              ┊  share 17.5%
+   Fri 11.12              ┊  share 17.5%
+   Sat 12.12       ┊         share 8.3%
+
+fleet  3 sessions · last hour $10.40 · 5h window $19.70
+  Fix the login flow    $6.20 60%    $12.30   4m ago   cache warm
+▸ myproject             $4.20 40%     $4.20   now
+  docs-site             $0.00 0%      $3.20   1h 35m ago   cache cold, 118k to re-cache
+
+context  80k of 200k · 40%
+██████████████████████████████████████████████████████████████████████████████████░░░░░░░░░░░░░░░░
+■ system prompt 3.7k 1.9%   ■ system tools 12.9k 6.5%   ■ memory files 4.8k 2.4%
+■ skills 5.2k 2.6%   ■ messages 53.4k 27%   ■ free 87k 44%   ■ compact buffer 33k 17%
 ```
 
 - **Each limit window against its time.** The bar's fill is the share of the limit used, the `┃` is the share of the window's time gone. `under schedule` means the limit is spent slower than its time, by that many percent of the limit; `over schedule` means faster.

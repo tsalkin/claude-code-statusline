@@ -268,7 +268,9 @@ The installer (`scripts/install.sh`, also behind `/pace-statusline:setup`) write
 
 A second plugin in the same marketplace, a [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/) rather than a script: `/pace` opens a pane with each usage limit drawn against its time (under or over schedule), when it runs out at the current rate, the fleet (every session of the machine that spent the 5-hour window: who spent most in the last hour, whose prompt cache went cold) the agents of the last turn (a press opens one's transcript) and the context by category. The last turn's cost goes to the end of this line's second line; a band above the prompt shows only when there is something to act on (a limit that runs out before its reset, with one native notification per reset; a compact button); a toast says when an agent starts on a smaller model than its definition names. It leaves [Code Mode](https://code.claude.com/docs/en/code-mode) free to turn on (since 0.16.0). Needs Claude Code 2.1.318 or later, in the terminal or the Desktop app's Code tab.
 
-![The /pace pane: limit windows against their time, and the context by category](docs/screenshots/pace-pane.png)
+The pane, and below it the last turn's cost at the end of the line, both on sample figures:
+
+![The /pace pane: each limit against its time, the week by day, the fleet and the context by category](docs/screenshots/pace-pane.png)
 
 ![The last turn's cost at the end of the line](docs/screenshots/pace-last-turn.png)
 

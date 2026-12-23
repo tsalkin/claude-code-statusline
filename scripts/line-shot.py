@@ -1,8 +1,10 @@
-# The README pictures of the status line: the real statusline.sh of this working copy, run
-# in a throw-away home on sample figures, its colours drawn to PNG by headless Chrome.
+# The README pictures: the real statusline.sh of this working copy, run in a throw-away home,
+# and the real /pace pane of the mod, run in its test kit (scripts/pane-shot.test.ts), both on
+# sample figures, their colours drawn to PNG by headless Chrome.
 #
-#   python3 -I scripts/line-shot.py            draws docs/screenshots/line.png and pace-last-turn.png
-#   python3 -I scripts/line-shot.py --text     prints the lines only, to look before drawing
+#   python3 -I scripts/line-shot.py            draws line.png, pace-last-turn.png and pace-pane.png
+#                                              in docs/screenshots
+#   python3 -I scripts/line-shot.py --text     prints the text only, to look before drawing
 #
 # Why not a capture of a live terminal (BL-48, 24.12): the owner's plan has no 5-hour limit,
 # so a live line has no `5h`; and the owner's sessions write the pace into one shared file in Russian.
@@ -59,18 +61,48 @@ def line(state):
         shutil.rmtree(home)
 
 
+def pane():
+    """The /pace pane as terminal text: the tree the mod drew, a row Box in one line, a column one under another."""
+    versions = subprocess.run(['/bin/bash', f'{ROOT}/scripts/cc-versions.sh'], check=True, capture_output=True, text=True)
+    binary = os.path.expanduser(f'~/.local/share/claude/versions/{versions.stdout.split()[-1]}')
+    with tempfile.TemporaryDirectory() as tmp:
+        mod = f'{tmp}/mod'
+        shutil.copytree(f'{ROOT}/experiments/statusline-band', mod, ignore=shutil.ignore_patterns('*.test.ts', '*.test.tsx'))
+        shutil.copyfile(f'{ROOT}/scripts/pane-shot.test.ts', f'{mod}/hooks/pane-shot.test.ts')
+        run = subprocess.run([binary, 'plugin', 'test'], cwd=mod, capture_output=True, text=True, timeout=120)
+    # the kit passes console.log on to stderr
+    trees = [row[5:] for row in run.stderr.split('\n') if row.startswith('PANE ')]
+    if run.returncode or len(trees) != 1:
+        sys.exit(f'line-shot: the mod drew no pane (exit {run.returncode}):\n{run.stdout[-2000:]}{run.stderr[-2000:]}')
+
+    def text(node):
+        props = node.get('props', {})
+        if node['type'] == 'Box':
+            return ('\n' if props.get('flexDirection') == 'column' else '').join(map(text, node.get('children', [])))
+        color = re.fullmatch(r'rgb\((\d+),(\d+),(\d+)\)', props.get('color', 'rgb(255,255,255)'))
+        if node['type'] != 'Text' or color is None or not all(isinstance(c, str) for c in node['children']):
+            sys.exit(f'line-shot: the pane has a part not drawn here: {json.dumps(node)[:300]}')
+        codes = (['1'] if props.get('weight') == 'semibold' else []) + (['2'] if props.get('dimColor') else [])
+        if 'color' in props:
+            codes.append('38;2;' + ';'.join(color.groups()))
+        return f'\x1b[0;{";".join(codes)}m{"".join(node["children"])}\x1b[0m' if codes else ''.join(node['children'])
+
+    return text(json.loads(trees[0]))
+
+
 def spans(text):
-    """The line as HTML: only the codes statusline.sh uses (0-2, 30-37, 39, 90-97)."""
+    """The text as HTML: only the codes statusline.sh and pane() use (0-2, 30-37, 38;2, 39, 90-97)."""
     fg, bold, faint, out = None, False, False, []
     for part in re.split(r'(\x1b\[[0-9;]*m)', text):
         code = re.fullmatch(r'\x1b\[([0-9;]*)m', part)
         if code is None:
             if part:
-                style = (f'color:{PALETTE[fg] if fg is not None else FG};' + ('font-weight:700;' if bold else '')
+                style = (f'color:{fg or FG};' + ('font-weight:700;' if bold else '')
                          + ('opacity:.55;' if faint else ''))
                 out.append(f'<span style="{style}">{html.escape(part)}</span>')
             continue
-        for n in map(int, (code[1] or '0').split(';')):
+        codes = iter(map(int, (code[1] or '0').split(';')))
+        for n in codes:
             if n == 0:
                 fg, bold, faint = None, False, False
             elif n == 1:
@@ -78,9 +110,11 @@ def spans(text):
             elif n == 2:
                 faint = True
             elif 30 <= n <= 37:
-                fg = n - 30
+                fg = PALETTE[n - 30]
             elif 90 <= n <= 97:
-                fg = n - 82
+                fg = PALETTE[n - 82]
+            elif n == 38 and next(codes) == 2:
+                fg = '#%02x%02x%02x' % (next(codes), next(codes), next(codes))
             elif n == 39:
                 fg = None
             else:
@@ -118,8 +152,8 @@ def draw(texts, png):
         shutil.copyfile(shot, png)
 
 
-for name, states in PICTURES.items():
-    texts = [line(s) for s in states]
+for name in [*PICTURES, 'pace-pane']:
+    texts = [pane()] if name == 'pace-pane' else [line(s) for s in PICTURES[name]]
     if '--text' in sys.argv[1:]:
         print(f'== {name}', *texts, sep='\n')
         continue
