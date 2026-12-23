@@ -2,6 +2,16 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-24 — BL-43: one command on top of the README (branch `bl43-readme-install`, `9759261`; not in `main`)
+
+**What.** «Quick start» first in both READMEs: the install in one shell command, `jq`, an example of the line without setup and what each part says. `setup` no longer asks about subagent rows on Claude Code 2.1.326 or later with pace-band on. The catalog's description says the line appears by itself.
+
+**Seen live (2.1.357, one Sonnet turn).** No `subagentStatusLine`: the mod drew `general-purpose · sonnet-5-6 ⚡inh · ▱▱▱▱ 0%`. `claude plugin list --json` gives `pace-band@tsalkin`, `enabled: true` after a clean install on 2.1.357 and 2.1.356, so setup can read it. BL-41's first screen: the whole phrase at 110 columns, dropped whole at 80.
+
+**A false alarm.** The old probe (`docs/drafts/agentrow-probe/bin/drive.py`) sets `COLUMNS=150` and leaves the pty at 80, and the line came out cut, «лимиты после…». A probe of widths must set the size of the pty itself (`TIOCSWINSZ`) and leave `COLUMNS` out, or give both one figure. `scripts/screen-look.py` had the same flaw; it now sets 150 in both.
+
+**Left.** The screenshots show the old look (`H:`, `W:`): a caveat above them now, new ones after the release (BL-48). Not checked: setup itself in a live session, the full gate.
+
 ## 2026-12-24 — BL-41: the first screen and the marks without README (branch `bl41-first-screen`, not in `main`)
 
 **What.** `ctx` before the bar and `cache 95%` for `◈95%` (`контекст`, `кеш` in Russian). No `effort` in the payload: no block, where the script used to put «auto». Before a session's first reply: «limits after the first reply». The session time from the first minute. Without `jq`: the command for this system.
