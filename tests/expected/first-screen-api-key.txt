@@ -1,0 +1,2 @@
+[Sonnet 5] | ctx [92m[0;2;32m▱▱▱▱▱▱[0m 0% (0)
+myproject | git:(main)

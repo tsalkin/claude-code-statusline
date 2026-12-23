@@ -152,7 +152,9 @@ case "$born" in
     *)  later=$((born + 3720))
         touch -d "@$later" "$transcript" 2>/dev/null \
             || touch -t "$(date -r "$later" +%Y%m%d%H%M.%S)" "$transcript"
-        check session-time "$(render full.json STATUSLINE_NOW="$later" STATUSLINE_SHOW_LIMITS=0)" ;;
+        check session-time "$(render full.json STATUSLINE_NOW="$later" STATUSLINE_SHOW_LIMITS=0)"
+        # Nothing in the first minute, then minutes (BL-41).
+        check session-time-young "$(for s in 59 60; do render full.json STATUSLINE_NOW=$((born + s)) STATUSLINE_SHOW_LIMITS=0 | head -1; done)" ;;
 esac
 
 # 11-14. Remote-control badge from the session registry ($CLAUDE_DIR/sessions/*.json).
@@ -680,6 +682,22 @@ check limits-narrow-word "$(render rich.json COLUMNS=62)"
 check limits-narrow-gone "$(render rich.json COLUMNS=50)"
 check limits-narrow-ru "$(render rich.json COLUMNS=62 STATUSLINE_LANG=ru)"
 
+# 59h-59l. The first screen (BL-41): no level, no limits yet. The line says when the
+# limits come, first of all blocks to go in a narrow terminal, and promises nothing to
+# an API key. After a reply without limits (an API key) the phrase is gone. A model
+# without a level that thinks keeps its mark. In a narrow terminal the word before
+# the bar goes before the cache does, and comes back when the cache's going left room.
+new_case first-screen; make_git
+jq '.context_window = {"context_window_size": 200000}' "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+check first-screen "$(render "$CASE_ROOT/payload.json")
+$(render "$CASE_ROOT/payload.json" STATUSLINE_LANG=ru)
+$(render "$CASE_ROOT/payload.json" COLUMNS=50)"
+check first-screen-api-key "$(render "$CASE_ROOT/payload.json" ANTHROPIC_API_KEY=x)"
+check first-screen-limits-off "$(render "$CASE_ROOT/payload.json" STATUSLINE_SHOW_LIMITS=0)"
+jq '.thinking.enabled = true' "$FIX/minimal.json" > "$CASE_ROOT/payload.json"
+check no-effort-thinking "$(render "$CASE_ROOT/payload.json")"
+check ctx-narrow-word "$(for c in 120 114 112 75 40 27; do render rich.json COLUMNS=$c | head -1; done)"
+
 # 41. Both word tables: every row has a key, an English and a Russian word, and the
 # keys are unique. A word added in one language only goes red here.
 words_bad=""
@@ -996,7 +1014,7 @@ fi
 
 # 10. jq missing: one explanatory line, exit 0
 new_case no-jq
-out=$(TEST_PATH=/nonexistent render full.json; echo "exit=$?")
+out=$(for os in darwin25 msys linux-gnu; do TEST_PATH=/nonexistent render full.json OSTYPE=$os; echo "exit=$?"; done)
 check no-jq "$out"
 
 total=$((pass + fail))

@@ -1,0 +1,2 @@
+[Sonnet 5] | [35m✦[0m | ctx [92m▰[0;2;32m▱▱▱▱▱[0m 10% (20K)
+myproject | git:(main)

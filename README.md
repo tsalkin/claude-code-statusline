@@ -23,7 +23,7 @@ Live, on the author's machines — macOS (Ghostty) and Windows 11 (Git Bash). Th
 Every block, with all optional modules on:
 
 ```
-[Opus 5 (1M context)] | ⚡high✦(≠xhigh) | ▰▰▰▱▱▱ 42% (165K/390K) | ◈95% →14:32 ✗tools | 5h used 80% 3h0m ⇡40% · 7d 75% 2d0h | ⏱ 1h 20m
+[Opus 5 (1M context)] | ⚡high✦(≠xhigh) | ctx ▰▰▰▱▱▱ 42% (165K/390K) | cache 95% →14:32 ✗tools | 5h used 80% 3h0m ⇡40% · 7d 75% 2d0h | ⏱ 1h 20m
 ⬆ /gsd-update | v1.2 Auth rewrite · executing · session tokens (3/7) | ⚑ #12 fix login +1 /5 | ✎ Fix the login flow | myproject | git:(main) | PR #1234 ✓ | ⑂ feature-x
 ```
 
@@ -49,19 +49,19 @@ In the terminal every block is colored (green → yellow → red as things get e
 |---|---|---|
 | `[Opus 5 (1M context)]` | `model.display_name` | Which model is answering. |
 | `📡 RC` | `~/.claude/sessions/*.json` (not the payload) | This session is currently reachable via Remote Control (claude.ai / phone). See below. |
-| `⚡high` | `effort.level` | Current reasoning effort. Green `low`/`auto`, cyan `medium`, yellow `high`, magenta `xhigh`/`max`. |
+| `⚡high` | `effort.level` | Current reasoning effort. Green `low`, cyan `medium`, yellow `high`, magenta `xhigh`/`max`. Not shown while Claude Code names no level: on the first screen, or on a model without one. |
 | `✦` | `thinking.enabled` | Extended thinking is on. |
 | `(≠xhigh)` | `effort.level` vs the level saved for the model (`modelSettings`), else `effortLevel` in the settings | You are running **below** the effort configured (for example a per-model override lowered it). Shown in red. |
 | `[Sonnet 5.5](≠opus)` | `model.id` vs `model` in the settings | The session runs on another model family than the one configured: a fallback, a stray `--model`, a `/model` you forgot. Red when it is a smaller one (haiku < sonnet < opus), yellow otherwise. `opusplan` and `default` are not checked. |
-| `▰▰▰▱▱▱ 42% (165K/390K)` | `context_window.*` | How close the conversation is to auto-compaction. Since Claude Code 2.1.336, the percentage uses the auto-compact window, like `/context`: at 100%, Claude Code compacts the conversation. With auto-compact off, it shows the share of the whole context window. Bar — filled ▰ bright, empty ▱ dim (green <50%, yellow <80%, red ≥80%). After the percentage: tokens in context / the point the percentage is measured against. That is where Claude Code compacts the conversation, or the whole window if auto-compact is off. The script divides the tokens by the percentage (165K ÷ 0.42) and rounds to the nearest 10K. Below 20%, Claude Code's whole-number percentage makes this too rough; at 100%, the tokens may already be past that point. In both cases, only the token count is shown. Older versions do not send the percentage, so the script estimates it. |
-| `◈95%` / `◈cold 175K` | `prompt_cache.*` | Warm cache and its hit ratio — or a cold cache and how many tokens the next request will re-cache. That number is the price of "continue this session vs start fresh". |
+| `ctx ▰▰▰▱▱▱ 42% (165K/390K)` | `context_window.*` | How close the conversation is to auto-compaction. Since Claude Code 2.1.336, the percentage uses the auto-compact window, like `/context`: at 100%, Claude Code compacts the conversation. With auto-compact off, it shows the share of the whole context window. Bar — filled ▰ bright, empty ▱ dim (green <50%, yellow <80%, red ≥80%). After the percentage: tokens in context / the point the percentage is measured against. That is where Claude Code compacts the conversation, or the whole window if auto-compact is off. The script divides the tokens by the percentage (165K ÷ 0.42) and rounds to the nearest 10K. Below 20%, Claude Code's whole-number percentage makes this too rough; at 100%, the tokens may already be past that point. In both cases, only the token count is shown. Older versions do not send the percentage, so the script estimates it. |
+| `cache 95%` / `cache cold 175K` | `prompt_cache.*` | Warm cache and its hit ratio — or a cold cache and how many tokens the next request will re-cache. That number is the price of "continue this session vs start fresh". |
 | `→14:32` | `prompt_cache.expires_at` | When the warm cache goes cold: step away past this time and the next request pays for the whole context again. A clock time, not a countdown — the line is not redrawn while you are away. |
 | `compact ~14:26` | `prompt_cache.ttl`, the context, the settings | Instead of `→`, for a session Claude Code compacts when idle (2.1.290+): 200K tokens or more (`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`) on a one-hour cache is compacted about six minutes before the cache would go cold, so it never does. Worked out from that rule, hence the `~`: the payload says nothing of it. `"idleCompaction": false` in the settings brings `→` back, and so does auto-compact turned off (`/config`, `DISABLE_AUTO_COMPACT`). Since 2.1.314 Claude Code compacts every session on a one-hour cache this way; before that it turned idle compaction on account by account, and the line cannot see whether it was on for yours: if on an older Claude Code your sessions are not compacted when idle, set `STATUSLINE_SHOW_IDLE_COMPACT=0`. Near a usage limit Claude Code skips the compaction, and the payload does not say that either. |
 | `✗tools` | `prompt_cache.last_miss_cause` | Why the last cache miss happened, for 15 minutes after it: `tools` (the tool list changed — an MCP server came or went), `system` (system prompt changed), `ttl` (the cache expired), `server`. `+1` = one more cause. |
-| `5h used 30% 2h10m` | `rate_limits.five_hour.*` | How much of the 5-hour limit is **used**, and the time to its reset. The word stands once, at the first window. `STATUSLINE_LIMITS=left` shows what remains instead: `H:70% 2h10m W:88%`. Absent on an account with no 5-hour limit (verified Ultra): the weekly block shows alone. |
+| `5h used 30% 2h10m` | `rate_limits.five_hour.*` | How much of the 5-hour limit is **used**, and the time to its reset. The word stands once, at the first window. `STATUSLINE_LIMITS=left` shows what remains instead: `H:70% 2h10m W:88%`. Absent on an account with no 5-hour limit (verified Ultra): the weekly block shows alone. Before a session's first reply Claude Code has no limits to give, and the line says `limits after the first reply`; with an API key they never come. |
 | `⇡40%` | `rate_limits.*` | **Pace**: you have used 40 points more of the window than the share of its time that has passed — at this rate the limit runs out before the reset. Shown from 5 points up, in red. Idea from [claude-pace](https://github.com/Astro-Han/claude-pace). |
 | `7d 12%` / `7d 75% 2d0h` | `rate_limits.seven_day.*` | How much of the 7-day limit is used; the time to its reset once it is no longer green. |
-| `⏱ 1h 20m` | transcript file age | How long this session has been running. |
+| `⏱ 1h 20m` | transcript file age | How long this session has been running, from the first minute. |
 
 **Remote-control badge.** A green `📡 RC` right after the model means this session is currently reachable via Remote Control (claude.ai or the phone app). The status-line payload has no remote-control field, so the script looks for this session's `session_id` in Claude Code's session registry, `~/.claude/sessions/*.json` (or `$CLAUDE_CONFIG_DIR/sessions` if you set that variable), and shows the badge when that record has a non-empty `bridgeSessionId`. That field is **undocumented**: a future Claude Code version may rename or drop it, and then the badge simply stays silent — nothing breaks. Switching Remote Control on and off was checked live on Claude Code 2.1.278 (22.09.2026): the badge goes out on disconnect and comes back on reconnect. To hide the badge, set `STATUSLINE_SHOW_RC=0`.
 
@@ -83,7 +83,7 @@ The optional modules render **only** when their files exist (GSD) or a command i
 
 ### Narrow terminals
 
-Claude Code tells the script the terminal width (`$COLUMNS`). When a line does not fit, blocks are dropped, least important first, until it does: line 1 loses the session time, then the cache, the model, the effort, the RC badge, the word `used`, the limits; line 2 loses the last turn, the GSD update notice, the worktree, the GSD state, the tasks, the project, the session name, the PR. The context bar and the branch stay. A dropped block comes back if a later drop left room for it. A GSD state too long for the line is not dropped whole: it is cut with `…` to the room left, when that is at least 16 columns, and less important blocks (the last turn, the worktree) give way to it. `STATUSLINE_FIT=0` switches this off.
+Claude Code tells the script the terminal width (`$COLUMNS`). When a line does not fit, blocks are dropped, least important first, until it does: line 1 loses the session time, then the word `ctx`, the cache, the model, the effort, the RC badge, the word `used`, the limits; line 2 loses the last turn, the GSD update notice, the worktree, the GSD state, the tasks, the project, the session name, the PR. The context bar and the branch stay. A dropped block comes back if a later drop left room for it. A GSD state too long for the line is not dropped whole: it is cut with `…` to the room left, when that is at least 16 columns, and less important blocks (the last turn, the worktree) give way to it. `STATUSLINE_FIT=0` switches this off.
 
 ### Subagent rows
 
@@ -107,7 +107,7 @@ Claude Code's agent panel shows a row per running subagent. `subagent-statusline
 
 On Claude Code 2.1.331 or later the install also brings the [pace-band](#companion-pace-pace-band) mod (`/pace`), switched on. It is optional: `/plugin disable pace-band@tsalkin` turns it off, `/plugin uninstall pace-band@tsalkin` removes it, and later updates of the line won't bring it back. If you already have the line, its next update on Claude Code 2.1.331 or later adds pace-band, switched on. An older Claude Code installs the line alone. [report-check](#companion-report-check) is never installed this way: it changes what Claude reads in agents' reports, so it comes only when you install it by name.
 
-On Claude Code 2.1.332 or later, in a terminal, the line shows up with no setup: while pace-band is on and your settings name no `statusLine` command, the mod draws the installed line itself. That line leaves out the blocks a mod gets no data for: the prompt cache (`◈`, its expiry and the cause of a miss), the session name, the PR and the extended-thinking mark `✦`. For the full line, or on an older Claude Code, run `/pace-statusline:setup`. Once `statusLine` is set, pace-band steps aside: one line, never two.
+On Claude Code 2.1.332 or later, in a terminal, the line shows up with no setup: while pace-band is on and your settings name no `statusLine` command, the mod draws the installed line itself. That line leaves out the blocks a mod gets no data for: the prompt cache (`cache`, its expiry and the cause of a miss), the session name, the PR and the extended-thinking mark `✦`. For the full line, or on an older Claude Code, run `/pace-statusline:setup`. Once `statusLine` is set, pace-band steps aside: one line, never two.
 
 A plugin cannot write `statusLine` itself — Claude Code takes it only from your own settings. The `setup` command does it for you: it shows what it will change, asks, backs up `settings.json`, and writes `statusLine` (and, if you want them, the subagent rows). The commands point at a small launcher in the plugin's data directory, which finds the installed version on every run, so plugin updates need no second setup. `/pace-statusline:setup remove` takes it out again.
 
@@ -145,7 +145,7 @@ For an idle session (waiting on background agents, remote control) add `"refresh
 | Tool | Needed for |
 |---|---|
 | `bash` (3.2+) | everything |
-| `jq` | everything — without it the line prints `jq not found` and nothing else |
+| `jq` | everything — without it the line prints `jq not found` with the command that installs it, and nothing else |
 | `git` | branch block (skipped silently if missing) |
 | `python3` | reset countdowns and pace, effort check, GSD bridge |
 
@@ -173,7 +173,7 @@ See [`examples/config.sh`](examples/config.sh) for every setting with its defaul
 | `STATUSLINE_SHOW_EFFORT_CHECK` | `(≠level)` |
 | `STATUSLINE_SHOW_MODEL_CHECK` | `(≠model)`, on the line and in the subagent rows |
 | `STATUSLINE_SHOW_CONTEXT` | context bar |
-| `STATUSLINE_SHOW_CACHE` | `◈` prompt cache |
+| `STATUSLINE_SHOW_CACHE` | `cache 95%` prompt cache |
 | `STATUSLINE_SHOW_LIMITS` | `5h` / `7d` |
 | `STATUSLINE_SHOW_TIME` | `⏱` |
 | `STATUSLINE_SHOW_GSD` | all GSD blocks |
@@ -195,10 +195,10 @@ See [`examples/config.sh`](examples/config.sh) for every setting with its defaul
 
 ### Language
 
-The line's own words — `5h`/`7d`, `used`, the units of time, `cold` and the cause of a cache miss, `inh` in subagent rows — come in English or Russian. `STATUSLINE_LANG=auto` (the default) takes the kit's language when the [pace-band](experiments/statusline-band/) mod sets one (`/pace en`, `/pace ru`, or `/config` → `pace-band.language`), so one switch changes the line and `/pace` together without touching Claude Code's own language; otherwise it follows Claude Code's `language` setting (`/config` → Language). Both are read from `~/.claude/settings.json`: Russian when it names Russian (`Russian`, `ru`, `ru-RU`), English otherwise. `en` or `ru` pins the line alone. Models, branches, session names and task text are shown as they come.
+The line's own words — `ctx`, `cache`, `5h`/`7d`, `used`, the units of time, `cold` and the cause of a cache miss, `inh` in subagent rows — come in English or Russian. `STATUSLINE_LANG=auto` (the default) takes the kit's language when the [pace-band](experiments/statusline-band/) mod sets one (`/pace en`, `/pace ru`, or `/config` → `pace-band.language`), so one switch changes the line and `/pace` together without touching Claude Code's own language; otherwise it follows Claude Code's `language` setting (`/config` → Language). Both are read from `~/.claude/settings.json`: Russian when it names Russian (`Russian`, `ru`, `ru-RU`), English otherwise. `en` or `ru` pins the line alone. Models, branches, session names and task text are shown as they come.
 
 ```
-[Opus 5.5] | ⚡high | ▰▰▱▱▱▱ 30% (60K/200K) | ◈91% →14:43 ✗инстр+1 | 5ч расход 80% 3ч0м ⇡40% · 7д 75% 2д0ч | ⏱ 0м
+[Opus 5.5] | ⚡high | контекст ▰▰▱▱▱▱ 30% (60K/200K) | кеш 91% →14:43 ✗инстр+1 | 5ч расход 80% 3ч0м ⇡40% · 7д 75% 2д0ч | ⏱ 5м
 ```
 
 ### Thresholds

@@ -1,0 +1,6 @@
+[Sonnet 5] | ctx [92m[0;2;32m▱▱▱▱▱▱[0m 0% (0) | [2mlimits after the first reply[0m
+myproject | git:(main)
+[Sonnet 5] | контекст [92m[0;2;32m▱▱▱▱▱▱[0m 0% (0) | [2mлимиты после первого ответа[0m
+myproject | git:(main)
+[Sonnet 5] | ctx [92m[0;2;32m▱▱▱▱▱▱[0m 0% (0)
+myproject | git:(main)

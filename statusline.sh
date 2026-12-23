@@ -16,7 +16,16 @@
 # SPDX-License-Identifier: MIT
 
 if ! command -v jq >/dev/null 2>&1; then
-    printf '%s\n' "[statusline] jq not found - install jq"
+    # With the command for this system: a first run is where jq is missing.
+    case "$OSTYPE" in
+        darwin*)      jq_how="brew install jq" ;;
+        msys*|cygwin*) jq_how="winget install jqlang.jq" ;;
+        *)  jq_how="https://jqlang.org/download"
+            for how in "apt-get|sudo apt install jq" "dnf|sudo dnf install jq" "pacman|sudo pacman -S jq" "apk|sudo apk add jq"; do
+                command -v "${how%%|*}" >/dev/null 2>&1 && { jq_how="${how#*|}"; break; }
+            done ;;
+    esac
+    printf '%s\n' "[statusline] jq not found - install it: $jq_how"
     exit 0
 fi
 
@@ -159,6 +168,9 @@ WEEK|W:|Н:
 FIVE|5h|5ч
 SEVEN|7d|7д
 USED|used|расход
+LATER|limits after the first reply|лимиты после первого ответа
+CTX|ctx|контекст
+CACHE|cache|кеш
 COLD|cold|остыл
 COMPACT|compact|сжатие
 TOOLS|tools|инстр
@@ -190,7 +202,7 @@ context_in=\(.context_window.total_input_tokens // "")
 cc_version=\(.version // "")
 transcript=\(.transcript_path // "")
 session_id=\(.session_id // "")
-effort=\(.effort.level // "auto")
+effort=\(.effort.level // "")
 thinking=\(.thinking.enabled // false)
 cache_warm=\(.prompt_cache.warm // false)
 cache_hit=\(.prompt_cache.hit_ratio // "")
@@ -212,7 +224,7 @@ pr_state=\(.pr.review_state // "")
 pr_kind=\(.pr.kind // "")"' 2>/dev/null)"
 # Input that is not JSON at all leaves everything unset: same defaults as above.
 : "${used_pct:=0}" "${context_size:=200000}"
-: "${effort:=auto}" "${thinking:=false}" "${cache_warm:=false}"
+: "${effort:=}" "${thinking:=false}" "${cache_warm:=false}"
 
 # === Git branch + project ===================================================
 cd "$current_dir" 2>/dev/null || cd "$project_dir" 2>/dev/null
@@ -224,7 +236,8 @@ fi
 project=$(basename "$current_dir")
 
 # === Session time (from transcript file birth) ==============================
-session_time="0${W_M}"
+# Nothing in the first minute: "0m" says nothing.
+session_time=""
 if [ -n "$transcript" ] && [ -f "$transcript" ]; then
     # Birth time, not modification time: the transcript is appended after every
     # message, so its mtime is always "just now". GNU stat prints 0 or "-" when the
@@ -241,7 +254,7 @@ if [ -n "$transcript" ] && [ -f "$transcript" ]; then
         mins=$(( elapsed / 60 ))
         if [ $mins -ge 60 ]; then
             session_time="$((mins / 60))${W_H} $((mins % 60))${W_M}"
-        else
+        elif [ $mins -ge 1 ]; then
             session_time="${mins}${W_M}"
         fi
     fi
@@ -540,7 +553,7 @@ build_limits() {  # $1=five_used% $2=week_used% $3=five_reset $4=week_reset
     echo "${h}\033[0m${sep}${w}\033[0m"
 }
 
-limits_part=""
+limits_part="" limits_later=""
 if [ "$STATUSLINE_SHOW_LIMITS" = "1" ]; then
     # rate_limits from the payload (Claude Code 2.1.80+): no stored login, no network
     fresh_week
@@ -548,6 +561,11 @@ if [ "$STATUSLINE_SHOW_LIMITS" = "1" ]; then
         limits_part=$(build_limits "$rl_five_used" "${rl_week_used:-0}" "$rl_five_reset" "$rl_week_reset")
     elif [ -n "$rl_week_used" ]; then
         limits_part=$(build_limits "" "$rl_week_used" "" "$rl_week_reset")
+    # Claude Code has the limits only after a session's first reply, and only for a
+    # subscription: an empty context says there was none yet. An API key or a cloud
+    # provider named in the environment will never bring them, so nothing is promised.
+    elif [ "$context_tokens" = "0" ] && [ -z "${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}${CLAUDE_CODE_USE_FOUNDRY:-}" ]; then
+        limits_later="\033[2m${W_LATER}\033[0m"
     fi
 fi
 
@@ -764,7 +782,10 @@ case "$effort" in
     xhigh|max) eff_color="\033[35m" ;;   # magenta — expensive, stands out
     *)         eff_color="\033[0m"  ;;
 esac
-effort_part="${eff_color}⚡${effort}\033[0m"
+# No level in the payload (the first screen, a model without one): no block. It used
+# to read "auto", as if a mode had been chosen.
+effort_part=""
+[ -n "$effort" ] && effort_part="${eff_color}⚡${effort}\033[0m"
 [ "$thinking" = "true" ] && effort_part="${effort_part}\033[35m✦\033[0m"
 [ -n "$effort_mismatch" ] && effort_part="${effort_part}${effort_mismatch}"
 
@@ -777,7 +798,7 @@ if [ "$STATUSLINE_SHOW_CACHE" = "1" ] && [ -n "$cache_hit" ]; then
     if [ -n "$hit_int" ]; then
         if [ "$cache_warm" = "true" ]; then
             [ "$hit_int" -ge "$STATUSLINE_CACHE_GOOD" ] 2>/dev/null && c_color="\033[32m" || c_color="\033[33m"
-            cache_part="${c_color}◈${hit_int}%\033[0m"
+            cache_part="${c_color}${W_CACHE} ${hit_int}%\033[0m"
             # When the warm cache goes cold: step away past this and the next request
             # pays for the whole context again. A clock time, not a countdown — the line
             # is not redrawn while you are away, and a countdown would freeze.
@@ -814,7 +835,7 @@ if [ "$STATUSLINE_SHOW_CACHE" = "1" ] && [ -n "$cache_hit" ]; then
             if [ -n "$cache_cold_tokens" ] && [ "$cache_cold_tokens" -ge 1000 ] 2>/dev/null; then
                 cold_display=" $((cache_cold_tokens / 1000))K"
             fi
-            cache_part="\033[31m◈${W_COLD}${cold_display}\033[0m"
+            cache_part="\033[31m${W_CACHE} ${W_COLD}${cold_display}\033[0m"
         fi
         # Why the last miss happened, while it is recent: a tool list that changed (an MCP
         # server came or went), a system prompt that changed, an expired TTL.
@@ -965,13 +986,16 @@ add2() { [ -n "$1" ] && line2_parts+=("$1") && line2_ranks+=("$2"); }
 [ "$STATUSLINE_SHOW_MODEL" = "1" ] && [ -n "$model_name" ] && add1 "[${model_name}]${model_mismatch}" 5
 add1 "$rc_part" 3
 [ "$STATUSLINE_SHOW_EFFORT" = "1" ] && add1 "$effort_part" 4
-[ "$STATUSLINE_SHOW_CONTEXT" = "1" ] && add1 "${bar} ${used_int}% (${context_display})" 0
+# The word before the bar goes once the session time was not enough (rank 7).
+ctx_at=-1; ctx_cut=-1; ctx_short="${bar} ${used_int}% (${context_display})"; ctx_long="${W_CTX} ${ctx_short}"
+[ "$STATUSLINE_SHOW_CONTEXT" = "1" ] && ctx_at=${#line1_parts[@]} && add1 "$ctx_long" 0
 add1 "$cache_part" 6
 # In a terminal too narrow for the limits they first give up the word "used", then go.
 limits_at=-1; limits_short="${limits_part/ $W_USED / }"
 [ "$limits_short" != "$limits_part" ] && limits_at=${#line1_parts[@]}
 add1 "$limits_part" 1
-[ "$STATUSLINE_SHOW_TIME" = "1" ] && add1 "⏱ ${session_time}" 7
+add1 "$limits_later" 8
+[ "$STATUSLINE_SHOW_TIME" = "1" ] && [ -n "$session_time" ] && add1 "⏱ ${session_time}" 7
 
 add2 "$gsd_update" 8
 # The GSD block may be cut rather than dropped when the line is too narrow: fit
@@ -1026,11 +1050,16 @@ fit() {
         done
         total=$(( total + (kept - 1) * 3 ))   # " | " between blocks
         [ "$total" -le "$fit_width" ] && break
-        [ "$kept" -le 1 ] && break
         top=0; drop=-1
         for ((i=0; i<n; i++)); do
             [ "${keep[$i]}" = 1 ] && [ "${ranks[$i]}" -gt "$top" ] && top=${ranks[$i]} && drop=$i
         done
+        if [ "$1" = "1" ] && [ "$ctx_at" -ge 0 ] && [ "$top" -lt 7 ]; then
+            parts[$ctx_at]="$ctx_short"
+            cols_of "$ctx_short"; widths[$ctx_at]=$cols; ctx_cut=$ctx_at; ctx_at=-1
+            continue
+        fi
+        [ "$kept" -le 1 ] && break
         [ "$drop" -lt 0 ] && break
         if [ "$1" = "1" ] && [ "$drop" -eq "$limits_at" ]; then
             parts[$drop]="$limits_short"; limits_at=-1
@@ -1046,6 +1075,13 @@ fit() {
                 keep[$i]=1; total=$(( total + 3 + widths[i] ))
             fi
         done
+        # The word before the bar comes back too, if the blocks dropped left it room.
+        if [ "$1" = "1" ] && [ "$ctx_cut" -ge 0 ]; then
+            cols_of "$ctx_long"
+            if [ $(( total + cols - widths[ctx_cut] )) -le "$fit_width" ]; then
+                total=$(( total + cols - widths[ctx_cut] )); parts[$ctx_cut]="$ctx_long"
+            fi
+        fi
         i=$shrink2_at
         if [ "$1" = "2" ] && [ "$i" -ge 0 ] && [ "$i" -lt "$n" ] && [ "${keep[$i]}" = 0 ]; then
             # Less important blocks (higher rank) give up their room to it, highest
