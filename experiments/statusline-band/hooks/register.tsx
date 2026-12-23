@@ -1983,8 +1983,10 @@ export const register: Register = (on, options) => {
     else if (parts.length > 0) parts.push('/pace')
     // The price of the message being typed comes first; a turn under way has paid it.
     // What stands before it in the row: the mode's pill, the engine's line, another mod's word.
-    const pill = e.props.hint.startsWith('?') ? 0 : HINT_PILL
-    const before = [e.props.hint, e.props.tail ?? ''].filter(s => s !== '').reduce((n, s) => n + widthOf(s) + HINT_SEP, pill)
+    // A line not handed counts as empty: a throw here would take every word of the hint down.
+    const line = e.props.hint ?? ''
+    const pill = line.startsWith('?') ? 0 : HINT_PILL
+    const before = [line, e.props.tail ?? ''].filter(s => s !== '').reduce((n, s) => n + widthOf(s) + HINT_SEP, pill)
     const room = rowColumns - HINT_EDGE - before
     const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w, room)
     if (cold !== undefined) {
