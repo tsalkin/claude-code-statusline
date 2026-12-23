@@ -20,6 +20,7 @@ import re
 import sys
 
 OPEN_W = re.compile(r"""open\(\s*([^,()]+?)\s*,\s*['"][wa]""")
+HELPER = re.compile(r"""^[ \t]*def (\w+)\(\s*(\w+)[^)]*\)[^:\n]*:(.*(?:\n(?:[ \t]+.*|[ \t]*(?=\n)))*)""", re.M)
 WRITE_TEXT = re.compile(r"""([\w.]+\([^()]*\)|[\w.\[\]"'/-]+)\.write_text\(""")
 
 
@@ -32,6 +33,13 @@ def targets(command):
         values = set(re.findall(rf"""(?<![\w.]){name}\s*=\s*(?:Path\()?(['"][^'"\n]+['"])""", command))
         if len(values) > 1:
             out = (out - {name}) | values
+    # A helper that writes its first parameter: its calls name the files (24.12: `def rw(p, f): … open(p,"w")`,
+    # then rw("a"), rw("b") — two of the session's own scripts went past the guard as one file).
+    for name, param, body in HELPER.findall(command):
+        if param in {t.strip() for t in OPEN_W.findall(body) + WRITE_TEXT.findall(body)}:
+            calls = set(re.findall(rf"""(?<!def )(?<![\w.]){name}\(\s*([^,()]+?)\s*,""", command))
+            if calls:
+                out = (out - {param}) | calls
     return out
 
 
@@ -56,6 +64,9 @@ CASES = [
     ("git status --short", False),
     ('python3 - <<\'E\'\np="a.md"; s=open(p).read()\nopen(p,"w").write(s)\np="b.md"; s=open(p).read()\nopen(p,"w").write(s)\nE', True),
     ('python3 - <<\'E\'\np="a.md"\nopen(p,"w").write(s)\nopen(p,"a").write(t)\nE', False),
+    ('cat > r.py <<\'E\'\ndef rw(p,f):\n    s=open(p).read()\n    open(p,"w").write(f(s))\nrw("a.md",x)\nrw("b.md",y)\nE\npython3 r.py', True),
+    ('python3 - <<\'E\'\ndef sub(p,a,b):\n    s=open(p).read(); open(p,"w").write(s.replace(a,b))\nsub("a.md",1,2)\nsub("b.md",1,2)\nE', True),
+    ('python3 - <<\'E\'\ndef sub(p,a,b):\n    open(p,"w").write(a)\nsub("a.md",1,2)\nsub("a.md",3,4)\nE', False),
     ('python3 - <<\'EOF\'\nfor f in files: open(f,"w").write(x)\nEOF', False),
 ]
 

@@ -8,6 +8,8 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **The words.** Redaktsiya answered all four letters. On the line only the `jq` message changed. The `/pace line` phrases have one form («сколько», «когда», «почему»). One error of meaning was hers to find: the README said «the context is 30 % full», and the figure is the way to compaction. Put in from her tables by a script, so the no-break spaces are hers.
 
+**CANI, on the way.** (1) Redaktsiya's knock had no receipt: the turn ended on a background run, the stop guard gave it back. The receipt is now the first call of such a turn (`CLAUDE.local.md`). (2) `scripts/multi-write-guard.py` let through two of our own scripts that wrote 3 and 7 files by a helper (`def rw(p, f)`): it now counts the files in the helper's calls; the old guard is silent on both, the new one denies. (3) A time ahead in the handoff again, caught by `future-time.py` before the commit. Hub letter `cani-24-12-slova-vneseny`.
+
 **Two additions of ours at her hints:** a line under the README's example about the first screen (her sentence in Russian; in English, the sentence she gave for the table), and the last turn's row («what it added to the context and to 5-hour usage», after her `legend.turn`).
 
 **Checked.** Gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `validate --strict`). `/pace line` seen live at 80 columns: the long phrases wrap whole. The phrases for a cache miss and the last turn were not on that screen. In a probe without user settings the line speaks Russian and the mod English: the script reads `~/.claude/settings.json` itself, the mod is not given it. Not so in a usual session.
