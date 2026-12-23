@@ -17,6 +17,8 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **Not checked by anyone:** whether claude.ai's own usage page foretells the day the limit ends (two people say so), whether the live `/usage` gives agents in percent of the week, the prices of the work.
 
+**The owner, «3481 А»:** the plan is taken — BL-44 (January), BL-45 (February–March), BL-46 (March–April), BL-47 (the check of 15.03). Publications and entries in lists are not part of it: asked apart.
+
 **Was Opus enough:** yes for this digest. It argued against its own three functions and named what would overturn the plan.
 
 ## 2026-12-24 — CANI: the owner's word cited without the option's text; `scripts/cited-decisions.py`; Sl-I4's prompt
