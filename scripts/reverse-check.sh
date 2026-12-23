@@ -25,7 +25,7 @@
 #
 # Exit: 0 the mutation was caught (some test failed); 1 nothing failed (the
 # tests do not see this break: they or the mutation are wrong); 2 refused
-# (tree not clean, no mutation file); 3 the restore did not leave a clean tree.
+# (tree not clean, no mutation file, the test command did not run); 3 the restore did not leave a clean tree.
 #
 # SPDX-License-Identifier: MIT
 
@@ -55,12 +55,20 @@ git --no-pager diff --stat
 echo "== tests: $*"
 "$@" > "$log" 2>&1
 code=$?
-grep -E '^\(fail\)|[0-9]+ (pass|fail)$|[0-9]+/[0-9]+ passed' "$log" | head -40
+# The names of the red cases: `(fail)` of plugin test, `FAIL` of tests/run.sh.
+grep -E '^\(fail\)|^FAIL |[0-9]+ (pass|fail)$|[0-9]+/[0-9]+ passed' "$log" | head -40
 # Red in the output counts even when the command exits 0: a test command piped into a
 # filter exits with the filter's status (02.12: `… | grep` gave "NOT caught" over 4 red).
 red=$(awk '/^\(fail\)/ || /^ *[1-9][0-9]* fail$/ {n++}
            match($0, /[0-9]+\/[0-9]+ passed/) {split(substr($0, RSTART, RLENGTH), a, /[\/ ]/); if (a[1] != a[2]) n++}
            END {print n + 0}' "$log")
+
+# A command that failed and names no red case may have died of something else (a
+# missing file, a refusal): its last lines, so the verdict can be read (CANI 24.12).
+if [ $code -ne 0 ] && ! grep -qE '^\(fail\)|^FAIL ' "$log"; then
+    echo "-- no red case named; the last lines of the output:"
+    tail -5 "$log"
+fi
 
 echo "== restore"
 git checkout -q -- . && git clean -q -fd
@@ -72,6 +80,10 @@ fi
 echo "tree clean at $(git rev-parse --short HEAD)"
 rm -f "$log"
 
+if [ $code -eq 126 ] || [ $code -eq 127 ]; then
+    echo "reverse-check: the test command did not run (exit $code): nothing is proved" >&2
+    exit 2
+fi
 if [ $code -ne 0 ]; then
     echo "reverse-check: caught — the tests went red under the mutation (exit $code)"
     exit 0
