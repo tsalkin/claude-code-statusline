@@ -2,6 +2,27 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
+## 2026-12-23 — the week's fact against the forecast; the limit's weights on a third week; Claude Code 2.1.357
+
+**Claude Code 2.1.357** (npm `latest`; `stable` 2.1.352; notes: «Bug fixes and reliability improvements»). Gate `version-gate.sh 2.1.357 2.1.356` green (line 117, statusline-band 502, report-check 11, both binaries); mod API: 0 changed declaration lines. Environment variables, beta headers and model names in the binaries: the same sets; every name that looked new was looked up in both files, none is new. Nothing newer than 22.12 on claude.com/changelog and in the platform notes. Read again for the fleet: the breaking changes of 5.6 (400 on edited earlier turns, `schema_enforcement_failed`, thinking always on in Sonnet 5.6) went out in the hub's letters of 22.12; the experimental advisor of Claude Code turns off on 05.01.2027, and no fleet project uses it (`fleet-grep.sh`: only the SDK's own `types.py` in tsalkin-ai and transcripts). Nothing urgent, no letter about the version.
+
+**BL-39, the first edge: the forecast held.** 22.12 15:12 at 90 % pace-band 0.27.4 said 96 % at the reset (92–102); the code before it «may run out», 23.12 ~09:00. Fact: 95 % at the last reading, 23.12 10:08; $3.3 more by the archive before the reset at 12:00, under 0.1 of a point. No reset key was used in this week. The second edge is 04.01 08:00.
+
+**The weights of the weekly limit** (`docs/research/sl-i1/weights.py`, new: every closed week in the store, a dollar inside the offer counts by half; reads only, 1 s). Weights in use 14.1 / 7.6 / 271.7 ($ a point: non-Fable / Fable / cache read):
+
+| Week reset | mean miss, own offset | mean miss, no offset | foretold at the last sighting / read |
+|---|---|---|---|
+| 09.12 | 0.46 | 0.56 | 194.1 / 193 |
+| 16.12 | 1.22 | 1.54 | 192.5 / 191 |
+| 23.12 | 0.70 | 2.06 | 100.4 / 95 |
+
+- They stay. A new fit on all three weeks gives 13.4 / 7.5 and a cache-read price below zero: the data cannot pin that one, so a fit is no reason to change the instrument. Pairs of weeks give 11.9–19.8 for non-Fable.
+- G2 (named beforehand: at most 2 points mean on this week) passes with the week's own offset and sits on the edge without it (2.06): the weights ran about 5 % high this week.
+- This week says nothing on Fable: $19 of it.
+- The offer does count by half: 27.9 list dollars a point before 22.12 03:00, 53.4 inside. 5.6 models were 95 % of the dollars inside, so a 5.6 dollar weighs about as much as a 5.5 one (26.7 against 27.9, on 9 points only).
+
+**Not done:** G1 against the 72-hour forecast and the range's cover on this week: `replay.ts` and `methods.py` know no offer, and the week's last 33 hours are inside it.
+
 ## 2026-12-23 — Claude Code 2.1.356: gate green, nothing to change, no letter to the hub
 
 - The owner asked what is new, what it means here, and what is urgent for the fleet. The only new version is 2.1.356 (npm `latest`; `stable` is 2.1.352); its notes say only «Bug fixes and reliability improvements». Everything up to 2.1.355 is reviewed here and by the hub (`claude-code-watch.md:9`).

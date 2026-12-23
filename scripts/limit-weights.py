@@ -15,7 +15,10 @@ owner's weekly gauge, weeks reset 09.12 and 16.12, gauge points up to 15.12 00:5
 151 094 priced responses; API prices of 03.11 (Opus 5.5 4/20, cache read 0.20, cache write 1 h 8).
 Residual: one price for all — 4.2 points mean, 9.3 worst; these three — 0.5 and 2.0; on a week the fit
 did not see — 1.0–1.4 (Sl-I3, `docs/research/2026-12-15_week-forecast-method_SYNTHESIS.md`, section 5).
-Good until the checks on the weeks reset 23.12 and 30.12, or until Anthropic changes prices or limits.
+Checked 23.12 on the week reset that day (`docs/research/sl-i1/weights.py`): kept, 0.7 points mean with the
+week's own offset, 2.1 without it; at the week's end 100.4 foretold, 95 read. Good until the check on the week
+reset 30.12, or until Anthropic changes prices or limits. Inside the offer of 22.12 03:00 - 04.01 08:00 GMT+8
+use counts by half: halve the points.
 
     scripts/limit-weights.py --self-test   three real responses, and one price for all gives other numbers
 
