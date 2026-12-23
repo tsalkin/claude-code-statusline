@@ -67,7 +67,7 @@ describe('every sign of the line has a phrase', () => {
 const LINE = '[Opus 5.5] | 5h used 30% 2h10m · 7d 12%\nwork | git:(main)'
 const ROW = { text: LINE, isManaged: false, isWorking: false, maxRows: 5, columns: 160 }
 
-function engine(on: On, stored: Record<string, unknown> = {}, lang?: string) {
+function engine(on: On, stored: Record<string, unknown> = {}, lang?: string, rateLimits: unknown[] = []) {
   const kept: string[] = []
   const store = new Map(Object.entries(stored))
   mock.clock(on, { now: NOW })
@@ -82,7 +82,7 @@ function engine(on: On, stored: Record<string, unknown> = {}, lang?: string) {
   on('session.id', () => ({ value: 'a1b2c3d4-0000-4000-8000-000000000001' }))
   on('session.version', () => ({ value: { version: '2.1.357', base: '2.1.357', builtAt: '2026-12-23T00:00:00Z' } }))
   on('session.cwd', () => ({ value: '/home/me/work' }))
-  on('session.usage', () => ({ value: { context: { window: 200_000, percent: 10 }, rateLimits: [], startedAt: NOW } }))
+  on('session.usage', () => ({ value: { context: { window: 200_000, percent: 10 }, rateLimits: rateLimits as never[], startedAt: NOW } }))
   on('session.measure', (_$, e) => ({ changed: e.changed }))
   on('session.start', () => ({ cwd: '/home/me/work' }))
   on('config.list', () => ({ value: [] }))
@@ -139,8 +139,19 @@ describe('the first session after the install', () => {
     await start($)
     expect(kept).toContain('pace:hello')
     expect(await mount($, 'PromptHint', HINT)).toBe(WORDS.en.hintFirst)
+    // No line on the screen yet: nothing explained, the hint stays.
+    expect((await run($, 'line')).text).toBe(WORDS.en.legendNone)
+    expect(await mount($, 'PromptHint', HINT)).toBe(WORDS.en.hintFirst)
+    await mount($, 'StatusLine', ROW)
     await run($, 'line')
     expect(await mount($, 'PromptHint', HINT)).toBe('engine')
+  })
+
+  test('a limit ahead of its pace: the hint comes before the figures, /pace line first', async ($, on) => {
+    engine(on, {}, undefined, [{ kind: 'seven_day', percentUsed: 60, resetsAt: new Date(NOW + 84 * HOUR).toISOString() }])
+    await start($)
+    const hint = await mount($, 'PromptHint', HINT)
+    expect(hint).toMatch(/^\/pace line .* · 7d /)
   })
 
   const five = { kind: 'five_hour', used: 5, resetsAt: NOW - HOUR, points: [] }

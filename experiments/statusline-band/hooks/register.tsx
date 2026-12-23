@@ -1513,9 +1513,15 @@ export const register: Register = (on, options) => {
     const columns = e.presentation.columns ?? 100
     // /pace credits …: the API credits, a command of its own (credits.ts).
     const words = arg.split(/\s+/)
+    // /pace line: an answer in the transcript, the pane left as it is. No line on
+    // the screen yet: nothing was explained, the first session's hint stays.
+    if (arg === 'line') {
+      const w = await wordsFor($, options.language)
+      const text = await legendText($, w)
+      if (text !== w.legendNone) isFirst = false
+      return { text }
+    }
     isFirst = false
-    // /pace line: an answer in the transcript, the pane left as it is.
-    if (arg === 'line') return { text: await legendText($, await wordsFor($, options.language)) }
     if (words[0] === 'credits') {
       const text = await creditsCommand($, words.slice(1), await wordsFor($, options.language))
       if (!(await read($, paneOpen))) await openPane($, columns)
@@ -1944,7 +1950,8 @@ export const register: Register = (on, options) => {
     const parts = forecasts(await read($, limits), t, await read($, previous), await read($, weeksKept))
       .map(f => hintOf(f, t, w))
       .filter((p): p is string => p !== undefined)
-    if (isFirst) parts.push(w.hintFirst)
+    // A narrow terminal cuts the tail: a newcomer's word goes ahead of the figures.
+    if (isFirst) parts.unshift(w.hintFirst)
     else if (parts.length > 0) parts.push('/pace')
     // The price of the message being typed comes first; a turn under way has paid it.
     const cold = e.props.isWorking ? undefined : coldHint(await read($, mainCache), t, await read($, paceK), weightAt(t), w)

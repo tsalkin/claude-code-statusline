@@ -310,7 +310,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} may run out ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · ~${atReset}% at reset`),
     hintCold: (tokens, ofWeek) => `cache cold: next message re-caches ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek}% of the week`}, /clear costs less`,
-    hintFirst: '/pace shows your limits, /pace line explains the status line',
+    hintFirst: '/pace line explains the status line, /pace shows your limits',
     legend: {
       model: 'the model that answers',
       modelCheck: 'the settings name a model of another family',
@@ -479,7 +479,7 @@ export const WORDS: Readonly<Record<Lang, Words>> = {
     hintOutMaybe: (window, at) => `${window} может кончиться ${at}`,
     hintAhead: (window, pct, atReset) => (atReset === undefined ? `${window} ⇡${pct}` : `${window} ⇡${pct} · к сбросу ~${atReset} %`),
     hintCold: (tokens, ofWeek) => `кеш остыл: ответ запишет заново ${tokens}${ofWeek === undefined ? '' : ` ≈ ${ofWeek} % недели`}, /clear дешевле`,
-    hintFirst: '/pace — лимиты, /pace line — что значат знаки строки',
+    hintFirst: '/pace line — что значат знаки строки, /pace — лимиты',
     legend: {
       model: 'какая модель отвечает',
       modelCheck: 'в настройках задана модель другого семейства',
