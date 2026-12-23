@@ -2,9 +2,9 @@
 
 Engineering log: what changed, why, and what bit us. Newest first.
 
-## 2026-12-24 — BL-42: `/pace line`, the status line sign by sign (branch `bl42-pace-line`, `4ae1cf7`; not in `main`)
+## 2026-12-24 — BL-42: `/pace line`, the status line sign by sign (branch `bl42-pace-line`, `b9f5761`; not in `main`)
 
-**What.** pace-band 0.29.0. `/pace line` answers in the transcript: each sign of the line on screen and a phrase, in the mod's language, no model request. In the first session after an install the hint under the prompt reads «/pace shows your limits, /pace line explains the status line», until either is run; whoever had the mod before (a limit window in the store) never sees it. Both READMEs, the mod's README and the last step of `setup` name the command.
+**What.** pace-band 0.29.0. `/pace line` answers in the transcript: each sign of the line on screen and a phrase, in the mod's language, no model request. In the first session after an install the hint under the prompt reads «/pace line explains the status line, /pace shows your limits», until the line is explained or `/pace` opened; whoever had the mod before (a limit window in the store) never sees it. Both READMEs, the mod's README and the last step of `setup` name the command.
 
 **Choices.**
 - *The row's text is the source, not the script.* A `--explain` in `statusline.sh` would explain the blocks that could be there; the text gives the ones the person sees, after the fit to the width, whoever ran the script (a `statusLine` command or the mod). Another tool's line: said so, nothing guessed.
@@ -12,7 +12,15 @@ Engineering log: what changed, why, and what bit us. Newest first.
 
 **What bit.** `7d 65%` with no countdown before it: the window's name read as the time to reset («7d»). The parity test found it on its first run.
 
-**Checked.** On `4ae1cf7`: line 132/132, mod 525/525 on 2.1.357, `words-check`; four breaks caught. Live on 2.1.357 at 80 columns: the command. Not checked: the hint live, the full gate (the second binary, `tsc`). The words are Redaktsiya's (letter `pace-line-frazy`).
+**Checked.** On `4ae1cf7`: line 132/132, mod 525/525 on 2.1.357, `words-check`; four breaks caught. Live on 2.1.357 at 80 columns: the command. The words are Redaktsiya's (letter `pace-line-frazy`).
+
+**The hint, seen live (24.12, 04:00): two faults no test had.**
+- *Cut.* At 80 columns some 27 characters are left for the tail: «7d ⇡2.6 · /pace shows …», the command for the line never seen. `/pace line` now comes first, ahead of the figures. And a try before the first reply («no line yet») took the hint away with nothing explained: it stays now.
+- *A race.* No hint in five starts of eight: the store held `pace:seven_day` and no `pace:hello`. The first measurement stored the limits before the session start came to ask «anything kept?», and a new install read as an old one. `recordLimits` now notes, before its first write, whether the store held a window. After it: three starts of three, `pace:hello` there.
+
+On `b9f5761`: gate green on 2.1.357/2.1.355 (line 132/132, mod 527/527, `tsc`, `validate --strict`); four breaks caught, by the hint's own cases. *How to see a first session again:* the store goes by the mod's name, so a copy of the mod under another name (`plugin.json`, and `plugin:` of the atoms in `register.tsx`) starts empty; then `scripts/command-look.py`; remove the copy's file from `~/.claude/plugins/store`. The owner's store is not touched.
+
+**`scripts/command-look.py`** sets the pty's own size, as `screen-look.py` does (it drew at 80 columns while saying 150), and takes the columns as its last argument.
 
 **`scripts/reverse-check.sh` (CANI).** It said «caught» without naming the red case, and said it too when the test command had not run at all (exit 127). Now it prints the `FAIL` lines of `tests/run.sh`, the end of the output when no case is named, and refuses on 126 and 127.
 
