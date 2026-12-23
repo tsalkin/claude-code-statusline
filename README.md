@@ -8,27 +8,28 @@ Bash scripts, `bash` + `jq`, MIT-licensed. Installs as a Claude Code plugin or f
 
 ## Quick start
 
-One command in your shell:
+Run one command in your shell:
 
 ```bash
 claude plugin install pace-statusline --marketplace tsalkin/claude-code-statusline
 ```
 
-It needs `jq` (`brew install jq`, `sudo apt install jq` or `winget install jqlang.jq`). On Claude Code 2.1.332 or later, the line appears in your next session by itself:
+You'll need `jq` (`brew install jq`, `sudo apt install jq`, or `winget install jqlang.jq`). On Claude Code 2.1.332 or later, the line appears by itself in your next session if you don't already have a status line:
 
 ```
 [Opus 5.6] | ⚡high | ctx ▰▰▱▱▱▱ 30% (60K/200K) | 5h used 30% 2h10m · 7d 12% | ⏱ 25m
 myproject | git:(main)
 ```
 
-- `[Opus 5.6]`, `⚡high` — the model that answers and its reasoning effort.
-- `ctx … 30% (60K/200K)` — the context is 30% full; at 100%, Claude Code compacts the conversation.
-- `5h used 30% 2h10m` — 30% of the 5-hour limit is used, and it resets in 2 hours 10 minutes.
+- `[Opus 5.6]`, `⚡high` — which model is responding and its reasoning effort.
+- `ctx … 30% (60K/200K)` — the conversation has 60K tokens, 30% of the 200K at which Claude Code compacts it.
+- `5h used 30% 2h10m` — you've used 30% of the 5-hour limit; it resets in 2 hours and 10 minutes.
 - `7d 12%` — 12% of the weekly limit is used.
+- Before the first reply in a session, Claude Code doesn't know your limits yet, and the line says `limits after the first reply`.
 - `⏱ 25m` — how long the session has been running.
 - `myproject`, `git:(main)` — the project and the branch.
 
-`/pace line` explains each sign of your line inside Claude Code. The same command brings `/pace`, a pane that shows whether your limits will last. To add the prompt cache, the session name and the PR to the line, run `/pace-statusline:setup`. On an older Claude Code, the line needs `setup` to appear at all. More in [Install](#install).
+The install also adds `/pace`, a pane that shows whether your limits will last until they reset. `/pace line` explains each part of your status line inside Claude Code. To add the prompt cache, the session name, and the PR to the line, run `/pace-statusline:setup`. Before Claude Code 2.1.332, the line won't appear until you run that command. More in [Install](#install).
 
 ## About the name
 
@@ -42,7 +43,7 @@ The plugin is called **pace-statusline**; the repository keeps its first name, `
 
 Live, on the author's machines — macOS (Ghostty) and Windows 11 (Git Bash). The third line is Claude Code's own.
 
-The screenshots are older than the current look: `H:` and `W:` there are the 5-hour and the weekly limit, shown as what is left.
+The screenshots show an earlier look: `H:` and `W:` are what is left of the 5-hour and weekly limits.
 
 ![Status line on macOS](docs/screenshots/macos.png)
 
@@ -77,7 +78,7 @@ In the terminal every block is colored (green → yellow → red as things get e
 |---|---|---|
 | `[Opus 5 (1M context)]` | `model.display_name` | Which model is answering. |
 | `📡 RC` | `~/.claude/sessions/*.json` (not the payload) | This session is currently reachable via Remote Control (claude.ai / phone). See below. |
-| `⚡high` | `effort.level` | Current reasoning effort. Green `low`, cyan `medium`, yellow `high`, magenta `xhigh`/`max`. Not shown while Claude Code names no level: on the first screen, or on a model without one. |
+| `⚡high` | `effort.level` | Current reasoning effort. Green `low`, cyan `medium`, yellow `high`, magenta `xhigh`/`max`. Hidden when Claude Code reports no effort level: on the first screen, or when the model has no effort levels. |
 | `✦` | `thinking.enabled` | Extended thinking is on. |
 | `(≠xhigh)` | `effort.level` vs the level saved for the model (`modelSettings`), else `effortLevel` in the settings | You are running **below** the effort configured (for example a per-model override lowered it). Shown in red. |
 | `[Sonnet 5.5](≠opus)` | `model.id` vs `model` in the settings | The session runs on another model family than the one configured: a fallback, a stray `--model`, a `/model` you forgot. Red when it is a smaller one (haiku < sonnet < opus), yellow otherwise. `opusplan` and `default` are not checked. |
@@ -86,10 +87,10 @@ In the terminal every block is colored (green → yellow → red as things get e
 | `→14:32` | `prompt_cache.expires_at` | When the warm cache goes cold: step away past this time and the next request pays for the whole context again. A clock time, not a countdown — the line is not redrawn while you are away. |
 | `compact ~14:26` | `prompt_cache.ttl`, the context, the settings | Instead of `→`, for a session Claude Code compacts when idle (2.1.290+): 200K tokens or more (`CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS`) on a one-hour cache is compacted about six minutes before the cache would go cold, so it never does. Worked out from that rule, hence the `~`: the payload says nothing of it. `"idleCompaction": false` in the settings brings `→` back, and so does auto-compact turned off (`/config`, `DISABLE_AUTO_COMPACT`). Since 2.1.314 Claude Code compacts every session on a one-hour cache this way; before that it turned idle compaction on account by account, and the line cannot see whether it was on for yours: if on an older Claude Code your sessions are not compacted when idle, set `STATUSLINE_SHOW_IDLE_COMPACT=0`. Near a usage limit Claude Code skips the compaction, and the payload does not say that either. |
 | `✗tools` | `prompt_cache.last_miss_cause` | Why the last cache miss happened, for 15 minutes after it: `tools` (the tool list changed — an MCP server came or went), `system` (system prompt changed), `ttl` (the cache expired), `server`. `+1` = one more cause. |
-| `5h used 30% 2h10m` | `rate_limits.five_hour.*` | How much of the 5-hour limit is **used**, and the time to its reset. The word stands once, at the first window. `STATUSLINE_LIMITS=left` shows what remains instead: `H:70% 2h10m W:88%`. Absent on an account with no 5-hour limit (verified Ultra): the weekly block shows alone. Before a session's first reply Claude Code has no limits to give, and the line says `limits after the first reply`; with an API key they never come. |
+| `5h used 30% 2h10m` | `rate_limits.five_hour.*` | How much of the 5-hour limit is **used** and how long until it resets. The word `used` appears once, before the first percentage. `STATUSLINE_LIMITS=left` shows how much is left instead: `H:70% 2h10m W:88%`. Absent on an account with no 5-hour limit (verified Ultra): the weekly block shows alone. Before the first reply in a session, Claude Code doesn't know your limits yet, and the line says `limits after the first reply`. With an API key, there are no subscription limits to show. |
 | `⇡40%` | `rate_limits.*` | **Pace**: you have used 40 points more of the window than the share of its time that has passed — at this rate the limit runs out before the reset. Shown from 5 points up, in red. Idea from [claude-pace](https://github.com/Astro-Han/claude-pace). |
-| `7d 12%` / `7d 75% 2d0h` | `rate_limits.seven_day.*` | How much of the 7-day limit is used; the time to its reset once it is no longer green. |
-| `⏱ 1h 20m` | transcript file age | How long this session has been running, from the first minute. |
+| `7d 12%` / `7d 75% 2d0h` | `rate_limits.seven_day.*` | How much of the weekly limit is used. The time until it resets appears once the percentage is no longer green. |
+| `⏱ 1h 20m` | transcript file age | How long this session has been running; shown from the first minute. |
 
 **Remote-control badge.** A green `📡 RC` right after the model means this session is currently reachable via Remote Control (claude.ai or the phone app). The status-line payload has no remote-control field, so the script looks for this session's `session_id` in Claude Code's session registry, `~/.claude/sessions/*.json` (or `$CLAUDE_CONFIG_DIR/sessions` if you set that variable), and shows the badge when that record has a non-empty `bridgeSessionId`. That field is **undocumented**: a future Claude Code version may rename or drop it, and then the badge simply stays silent — nothing breaks. Switching Remote Control on and off was checked live on Claude Code 2.1.278 (22.09.2026): the badge goes out on disconnect and comes back on reconnect. To hide the badge, set `STATUSLINE_SHOW_RC=0`.
 
@@ -105,7 +106,7 @@ In the terminal every block is colored (green → yellow → red as things get e
 | `git:(main)` | `git` | Branch. |
 | `PR #1234 ✓` | `pr.*` | Open pull request of the branch (`MR !12` on GitLab), coloured by review: `✓` approved, `✗` changes requested, `…` pending, `draft`. A clickable link in terminals that support OSC 8. |
 | `⑂ feature-x` | `workspace.git_worktree` | You are inside a git worktree. |
-| `last turn 43s · $+0.30 · ctx +1%` | the [pace-band](#companion-pace-pace-band) mod | *Optional, with the mod.* What the last turn took: its time, its cost, how far it moved the context and the 5-hour limit. Dim. |
+| `last turn 43s · $+0.30 · ctx +1%` | the [pace-band](#companion-pace-pace-band) mod | *Optional, with the mod.* What the last turn cost: time, money, and what it added to the context and to 5-hour usage. Dim. |
 
 The optional modules render **only** when their files exist (GSD) or a command is configured (tasks). Without them there are no empty blocks and no dangling separators.
 
@@ -140,13 +141,13 @@ Or inside Claude Code:
 /plugin install pace-statusline@tsalkin
 ```
 
-Then, for the full line, run `/pace-statusline:setup`.
+Then run `/pace-statusline:setup` for the full status line.
 
 On Claude Code 2.1.331 or later the install also brings the [pace-band](#companion-pace-pace-band) mod (`/pace`), switched on. It is optional: `/plugin disable pace-band@tsalkin` turns it off, `/plugin uninstall pace-band@tsalkin` removes it, and later updates of the line won't bring it back. If you already have the line, its next update on Claude Code 2.1.331 or later adds pace-band, switched on. An older Claude Code installs the line alone. [report-check](#companion-report-check) is never installed this way: it changes what Claude reads in agents' reports, so it comes only when you install it by name.
 
 On Claude Code 2.1.332 or later, in a terminal, the line shows up with no setup: while pace-band is on and your settings name no `statusLine` command, the mod draws the installed line itself. That line leaves out the blocks a mod gets no data for: the prompt cache (`cache`, its expiry and the cause of a miss), the session name, the PR and the extended-thinking mark `✦`. For the full line, or on an older Claude Code, run `/pace-statusline:setup`. Once `statusLine` is set, pace-band steps aside: one line, never two.
 
-A plugin cannot write `statusLine` itself — Claude Code takes it only from your own settings. The `setup` command does it for you: it shows what it will change, asks, backs up `settings.json`, and writes `statusLine`. It offers the subagent rows only where pace-band does not draw them already. The commands point at a small launcher in the plugin's data directory, which finds the installed version on every run, so plugin updates need no second setup. `/pace-statusline:setup remove` takes it out again.
+A plugin cannot write `statusLine` itself — Claude Code takes it only from your own settings. The `setup` command does it for you: it shows what it will change, asks for confirmation, backs up `settings.json`, and writes `statusLine`. It offers subagent rows only if pace-band doesn't already draw them. The commands point to a small launcher in the plugin's data directory. The launcher finds the installed version each time it runs, so you don't need to repeat setup after a plugin update. `/pace-statusline:setup remove` removes what setup installed.
 
 **Installed it before 2026-10-03, as `claude-code-statusline@claude-code-statusline`?** The plugin and its marketplace were renamed for the plugin directory. Remove the old one (`/plugin uninstall claude-code-statusline@claude-code-statusline`, then `/plugin marketplace remove claude-code-statusline`), add and install it again with the commands above, and run `/pace-statusline:setup`: it recognises the old launcher as its own and replaces it without `--force`.
 
@@ -182,7 +183,7 @@ For an idle session (waiting on background agents, remote control) add `"refresh
 | Tool | Needed for |
 |---|---|
 | `bash` (3.2+) | everything |
-| `jq` | everything — without it the line prints `jq not found` with the command that installs it, and nothing else |
+| `jq` | everything — without `jq`, the line shows only `jq not found` and how to install it |
 | `git` | branch block (skipped silently if missing) |
 | `python3` | reset countdowns and pace, effort check, GSD bridge |
 
@@ -245,8 +246,8 @@ The line's own words — `ctx`, `cache`, `5h`/`7d`, `used`, the units of time, `
 | `STATUSLINE_BAR_LEN` | `6` | Context bar length |
 | `STATUSLINE_CTX_WARN` | `50` | Context bar % → yellow at or above |
 | `STATUSLINE_CTX_CRIT` | `80` | Context bar % → red at or above |
-| `STATUSLINE_LIMITS` | `used` | Limits as used; `left` shows what remains, `H:70% W:88%` |
-| `STATUSLINE_LIMIT_OK` | `50` | Limit remaining % → green above, whichever way it is shown |
+| `STATUSLINE_LIMITS` | `used` | What the limits show: `used` for usage, `left` for what remains, `H:70% W:88%` |
+| `STATUSLINE_LIMIT_OK` | `50` | Limit remaining % → green above; both views go by what remains |
 | `STATUSLINE_LIMIT_WARN` | `20` | Limit remaining % → yellow above, red otherwise |
 | `STATUSLINE_CACHE_GOOD` | `90` | Cache hit % → green at or above, yellow below |
 | `STATUSLINE_PACE_WARN` | `5` | Pace (used % minus elapsed % of the window) → `⇡` at or above |

@@ -1,6 +1,6 @@
-[statusline] jq not found - install it: brew install jq
+[statusline] jq not found. Install jq: brew install jq
 exit=0
-[statusline] jq not found - install it: winget install jqlang.jq
+[statusline] jq not found. Install jq: winget install jqlang.jq
 exit=0
-[statusline] jq not found - install it: https://jqlang.org/download
+[statusline] jq not found. Install jq: https://jqlang.org/download
 exit=0

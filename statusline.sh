@@ -25,7 +25,7 @@ if ! command -v jq >/dev/null 2>&1; then
                 command -v "${how%%|*}" >/dev/null 2>&1 && { jq_how="${how#*|}"; break; }
             done ;;
     esac
-    printf '%s\n' "[statusline] jq not found - install it: $jq_how"
+    printf '%s\n' "[statusline] jq not found. Install jq: $jq_how"
     exit 0
 fi
 
