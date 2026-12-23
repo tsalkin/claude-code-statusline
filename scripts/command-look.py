@@ -61,7 +61,19 @@ def shot(name):
         f.write('\n'.join(line.rstrip() for line in screen.display).rstrip() + '\n')
 
 
+def no_dialog():
+    # Claude Code may put a question of its own in place of the prompt («Teach auto mode about your
+    # environment?», 24.12): a command typed there answers it, and Enter took «Yes» in the owner's own
+    # settings scope. Nothing is typed into a question; the session is closed from outside.
+    asked = [line.strip() for line in screen.display if 'to confirm' in line and 'to cancel' in line]
+    if asked:
+        shot('dialog.txt')
+        os.kill(pid, signal.SIGKILL)
+        sys.exit(f'command-look: Claude Code asks something of its own (dialog.txt): nothing typed. {asked[0]}')
+
+
 def typed(text):
+    no_dialog()
     for ch in text:
         os.write(fd, ch.encode())
         pump(0.2)
@@ -71,6 +83,7 @@ pump(25)
 shot('1-start.txt')
 typed(command)
 pump(1)
+no_dialog()
 os.write(fd, b'\r')
 pump(10)
 shot('2-command.txt')

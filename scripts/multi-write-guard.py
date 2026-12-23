@@ -21,6 +21,9 @@ import sys
 
 OPEN_W = re.compile(r"""open\(\s*([^,()]+?)\s*,\s*['"][wa]""")
 HELPER = re.compile(r"""^[ \t]*def (\w+)\(\s*(\w+)[^)]*\)[^:\n]*:(.*(?:\n(?:[ \t]+.*|[ \t]*(?=\n)))*)""", re.M)
+# A variable that names a throw-away directory (`home = os.path.realpath(tempfile.mkdtemp(…))`,
+# `with tempfile.TemporaryDirectory() as tmp`): what is written under it is nobody's file.
+TEMP_DIR = re.compile(r"""(\w+)\s*=[^\n]*\bmkdtemp\(|TemporaryDirectory\([^\n]*\)\s+as\s+(\w+)""")
 WRITE_TEXT = re.compile(r"""([\w.]+\([^()]*\)|[\w.\[\]"'/-]+)\.write_text\(""")
 
 
@@ -40,7 +43,9 @@ def targets(command):
             calls = set(re.findall(rf"""(?<!def )(?<![\w.]){name}\(\s*([^,()]+?)\s*,""", command))
             if calls:
                 out = (out - {param}) | calls
-    return out
+    # 24.12: a tool's own text (line-shot.py in a heredoc) was refused for two files in its temporary folder.
+    temp = {a or b for a, b in TEMP_DIR.findall(command)}
+    return {t for t in out if not any(re.match(rf"""f['"]\{{{re.escape(v)}\}}/""", t) for v in temp)}
 
 
 def verdict(command):
@@ -68,6 +73,8 @@ CASES = [
     ('python3 - <<\'E\'\ndef sub(p,a,b):\n    s=open(p).read(); open(p,"w").write(s.replace(a,b))\nsub("a.md",1,2)\nsub("b.md",1,2)\nE', True),
     ('python3 - <<\'E\'\ndef sub(p,a,b):\n    open(p,"w").write(a)\nsub("a.md",1,2)\nsub("a.md",3,4)\nE', False),
     ('python3 - <<\'EOF\'\nfor f in files: open(f,"w").write(x)\nEOF', False),
+    ('cat > s.py <<\'E\'\nhome = os.path.realpath(tempfile.mkdtemp())\nopen(f\'{home}/a\', \'w\')\nopen(log, \'w\')\nwith tempfile.TemporaryDirectory() as tmp:\n    open(f\'{tmp}/b\', \'w\')\nE', False),
+    ('python3 - <<\'E\'\nhome = tempfile.mkdtemp()\nopen(f\'{home}/a\', \'w\')\nopen(f\'{root}/a.md\', \'w\')\nopen(f\'{root}/b.md\', \'w\')\nE', True),
 ]
 
 
